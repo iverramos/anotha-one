@@ -32,11 +32,27 @@ public final class Tier2BossEnemy extends Enemy {
     private int currentAnimFrame = 0;
     private double burstTimer = 0;
     private int burstCount = 0;
+    private double parryStunTimer = 0;
 
     public Tier2BossEnemy(SpriteManager sprites, Renderer renderer, double x, double y) {
-        super(sprites, x, y, 40, 46, 650, 26, 150);
+        super(sprites, x, y, 50, 58, 1550, 26, 150);
         this.renderer = renderer;
         this.stateTimer = 2.0;
+    }
+
+    @Override
+    public String getBossBarTitle() { return BOSS_NAME; }
+
+    @Override
+    public boolean isParryableAttack() { return attackPattern == 1; }
+
+    @Override
+    public void stunFromParry() {
+        attackPattern = 0;
+        stateTimer = 1.65;
+        parryStunTimer = 1.1;
+        vx = (facingRight ? -1 : 1) * 190.0;
+        hitFlashTimer = 0.25;
     }
 
     @Override
@@ -50,7 +66,14 @@ public final class Tier2BossEnemy extends Enemy {
 
         // Gravity
         if (!onGround) {
-            vy += 700 * dt;
+            vy += 1250 * dt;
+        }
+
+        if (parryStunTimer > 0) {
+            parryStunTimer -= dt;
+            vx *= 0.88;
+            currentAnimFrame = 0;
+            return;
         }
 
         // Phase 2 Enrage Trigger at 50% HP
@@ -68,7 +91,7 @@ public final class Tier2BossEnemy extends Enemy {
         if (attackPattern == 0) {
             // Idle & Stalking
             currentAnimFrame = ((int) animTimer) % 2;
-            double speed = phase2Triggered ? 75.0 : 50.0;
+            double speed = phase2Triggered ? 135.0 : 95.0;
             vx = (facingRight ? 1 : -1) * speed;
 
             if (stateTimer <= 0) {
@@ -76,10 +99,14 @@ public final class Tier2BossEnemy extends Enemy {
                 attackPattern = (int) (Math.random() * 4) + 1;
 
                 if (phase2Triggered && Math.random() < 0.35) {
-                    // Teleport ambush behind player
+                    // Wall-safe teleport ambush behind player
                     particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
-                    double targetX = player.getCenterX() + (player.getVx() >= 0 ? -60 : 60);
-                    setPosition(Math.max(60, Math.min(600, targetX)), y);
+                    double desiredX = player.getCenterX() + (player.getVx() >= 0 ? -110 : 110);
+                    if (roomMap != null) {
+                        java.awt.geom.Point2D.Double safe = roomMap.findSafeTeleportPos(
+                                desiredX, y, width, height, x, y, roomExtraPlatforms, roomOutdoor);
+                        setPosition(safe.x, safe.y);
+                    }
                     particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
                     SoundManager.play(SoundManager.Sound.DASH);
                 }
@@ -94,8 +121,8 @@ public final class Tier2BossEnemy extends Enemy {
                 } else if (attackPattern == 2) {
                     // Leap into air
                     stateTimer = 1.6;
-                    vy = -320;
-                    vx = (facingRight ? 1 : -1) * 110;
+                    vy = -520;
+                    vx = (facingRight ? 1 : -1) * 200;
                     onGround = false;
                     currentAnimFrame = 2;
                     SoundManager.play(SoundManager.Sound.JUMP);
@@ -116,10 +143,10 @@ public final class Tier2BossEnemy extends Enemy {
         } else if (attackPattern == 1) {
             // Abyssal Cleave Rush
             currentAnimFrame = 2;
-            vx = (facingRight ? 1 : -1) * 190.0;
+            vx = (facingRight ? 1 : -1) * 340.0;
             if (stateTimer <= 0.35 && stateTimer > 0.1) {
                 currentAnimFrame = 3;
-                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 32 : -32),
+                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 54 : -54),
                         getCenterY(), facingRight ? 0 : Math.PI));
             }
             if (stateTimer <= 0) {
@@ -134,13 +161,13 @@ public final class Tier2BossEnemy extends Enemy {
                 SoundManager.play(SoundManager.Sound.EXPLOSION);
 
                 // Quad shockwaves traveling left and right
-                particles.add(Particle.createShockwave(sprites, getCenterX() + 18, y + height - 4, 210));
-                particles.add(Particle.createShockwave(sprites, getCenterX() - 18, y + height - 4, -210));
+                particles.add(Particle.createShockwave(sprites, getCenterX() + 32, y + height - 6, 370));
+                particles.add(Particle.createShockwave(sprites, getCenterX() - 32, y + height - 6, -370));
 
                 // 6 upward erupting dark projectiles
                 for (int i = 0; i < 6; i++) {
                     double angle = -Math.PI / 6 - (Math.PI * 2 / 3) * (i / 5.0);
-                    projectiles.add(new Projectile(sprites, getCenterX(), y + height - 8, angle, 160.0,
+                    projectiles.add(new Projectile(sprites, getCenterX(), y + height - 12, angle, 280.0,
                             Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 16));
                 }
 
@@ -160,7 +187,7 @@ public final class Tier2BossEnemy extends Enemy {
                 double spread = Math.toRadians(40);
                 for (int i = 0; i < count; i++) {
                     double angle = baseAngle - spread / 2 + (spread / (count - 1)) * i;
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 140.0,
+                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 250.0,
                             Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
                 }
                 SoundManager.play(SoundManager.Sound.MAGIC_CAST);
@@ -177,7 +204,7 @@ public final class Tier2BossEnemy extends Enemy {
                 int bullets = phase2Triggered ? 20 : 16;
                 for (int i = 0; i < bullets; i++) {
                     double angle = (Math.PI * 2 / bullets) * i;
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 115.0,
+                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 210.0,
                             Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 16));
                 }
             }
@@ -197,15 +224,16 @@ public final class Tier2BossEnemy extends Enemy {
 
         // Generous shower of gold coins
         for (int i = 0; i < 32; i++) {
-            loot.add(Pickup.createCoin(sprites, x + (i % 8) * 5, y + 10, 5));
+            loot.add(Pickup.createCoin(sprites, x + (i % 8) * 7, y + 16, 5));
         }
         // Healing hearts
-        loot.add(Pickup.createHeart(sprites, x + 8, y, 40));
-        loot.add(Pickup.createHeart(sprites, x + 24, y, 40));
+        loot.add(Pickup.createHeart(sprites, x + 16, y, 40));
+        loot.add(Pickup.createHeart(sprites, x + 36, y, 40));
 
-        // Guaranteed Legendary Weapon drop
+        // Guaranteed Legendary Weapon + Consumable drops
         Weapon legendary = (Math.random() < 0.5) ? Weapon.createThunderHalberd() : Weapon.createGreatsword();
-        loot.add(Pickup.createWeapon(sprites, x + 18, y - 8, legendary));
+        loot.add(Pickup.createWeapon(sprites, x + 25, y - 12, legendary));
+        loot.add(Pickup.createConsumable(sprites, x + 10, y - 12, combat.Consumable.randomDrop()));
 
         return loot;
     }
@@ -217,6 +245,6 @@ public final class Tier2BossEnemy extends Enemy {
 
         BufferedImage[] frames = sprites.sprite("boss_malakor");
         int f = Math.min(frames.length - 1, Math.max(0, currentAnimFrame));
-        drawSpriteWithFlash(g, frames[f], rx - 4, ry - 4, 48, 48, !facingRight);
+        drawSpriteWithFlash(g, frames[f], rx - 7, ry - 6, 64, 64, !facingRight);
     }
 }

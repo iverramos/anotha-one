@@ -1,0 +1,42 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Current File",
+            "request": "launch",
+            "mainClass": "${file}"
+        },
+        {
+            "type": "java",
+            "name": "FrameDump",
+            "request": "launch",
+            "mainClass": "FrameDump",
+            "projectName": "anotha one_ea4a19dd"
+        },
+        {
+            "type": "java",
+            "name": "Main",
+            "request": "launch",
+            "mainClass": "Main",
+            "projectName": "anotha one_ea4a19dd"
+        },
+        {
+            "type": "java",
+            "name": "AssetGenerator",
+            "request": "launch",
+            "mainClass": "tools.AssetGenerator",
+            "projectName": "anotha one_ea4a19dd"
+        },
+        {
+            "type": "java",
+            "name": "RoomDump",
+            "request": "launch",
+            "mainClass": "tools.RoomDump",
+            "projectName": "anotha one_ea4a19dd"
+        }
+    ]
+}

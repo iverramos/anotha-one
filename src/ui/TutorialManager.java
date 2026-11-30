@@ -21,9 +21,9 @@ public final class TutorialManager {
         COMPLETE
     }
 
-    private static final Font FONT_TITLE = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    private static final Font FONT_BODY  = new Font(Font.SANS_SERIF, Font.PLAIN, 15);
-    private static final Font FONT_PROG  = new Font(Font.SANS_SERIF, Font.BOLD, 14);
+    private static final Font FONT_TITLE = rendering.FontManager.bold(16f);
+    private static final Font FONT_BODY  = rendering.FontManager.regular(15f);
+    private static final Font FONT_PROG  = rendering.FontManager.bold(14f);
 
     private Step step = Step.MOVEMENT;
     private boolean movedLeft;

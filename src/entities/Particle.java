@@ -16,16 +16,28 @@ public final class Particle {
         SLASH, DASH_GHOST, BLOOD, SLIME, SPARK, DUST, SHOCKWAVE, FIRE
     }
 
+    private static final AlphaComposite[] ALPHA_STEPS = new AlphaComposite[17];
+    static {
+        for (int i = 0; i < ALPHA_STEPS.length; i++) {
+            ALPHA_STEPS[i] = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (i / 16.0f) * 0.6f);
+        }
+    }
+
     private double x, y;
     private double vx, vy;
     private final Type type;
     private double life;
     private final double maxLife;
     private final double angle;
+    private final double scale;
     private final BufferedImage customImage;
     private final SpriteManager sprites;
 
     public Particle(SpriteManager sprites, double x, double y, double vx, double vy, double life, Type type, double angle, BufferedImage customImage) {
+        this(sprites, x, y, vx, vy, life, type, angle, 1.0, customImage);
+    }
+
+    public Particle(SpriteManager sprites, double x, double y, double vx, double vy, double life, Type type, double angle, double scale, BufferedImage customImage) {
         this.sprites = sprites;
         this.x = x;
         this.y = y;
@@ -35,11 +47,16 @@ public final class Particle {
         this.maxLife = life;
         this.type = type;
         this.angle = angle;
+        this.scale = scale;
         this.customImage = customImage;
     }
 
     public static Particle createSlash(SpriteManager sm, double x, double y, double angle) {
-        return new Particle(sm, x, y, 0, 0, 0.16, Type.SLASH, angle, null);
+        return new Particle(sm, x, y, 0, 0, 0.16, Type.SLASH, angle, 1.0, null);
+    }
+
+    public static Particle createSlash(SpriteManager sm, double x, double y, double angle, double scale) {
+        return new Particle(sm, x, y, 0, 0, 0.18, Type.SLASH, angle, scale, null);
     }
 
     public static Particle createDashGhost(SpriteManager sm, double x, double y, BufferedImage heroFrame) {
@@ -47,14 +64,14 @@ public final class Particle {
     }
 
     public static Particle createImpact(SpriteManager sm, double x, double y, Type type) {
-        double vx = (Math.random() - 0.5) * 80;
-        double vy = -40 - Math.random() * 50;
+        double vx = (Math.random() - 0.5) * 145;
+        double vy = -70 - Math.random() * 90;
         return new Particle(sm, x, y, vx, vy, 0.35, type, 0, null);
     }
 
     public static Particle createDust(SpriteManager sm, double x, double y) {
-        double vx = (Math.random() - 0.5) * 30;
-        double vy = -15 - Math.random() * 20;
+        double vx = (Math.random() - 0.5) * 55;
+        double vy = -28 - Math.random() * 35;
         return new Particle(sm, x, y, vx, vy, 0.30, Type.DUST, 0, null);
     }
 
@@ -67,7 +84,7 @@ public final class Particle {
         x += vx * dt;
         y += vy * dt;
         if (type == Type.BLOOD || type == Type.SLIME || type == Type.SPARK) {
-            vy += 220 * dt; // gravity
+            vy += 380 * dt; // gravity
         }
         return life < maxLife;
     }
@@ -85,6 +102,9 @@ public final class Particle {
             AffineTransform old = g.getTransform();
             g.translate(rx, ry);
             g.rotate(angle);
+            if (scale != 1.0) {
+                g.scale(scale, scale);
+            }
             g.drawImage(img, -16, -16, null);
             g.setTransform(old);
             return;
@@ -92,14 +112,14 @@ public final class Particle {
 
         if (type == Type.DASH_GHOST && customImage != null) {
             Composite oldComp = g.getComposite();
-            float alpha = (float) Math.max(0, 1.0 - progress);
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha * 0.6f));
+            int step = Math.max(0, Math.min(16, (int) Math.round((1.0 - progress) * 16.0)));
+            g.setComposite(ALPHA_STEPS[step]);
             g.drawImage(customImage, rx, ry, null);
             g.setComposite(oldComp);
             return;
         }
 
-        // Particle sprite index from particles sheet (8x8)
+        // Particle sprite index from particles sheet (16x16)
         BufferedImage[] partFrames = sprites.sprite("particles");
         int idx = 0;
         switch (type) {
@@ -112,7 +132,7 @@ public final class Particle {
             default: idx = 0; break;
         }
         if (idx < partFrames.length) {
-            g.drawImage(partFrames[idx], rx - 4, ry - 4, null);
+            g.drawImage(partFrames[idx], rx - 8, ry - 8, null);
         }
     }
 

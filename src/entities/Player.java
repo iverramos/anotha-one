@@ -1,50 +1,111 @@
 package entities;
 
 import audio.SoundManager;
+import combat.Consumable;
 import combat.DamageNumber;
+import combat.PlayerClass;
 import combat.Weapon;
+import rendering.Renderer;
 import rendering.SpriteManager;
 import utilities.Constants;
+import world.TileMap;
 
 import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Hero character implementing Dungreed's signature mechanics:
- * 360-degree mouse aiming, double dash with i-frames and ghost trails,
- * ground and airborne double-jump, platform drop-down, primary/secondary weapon loadout,
- * and food fullness / stat scaling.
+ * Hero character combining Dungreed's platforming/dash/double-jump with Ultrakill's
+ * momentum combat: strict 4-slot [Melee, Ranged, Consumable x2] hotbar, kinetic melee parries,
+ * tossed coin ricochets, hyper-velocity hitscans, grappling hook, and 5 playable classes.
  */
 public final class Player extends Entity {
     public static final int MAX_FULLNESS = 100;
+    public static final int MAX_CONSUMABLE_STACK = 3;
 
     private final SpriteManager sprites;
+    private final String heroName;
+    private final PlayerClass playerClass;
 
-    // Movement tuning
-    private static final double MOVE_SPEED = 145.0;
-    private static final double JUMP_FORCE = -275.0;
-    private static final double GRAVITY = 750.0;
-    private static final double MAX_FALL = 360.0;
+    // Class-scaled Movement tuning (TILE = 32)
+    private final double baseMoveSpeed;
+    private static final double JUMP_FORCE = -475.0;
+    private static final double GRAVITY = 1320.0;
+    private static final double MAX_FALL = 640.0;
 
-    // Dash (Dodge)
+    // Dash (Dodge) with Class-Differentiated Recharge Time
     public static final int MAX_DASHES = 2;
+    private int maxDashes = MAX_DASHES;
     private int dashCharges = MAX_DASHES;
     private double dashRechargeTimer;
-    private static final double DASH_RECHARGE_TIME = 1.0;
+    private final double dashRechargeTime;
     private boolean dashing;
     private double dashTimer;
     private static final double DASH_DURATION = 0.16;
-    private static final double DASH_SPEED = 430.0;
+    private static final double DASH_SPEED = 760.0;
     private double dashVx, dashVy;
     private double dashGhostTimer;
+
+    // Ultrakill Coin Ricochet Pouch (Mercenary Exclusive)
+    private int maxCoins = 0;
+    private int coinCharges = 0;
+    private double coinRechargeTimer;
+    private static final double COIN_RECHARGE_TIME = 1.9;
+
+    // Strict Melee-Only Kinetic Parry & Impact Hook
+    private static final double PARRY_WINDOW = 0.24;
+    private static final double PARRY_COOLDOWN_FULL = 1.60;
+    private static final double PARRY_COOLDOWN_SUCCESS = 0.45;
+    private double parryTimer;
+    private double parryCooldown;
+    private boolean parryHitTriggered;
+    private boolean parryImpactPending;
+    private boolean parrySuccessFlag;
+    private double parryMsgCooldown;
+    private double lastParryX;
+    private double lastParryY;
+
+    // Mana Pool & Class Signature Mechanics [C / X / MMB]
+    private double mana;
+    private int maxMana;
+    private final double manaRegen;
+    private double signatureCooldown;
+    private double signatureCooldownMax;
+    private double lowManaMsgCooldown;
+
+    // Scholar Press vs. Hold Charge Signature
+    private boolean scholarSigCharging = false;
+    private double scholarSigChargeTime = 0.0;
+    private boolean scholarSigFullCuePlayed = false;
+
+    // Knight: Holy Shield & Light Imbue
+    private int holyShieldHits = 0;
+    private double holyShieldTimer = 0;
+    private double holyImbueTimer = 0;
+    private boolean shieldBlockedFlag = false;
+
+    // Rogue: Grapple Cross-Slash & Dual-Wield Alternation
+    private boolean grappling;
+    private double grappleX, grappleY;
+    private double grappleMidX, grappleMidY;
+    private double grappleTimer;
+    private Enemy grappleTarget;
+    private boolean rogueOffhandNext = false;
+
+    // Ranger: Aerial Quickdraw
+    private int quickdrawShotsLeft = 0;
+    private double quickdrawTimer = 0;
 
     // Jump mechanics (Ground jump + 1 Air Double-Jump)
     private static final int MAX_JUMPS = 2;
@@ -53,14 +114,20 @@ public final class Player extends Entity {
     private double jumpBufferTimer;
     private boolean droppingThroughPlatform;
 
-    // Weapons & Inventory
-    private final List<Weapon> weapons = new ArrayList<>();
+    // Strict 4-Slot Hotbar:
+    // Slot 1 (index 0): Melee Weapon | Slot 2 (index 1): Ranged/Magic Weapon
+    // Slot 3 (consumables[0]) | Slot 4 (consumables[1])
+    private Weapon meleeWeapon;
+    private Weapon rangedWeapon;
+    private int activeWeaponSlot = 0;
+    private final Consumable[] consumableSlots = new Consumable[2];
+    private final int[] consumableCounts = new int[2];
     private final Set<Integer> ownedWeaponIds = new HashSet<>();
-    private int activeWeaponIndex = 0;
+    private final List<Weapon> pendingDroppedWeapons = new ArrayList<>();
     private double aimAngle;
     private boolean facingRight = true;
 
-    // Stats & Food
+    // Stats, Food, Tonic Buffs & Scalding Status DoT (Stage 6)
     private int gold = 0;
     private int fullness = 30;
     private double displayFullness = 30.0;
@@ -70,19 +137,70 @@ public final class Player extends Entity {
     private double bonusCrit = 0.05; // 5% base crit
     private double iFrameTimer = 0;
 
+    private double manaElixirTimer = 0;
+    private double speedTonicTimer = 0;
+    private double rageTonicTimer = 0;
+    private double scaldingTimer = 0;
+    private double scaldingTickTimer = 0;
+    private double scaldingSteamTimer = 0;
+    private double waterBounceCooldown = 0;
+
     // Animation
     private double animTimer;
     private int walkFrame;
 
-    public Player(SpriteManager sprites, double x, double y) {
-        super(x, y, 14, 18, 100);
-        this.sprites = sprites;
+    // Melee slash swing / thrust animation
+    private double meleeSwingTimer;
+    private double meleeSwingDuration = 0.18;
+    private int meleeSwingDir = 1;
+    private boolean meleeThrustAnim;
 
-        // Starting weapons: Iron Shortsword + Royal Bow
-        weapons.add(Weapon.createShortsword());
-        weapons.add(Weapon.createBow());
-        ownedWeaponIds.add(0);
-        ownedWeaponIds.add(2);
+    // Charged Bow state
+    private static final double BOW_CHARGE_TIME = 0.65;
+    private boolean bowCharging;
+    private double bowCharge;
+    private boolean bowFullCuePlayed;
+
+    public Player(SpriteManager sprites, double x, double y) {
+        this(sprites, x, y, "Vanguard", PlayerClass.KNIGHT);
+    }
+
+    public Player(SpriteManager sprites, double x, double y, String heroName, PlayerClass playerClass) {
+        super(x, y, 20, 28, playerClass != null ? playerClass.maxHp : 100);
+        this.sprites = sprites;
+        this.heroName = (heroName == null || heroName.trim().isEmpty()) ? "Vanguard" : heroName.trim();
+        this.playerClass = (playerClass != null) ? playerClass : PlayerClass.KNIGHT;
+        this.baseMoveSpeed = this.playerClass.moveSpeed;
+        this.maxDashes = this.playerClass.maxDashes;
+        this.dashRechargeTime = this.playerClass.dashRechargeTime;
+        this.dashCharges = this.maxDashes;
+        this.maxCoins = this.playerClass.maxCoins;
+        this.coinCharges = this.maxCoins;
+        this.maxMana = this.playerClass.maxMana;
+        this.manaRegen = this.playerClass.manaRegen;
+        this.mana = this.maxMana;
+        this.signatureCooldownMax = this.playerClass.signatureCooldownSec;
+
+        for (Weapon w : this.playerClass.createStartingWeapons()) {
+            ownedWeaponIds.add(w.getId());
+            if (w.getType() == Weapon.Type.MELEE) {
+                this.meleeWeapon = w;
+            } else {
+                this.rangedWeapon = w;
+            }
+        }
+        if (this.meleeWeapon == null) {
+            this.meleeWeapon = Weapon.createShortsword();
+            ownedWeaponIds.add(this.meleeWeapon.getId());
+        }
+        if (this.rangedWeapon == null) {
+            this.rangedWeapon = Weapon.createPistol();
+            ownedWeaponIds.add(this.rangedWeapon.getId());
+        }
+        this.activeWeaponSlot = 0;
+        // Start with 1 Health Potion in Slot 3 ([3])
+        this.consumableSlots[0] = Consumable.HEALTH_POTION;
+        this.consumableCounts[0] = 1;
     }
 
     public void update(double dt, boolean left, boolean right, boolean jumpDown, boolean jumpPressed,
@@ -98,6 +216,51 @@ public final class Player extends Entity {
         // Timers
         if (hitFlashTimer > 0) hitFlashTimer -= dt;
         if (iFrameTimer > 0) iFrameTimer -= dt;
+        if (meleeSwingTimer > 0) meleeSwingTimer = Math.max(0, meleeSwingTimer - dt);
+        if (parryTimer > 0) parryTimer = Math.max(0, parryTimer - dt);
+        if (parryCooldown > 0) parryCooldown = Math.max(0, parryCooldown - dt);
+        if (parryMsgCooldown > 0) parryMsgCooldown = Math.max(0, parryMsgCooldown - dt);
+        if (lowManaMsgCooldown > 0) lowManaMsgCooldown = Math.max(0, lowManaMsgCooldown - dt);
+        if (signatureCooldown > 0) signatureCooldown = Math.max(0, signatureCooldown - dt);
+        if (holyShieldTimer > 0) {
+            holyShieldTimer = Math.max(0, holyShieldTimer - dt);
+            if (holyShieldTimer <= 0) holyShieldHits = 0;
+        }
+        if (holyImbueTimer > 0) holyImbueTimer = Math.max(0, holyImbueTimer - dt);
+        if (quickdrawTimer > 0) {
+            quickdrawTimer = Math.max(0, quickdrawTimer - dt);
+            if (quickdrawTimer <= 0) quickdrawShotsLeft = 0;
+        }
+        if (manaElixirTimer > 0) manaElixirTimer = Math.max(0, manaElixirTimer - dt);
+        if (speedTonicTimer > 0) speedTonicTimer = Math.max(0, speedTonicTimer - dt);
+        if (rageTonicTimer > 0) rageTonicTimer = Math.max(0, rageTonicTimer - dt);
+        if (waterBounceCooldown > 0) waterBounceCooldown = Math.max(0, waterBounceCooldown - dt);
+
+        // Stage 6 Boiling Water Scalding DoT status effect
+        if (scaldingTimer > 0 && !dead) {
+            scaldingTimer = Math.max(0, scaldingTimer - dt);
+            scaldingTickTimer -= dt;
+            scaldingSteamTimer -= dt;
+            if (scaldingSteamTimer <= 0) {
+                scaldingSteamTimer = 0.16;
+                particles.add(Particle.createDust(sprites, getCenterX() + (Math.random() - 0.5) * 14, y + 6));
+                particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
+            }
+            if (scaldingTickTimer <= 0) {
+                scaldingTickTimer = 0.78;
+                int burnDmg = 5;
+                if (holyShieldHits > 0 && holyShieldTimer > 0) {
+                    burnDmg = 2;
+                }
+                health = Math.max(0, health - burnDmg);
+                hitFlashTimer = 0.10;
+                if (health <= 0) {
+                    dead = true;
+                }
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "-" + burnDmg + " SCALD", new Color(0xff7722), false));
+            }
+        }
+
         if (fullnessDrainFlashTimer > 0) fullnessDrainFlashTimer = Math.max(0, fullnessDrainFlashTimer - dt);
         if (Math.abs(displayFullness - fullness) > 0.1) {
             double rate = 45.0 * dt;
@@ -106,14 +269,33 @@ public final class Player extends Entity {
         } else {
             displayFullness = fullness;
         }
-        for (Weapon w : weapons) w.update(dt);
+        // Passive Mana Regen (+ Mana Elixir bonus)
+        double effectiveManaRegen = manaRegen + (manaElixirTimer > 0 ? 14.0 : 0.0);
+        mana = Math.min(maxMana, mana + effectiveManaRegen * dt);
 
-        // Dash Recharge
-        if (dashCharges < MAX_DASHES) {
-            dashRechargeTimer += dt;
-            if (dashRechargeTimer >= DASH_RECHARGE_TIME) {
+        // Weapons cooldowns & firearm reloads (Slot 1 Melee + Slot 2 Ranged)
+        Weapon[] pair = { meleeWeapon, rangedWeapon };
+        for (Weapon w : pair) {
+            if (w != null && w.updateAndCheckReloadDone(dt)) {
+                SoundManager.play(SoundManager.Sound.RELOAD_DONE);
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 10, "RELOADED", new Color(0x96f2ff), false));
+            }
+        }
+
+        // Class-Differentiated Dash Recharge (boosted by Speed Tonic)
+        if (dashCharges < maxDashes) {
+            dashRechargeTimer += dt * (speedTonicTimer > 0 ? 1.40 : 1.0);
+            if (dashRechargeTimer >= dashRechargeTime) {
                 dashCharges++;
                 dashRechargeTimer = 0;
+            }
+        }
+        // Coin Pouch Recharge
+        if (coinCharges < maxCoins) {
+            coinRechargeTimer += dt;
+            if (coinRechargeTimer >= COIN_RECHARGE_TIME) {
+                coinCharges++;
+                coinRechargeTimer = 0;
             }
         }
 
@@ -122,6 +304,7 @@ public final class Player extends Entity {
 
         // Trigger Dash (Dodge)
         if (dashPressed && dashCharges > 0 && !dashing) {
+            cancelBowCharge();
             dashCharges--;
             dashing = true;
             dashTimer = DASH_DURATION;
@@ -147,16 +330,20 @@ public final class Player extends Entity {
             if (dashGhostTimer >= 0.035) {
                 dashGhostTimer = 0;
                 BufferedImage heroFrame = getHeroSprite(9);
-                particles.add(Particle.createDashGhost(sprites, x - 5, y - 5, heroFrame));
+                String sheetKey = (playerClass == PlayerClass.ROGUE) ? "hero_rogue" : "hero";
+                config.GameConfig.SpriteDef def = sprites.getConfig().getSpriteDef(sheetKey);
+                int ox = (def != null) ? def.offsetX : -6;
+                int oy = (def != null) ? def.offsetY : -4;
+                particles.add(Particle.createDashGhost(sprites, x + ox, y + oy, heroFrame));
             }
 
             // Dash Attack: damage enemies in path
             Rectangle dashBox = getBounds();
             for (Enemy e : enemies) {
                 if (!e.isDead() && e.getBounds().intersects(dashBox) && e.getHitFlashTimer() <= 0) {
-                    int dmg = 22 + bonusAttack;
+                    int dmg = 22 + getEffectiveBonusAttack();
                     e.takeDamage(dmg);
-                    e.applyKnockback(dashVx * 0.5, -60);
+                    e.applyKnockback(dashVx * 0.5, -110);
                     SoundManager.play(SoundManager.Sound.HIT);
                     particles.add(Particle.createImpact(sprites, e.getCenterX(), e.getCenterY(), Particle.Type.BLOOD));
                     damageNumbers.add(new DamageNumber(e.getCenterX(), e.getY() - 4, String.valueOf(dmg), java.awt.Color.YELLOW, false));
@@ -168,9 +355,66 @@ public final class Player extends Entity {
                 vx *= 0.5;
                 vy *= 0.5;
             }
+        } else if (grappling) {
+            grappleTimer -= dt;
+            iFrameTimer = Math.max(iFrameTimer, 0.18);
+
+            if (grappleTarget != null && !grappleTarget.isDead()) {
+                // Pull both Rogue and target enemy smoothly toward midpoint (boss pulls less so player closes in)
+                double pullWeight = (grappleTarget instanceof JuggernautEnemy && ((JuggernautEnemy) grappleTarget).isBossMode()) ? 0.20 : 0.45;
+                grappleMidX = getCenterX() * (1.0 - pullWeight) + grappleTarget.getCenterX() * pullWeight;
+                grappleMidY = getCenterY() * (1.0 - pullWeight) + grappleTarget.getCenterY() * pullWeight;
+
+                double ex = grappleMidX - grappleTarget.getCenterX();
+                double ey = grappleMidY - grappleTarget.getCenterY();
+                double ed = Math.hypot(ex, ey);
+                if (ed > 6) {
+                    double pullSpeed = 420.0;
+                    grappleTarget.x += (ex / ed) * pullSpeed * pullWeight * dt;
+                    grappleTarget.y += (ey / ed) * pullSpeed * pullWeight * dt;
+                    grappleTarget.vy = Math.min(0, grappleTarget.vy);
+                }
+                grappleX = grappleTarget.getCenterX();
+                grappleY = grappleTarget.getCenterY();
+            }
+
+            double dx = grappleX - getCenterX();
+            double dy = grappleY - getCenterY();
+            double dist = Math.hypot(dx, dy);
+            if (dist < 36 || grappleTimer <= 0) {
+                grappling = false;
+                jumpsRemaining = MAX_JUMPS - 1;
+                iFrameTimer = Math.max(iFrameTimer, 0.35);
+                if (grappleTarget != null && !grappleTarget.isDead() && dist < 64) {
+                    // Mid-air X Cross-Slash where Rogue and foe meet in the middle!
+                    double cx = (getCenterX() + grappleTarget.getCenterX()) * 0.5;
+                    double cy = (getCenterY() + grappleTarget.getCenterY()) * 0.5;
+                    particles.add(Particle.createSlash(sprites, cx, cy, aimAngle - 0.62, 1.48));
+                    particles.add(Particle.createSlash(sprites, cx, cy, aimAngle + 0.62, 1.48));
+                    for (int k = 0; k < 5; k++) {
+                        particles.add(Particle.createImpact(sprites, cx, cy, Particle.Type.SPARK));
+                    }
+                    int crossDmg = 56 + bonusAttack * 2;
+                    for (Enemy nearby : enemies) {
+                        if (!nearby.isDead() && Math.hypot(nearby.getCenterX() - cx, nearby.getCenterY() - cy) <= 56) {
+                            nearby.takeDamage(crossDmg);
+                            nearby.applyKnockback((dx >= 0 ? 1 : -1) * 240, -190);
+                            damageNumbers.add(new DamageNumber(nearby.getCenterX(), nearby.getY() - 8,
+                                    "CROSS SLASH " + crossDmg + "!", new Color(0x62db58), true));
+                        }
+                    }
+                    SoundManager.play(SoundManager.Sound.SLASH);
+                    SoundManager.play(SoundManager.Sound.HIT);
+                }
+                vy = Math.min(vy, -250);
+                grappleTarget = null;
+            } else {
+                vx = (dx / dist) * 680.0;
+                vy = (dy / dist) * 680.0;
+            }
         } else {
-            // Standard horizontal movement with high-responsiveness air control
-            double speed = (MOVE_SPEED * (1.0 + bonusSpeed));
+            // Standard horizontal movement with class agility speed (+ Speed Tonic boost)
+            double speed = baseMoveSpeed * (1.0 + bonusSpeed) * (speedTonicTimer > 0 ? 1.35 : 1.0);
             int dir = (right ? 1 : 0) - (left ? 1 : 0);
             vx = dir * speed;
 
@@ -178,6 +422,11 @@ public final class Player extends Entity {
             if (onGround) {
                 coyoteTimer = 0.10;
                 jumpsRemaining = MAX_JUMPS;
+                if (quickdrawTimer > 0 && vy >= 0 && quickdrawTimer < 2.55) {
+                    // End Quickdraw immediately upon landing back on ground
+                    quickdrawShotsLeft = 0;
+                    quickdrawTimer = 0;
+                }
             } else {
                 coyoteTimer -= dt;
             }
@@ -213,12 +462,14 @@ public final class Player extends Entity {
             }
 
             // Variable jump height
-            if (!jumpDown && vy < -100) {
+            if (!jumpDown && vy < -180 && quickdrawTimer <= 0) {
                 vy *= 0.65;
             }
 
-            // Gravity
-            vy = Math.min(MAX_FALL, vy + GRAVITY * dt);
+            // Gravity (Ranger Aerial Quickdraw floats slowly during aiming descent!)
+            double gravMult = (quickdrawTimer > 0 && quickdrawShotsLeft > 0 && vy >= 0) ? 0.22 : 1.0;
+            double fallCap = (quickdrawTimer > 0 && quickdrawShotsLeft > 0) ? 110.0 : MAX_FALL;
+            vy = Math.min(fallCap, vy + GRAVITY * gravMult * dt);
 
             // Animation frame
             if (dir != 0 && onGround) {
@@ -231,39 +482,577 @@ public final class Player extends Entity {
         }
     }
 
-    public void tryAttack(List<Projectile> projectiles, List<Particle> particles, List<Enemy> enemies, List<DamageNumber> damageNumbers) {
-        tryAttack(projectiles, particles, enemies, damageNumbers, null, null);
+    public boolean tryTossCoin(List<TossedCoin> coins) {
+        if (dead || playerClass != PlayerClass.MERCENARY || coinCharges <= 0 || coins == null) return false;
+        coinCharges--;
+        double launchVx = vx * 0.55 + Math.cos(aimAngle) * 145.0;
+        double launchVy = -355.0 + Math.sin(aimAngle) * 60.0;
+        coins.add(new TossedCoin(getCenterX(), getCenterY() - 8, launchVx, launchVy));
+        SoundManager.play(SoundManager.Sound.COIN);
+        return true;
     }
 
-    public void tryAttack(List<Projectile> projectiles, List<Particle> particles, List<Enemy> enemies,
-                          List<DamageNumber> damageNumbers, TrainingDummy dummy, ui.TutorialManager tutorial) {
-        if (dashing || weapons.isEmpty()) return;
-        Weapon w = weapons.get(activeWeaponIndex);
-        if (!w.canAttack()) return;
+    public boolean tryParry(List<Projectile> projectiles, List<Enemy> enemies, List<Particle> particles,
+                            List<DamageNumber> damageNumbers, Renderer renderer) {
+        if (dead || parryCooldown > 0) return false;
+        if (!isHoldingMeleeWeapon()) {
+            if (parryMsgCooldown <= 0) {
+                parryMsgCooldown = 0.45;
+                SoundManager.play(SoundManager.Sound.UI_CLICK);
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 10, "MELEE ONLY!", new Color(0xff9a2e), true));
+            }
+            return false;
+        }
+        parryTimer = PARRY_WINDOW;
+        parryCooldown = PARRY_COOLDOWN_FULL;
+        parryHitTriggered = false;
+        SoundManager.play(SoundManager.Sound.SLASH);
 
+        double px = getCenterX() + Math.cos(aimAngle) * 28;
+        double py = getCenterY() + Math.sin(aimAngle) * 28;
+        particles.add(Particle.createSlash(sprites, px, py, aimAngle, 1.25));
+
+        double parryRadius = 66.0 * playerClass.parryRangeMult;
+        boolean parried = false;
+        for (Enemy e : enemies) {
+            if (e.isDead()) continue;
+            if (Math.hypot(e.getCenterX() - px, e.getCenterY() - py) <= parryRadius) {
+                boolean strikeParried = e.isParryableAttack();
+                if (strikeParried) {
+                    e.stunFromParry();
+                }
+                int bashDmg = (strikeParried ? 46 : ((playerClass == PlayerClass.KNIGHT) ? 34 : 20)) + bonusAttack;
+                e.takeDamage(bashDmg);
+                e.applyKnockback(Math.cos(aimAngle) * 320, -110);
+                damageNumbers.add(new DamageNumber(e.getCenterX(), e.getY() - 6, bashDmg + (strikeParried ? "!" : ""),
+                        strikeParried ? new Color(0xffea78) : new Color(0x3ad6f2), strikeParried));
+                if (strikeParried && !parryHitTriggered) {
+                    triggerParrySuccess((getCenterX() + e.getCenterX()) * 0.5, (getCenterY() + e.getCenterY()) * 0.5,
+                            particles, damageNumbers, renderer);
+                }
+                parried = true;
+            }
+        }
+        return checkActiveParry(projectiles, enemies, particles, damageNumbers, renderer) || parried;
+    }
+
+    public boolean checkActiveParry(List<Projectile> projectiles, List<Enemy> enemies, List<Particle> particles,
+                                    List<DamageNumber> damageNumbers, Renderer renderer) {
+        // Strict Rule: projectile reflection & attack parries occur ONLY during active melee parry window!
+        if (parryTimer <= 0 || !isHoldingMeleeWeapon()) return false;
+
+        double radius = 66.0 * playerClass.parryRangeMult;
+        boolean parriedAny = false;
+        double parryPointX = getCenterX();
+        double parryPointY = getCenterY();
+
+        if (projectiles != null) {
+            for (Projectile p : projectiles) {
+                if (!p.isActive() || p.getOwner() != Projectile.Owner.ENEMY) continue;
+                if (Math.hypot(p.getX() - getCenterX(), p.getY() - getCenterY()) <= radius) {
+                    double refAngle = aimAngle;
+                    Enemy nearest = findNearestEnemy(enemies, p.getX(), p.getY(), 520.0);
+                    if (nearest != null) {
+                        refAngle = Math.atan2(nearest.getCenterY() - p.getY(), nearest.getCenterX() - p.getX());
+                    }
+                    int refDmg = Math.max(48, (int) Math.round(p.getDamage() * 2.8) + bonusAttack);
+                    p.reflect(refAngle, 600.0, refDmg);
+                    parryPointX = p.getX();
+                    parryPointY = p.getY();
+                    parriedAny = true;
+                }
+            }
+        }
+
+        if (enemies != null) {
+            for (Enemy e : enemies) {
+                if (e.isDead()) continue;
+                if (Math.hypot(e.getCenterX() - getCenterX(), e.getCenterY() - getCenterY()) <= radius * 1.1) {
+                    if (e.isParryableAttack()) {
+                        e.stunFromParry();
+                        int counterDmg = 46 + bonusAttack * 2;
+                        e.takeDamage(counterDmg);
+                        e.applyKnockback((e.getCenterX() >= getCenterX() ? 1 : -1) * 320, -120);
+                        damageNumbers.add(new DamageNumber(e.getCenterX(), e.getY() - 8, counterDmg + "!", new Color(0xffea78), true));
+                        parryPointX = (getCenterX() + e.getCenterX()) * 0.5;
+                        parryPointY = (getCenterY() + e.getCenterY()) * 0.5;
+                        parriedAny = true;
+                    }
+                }
+            }
+        }
+
+        if (parriedAny && !parryHitTriggered) {
+            triggerParrySuccess(parryPointX, parryPointY, particles, damageNumbers, renderer);
+            return true;
+        }
+        return false;
+    }
+
+    private void triggerParrySuccess(double px, double py, List<Particle> particles,
+                                     List<DamageNumber> damageNumbers, Renderer renderer) {
+        parryHitTriggered = true;
+        parryImpactPending = true;
+        parrySuccessFlag = true;
+        parryCooldown = Math.min(parryCooldown, PARRY_COOLDOWN_SUCCESS);
+        lastParryX = px;
+        lastParryY = py;
+        heal(playerClass == PlayerClass.KNIGHT ? 18 : 12);
+        dashCharges = Math.min(maxDashes, dashCharges + 1);
+        iFrameTimer = Math.max(iFrameTimer, 0.42);
+        SoundManager.play(SoundManager.Sound.PARRY_CLANG);
+        if (renderer != null) renderer.addShake(0.24, 7);
+        for (int i = 0; i < 6; i++) {
+            particles.add(Particle.createImpact(sprites, px, py, Particle.Type.SPARK));
+        }
+        damageNumbers.add(new DamageNumber(getCenterX(), y - 10, "+PARRY!", new Color(0xffea78), true));
+    }
+
+    public boolean tryReload() {
+        Weapon w = getActiveWeapon();
+        if (dead || w == null) return false;
+        if (w.startReload()) {
+            SoundManager.play(SoundManager.Sound.RELOAD_START);
+            return true;
+        }
+        return false;
+    }
+
+    public boolean handleSignatureInput(boolean sigPressed, boolean sigDown, double dt,
+                                        TileMap map, List<Rectangle> extraPlatforms, List<Enemy> enemies,
+                                        List<TossedCoin> coins, List<Projectile> projectiles, List<Particle> particles,
+                                        List<DamageNumber> damageNumbers, List<BeamEffect> beams, Renderer renderer) {
+        if (dead) {
+            scholarSigCharging = false;
+            scholarSigChargeTime = 0.0;
+            return false;
+        }
+        if (playerClass != PlayerClass.SCHOLAR) {
+            return sigPressed && trySignature(map, extraPlatforms, enemies, coins, projectiles, particles, damageNumbers, beams, renderer);
+        }
+
+        // Scholar Press vs. Hold Signature Variant
+        if (sigPressed && !scholarSigCharging) {
+            if (signatureCooldown > 0) return false;
+            if (mana < 28) {
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "LOW MANA", new Color(0x66b8ff), false));
+                SoundManager.play(SoundManager.Sound.UI_CLICK);
+                return false;
+            }
+            scholarSigCharging = true;
+            scholarSigChargeTime = 0.0;
+            scholarSigFullCuePlayed = false;
+            return false;
+        }
+
+        if (scholarSigCharging) {
+            if (sigDown && scholarSigChargeTime < 1.15) {
+                scholarSigChargeTime += dt;
+                if (scholarSigChargeTime >= 0.35 && !scholarSigFullCuePlayed) {
+                    scholarSigFullCuePlayed = true;
+                    SoundManager.play(SoundManager.Sound.MAGIC_CAST);
+                    particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
+                }
+                if (Math.random() < 0.35) {
+                    particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
+                }
+                return false;
+            }
+            double held = scholarSigChargeTime;
+            scholarSigCharging = false;
+            scholarSigChargeTime = 0.0;
+            scholarSigFullCuePlayed = false;
+            return fireScholarSignature(held, map, enemies, projectiles, particles, damageNumbers, beams, renderer);
+        }
+        return false;
+    }
+
+    private boolean fireScholarSignature(double heldSec, TileMap map, List<Enemy> enemies,
+                                         List<Projectile> projectiles, List<Particle> particles,
+                                         List<DamageNumber> damageNumbers, List<BeamEffect> beams, Renderer renderer) {
+        boolean chargedHold = heldSec >= 0.35;
+        double chargeRatio = chargedHold ? Math.min(1.0, (heldSec - 0.35) / 0.50) : 0.0;
+        int cost = chargedHold ? Math.min((int) Math.floor(mana), (int) Math.round(38 + 14 * chargeRatio)) : 28;
+        if (mana < 28) {
+            damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "LOW MANA", new Color(0x66b8ff), false));
+            return false;
+        }
+
+        mana = Math.max(0, mana - cost);
+        signatureCooldownMax = chargedHold ? 4.0 : playerClass.signatureCooldownSec;
+        signatureCooldown = signatureCooldownMax;
+        SoundManager.play(SoundManager.Sound.ARCANE_BURST);
+        if (renderer != null) renderer.addShake(chargedHold ? 0.36 : 0.16, chargedHold ? 8 : 4);
+
+        double ox = getCenterX();
+        double oy = getCenterY();
+        double dx = Math.cos(aimAngle);
+        double dy = Math.sin(aimAngle);
+        double beamDist = chargedHold ? (560.0 + 160.0 * chargeRatio) : 265.0;
+        double exBeam = ox + dx * beamDist;
+        double eyBeam = oy + dy * beamDist;
+        if (map != null) {
+            for (double d = 12; d <= beamDist; d += 12) {
+                int col = (int) ((ox + dx * d) / Constants.TILE);
+                int row = (int) ((oy + dy * d) / Constants.TILE);
+                if (TileMap.isSolid(map.getForeground(col, row))) {
+                    exBeam = ox + dx * d;
+                    eyBeam = oy + dy * d;
+                    beamDist = d;
+                    break;
+                }
+            }
+        }
+        float beamWidth = chargedHold ? (float) (16.0 + 6.0 * chargeRatio) : 6.5f;
+        if (beams != null) {
+            beams.add(new BeamEffect(ox, oy, exBeam, eyBeam, new Color(0xad47f0), Color.WHITE, beamWidth, chargedHold ? 0.36 : 0.22));
+        }
+
+        int effBonus = getEffectiveBonusAttack();
+        int beamDmg = (chargedHold ? (int) Math.round(78 + 26 * chargeRatio) : 44) + effBonus * (chargedHold ? 2 : 1);
+        double hitHalfW = chargedHold ? (36.0 + 12.0 * chargeRatio) : 22.0;
+        double novaR = chargedHold ? 170.0 : 95.0;
+
+        for (Enemy e : enemies) {
+            if (e.isDead()) continue;
+            double rxE = e.getCenterX() - ox;
+            double ryE = e.getCenterY() - oy;
+            double proj = rxE * dx + ryE * dy;
+            double radial = Math.hypot(rxE, ryE);
+            boolean onBeam = (proj >= 0 && proj <= beamDist && Math.abs(rxE * (-dy) + ryE * dx) <= hitHalfW);
+            boolean inNova = radial <= novaR;
+            if (onBeam || inNova) {
+                int dVal = onBeam ? beamDmg : (chargedHold ? 48 : 26) + effBonus;
+                e.takeDamage(dVal);
+                e.applyKnockback((rxE >= 0 ? 1 : -1) * (chargedHold ? 310 : 210), -130);
+                particles.add(Particle.createImpact(sprites, e.getCenterX(), e.getCenterY(), Particle.Type.SPARK));
+                damageNumbers.add(new DamageNumber(e.getCenterX(), e.getY() - 8, "ARCANE " + dVal + "!", new Color(0xd68cff), true));
+            }
+        }
+
+        int boltCount = chargedHold ? (5 + (int) Math.round(3 * chargeRatio)) : 2;
+        int boltDmg = (chargedHold ? 22 : 16) + effBonus;
+        for (int i = 0; i < boltCount; i++) {
+            double frac = (boltCount == 1) ? 0.0 : ((double) i / (boltCount - 1) - 0.5);
+            double ang = aimAngle + frac * (chargedHold ? 1.45 : 0.70);
+            projectiles.add(new Projectile(sprites, ox, oy, ang, 450.0,
+                    Projectile.Type.HOMING_VOID, Projectile.Owner.PLAYER, boltDmg, chargedHold, 0.0));
+        }
+        return true;
+    }
+
+    public void trySpecial(TileMap map, List<Rectangle> extraPlatforms, List<Enemy> enemies,
+                           List<TossedCoin> coins, List<Projectile> projectiles, List<Particle> particles,
+                           List<DamageNumber> damageNumbers, Renderer renderer) {
+        trySignature(map, extraPlatforms, enemies, coins, projectiles, particles, damageNumbers, null, renderer);
+    }
+
+    public boolean trySignature(TileMap map, List<Rectangle> extraPlatforms, List<Enemy> enemies,
+                                List<TossedCoin> coins, List<Projectile> projectiles, List<Particle> particles,
+                                List<DamageNumber> damageNumbers, List<BeamEffect> beams, Renderer renderer) {
+        if (dead || signatureCooldown > 0) return false;
+        signatureCooldownMax = playerClass.signatureCooldownSec;
+
+        switch (playerClass) {
+            case KNIGHT: {
+                int cost = 25;
+                if (mana < cost) {
+                    damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "LOW MANA", new Color(0x66b8ff), false));
+                    SoundManager.play(SoundManager.Sound.UI_CLICK);
+                    return false;
+                }
+                mana -= cost;
+                signatureCooldown = signatureCooldownMax;
+                holyShieldHits = 2;
+                holyShieldTimer = 6.5;
+                holyImbueTimer = 6.5;
+                SoundManager.play(SoundManager.Sound.HOLY_SHIELD);
+                if (renderer != null) renderer.addShake(0.14, 3);
+                for (int i = 0; i < 8; i++) {
+                    particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
+                }
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 10, "HOLY SHIELD!", new Color(0xfabc2a), true));
+                return true;
+            }
+            case MERCENARY: {
+                if (!tryTossCoin(coins)) {
+                    damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "NO COINS", Color.GRAY, false));
+                    return false;
+                }
+                signatureCooldown = signatureCooldownMax;
+                return true;
+            }
+            case SCHOLAR: {
+                return fireScholarSignature(0.0, map, enemies, projectiles, particles, damageNumbers, beams, renderer);
+            }
+            case ROGUE: {
+                int cost = 20;
+                if (mana < cost) {
+                    damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "LOW MANA", new Color(0x66b8ff), false));
+                    SoundManager.play(SoundManager.Sound.UI_CLICK);
+                    return false;
+                }
+                double dx = Math.cos(aimAngle);
+                double dy = Math.sin(aimAngle);
+                double bestDist = 420.0;
+                Enemy hitEnemy = null;
+                for (Enemy e : enemies) {
+                    if (e.isDead()) continue;
+                    double ex = e.getCenterX() - getCenterX();
+                    double ey = e.getCenterY() - getCenterY();
+                    double proj = ex * dx + ey * dy;
+                    if (proj > 16 && proj < bestDist) {
+                        double perp = Math.abs(ex * (-dy) + ey * dx);
+                        if (perp <= 38.0) {
+                            bestDist = proj;
+                            hitEnemy = e;
+                        }
+                    }
+                }
+                if (hitEnemy != null) {
+                    mana -= cost;
+                    signatureCooldown = signatureCooldownMax;
+                    grappleTarget = hitEnemy;
+                    grappleX = hitEnemy.getCenterX();
+                    grappleY = hitEnemy.getCenterY();
+                    grappling = true;
+                    grappleTimer = 0.55;
+                    iFrameTimer = Math.max(iFrameTimer, 0.55);
+                    SoundManager.play(SoundManager.Sound.DASH);
+                    return true;
+                }
+                for (double d = 24; d <= 390; d += 12) {
+                    double px = getCenterX() + dx * d;
+                    double py = getCenterY() + dy * d;
+                    int col = (int) (px / Constants.TILE);
+                    int row = (int) (py / Constants.TILE);
+                    boolean hitPlat = false;
+                    if (extraPlatforms != null) {
+                        for (Rectangle r : extraPlatforms) {
+                            if (r.contains(px, py)) { hitPlat = true; break; }
+                        }
+                    }
+                    if (hitPlat || TileMap.isSolid(map.getForeground(col, row)) || TileMap.isOneWayPlatform(map.getForeground(col, row))) {
+                        mana -= cost;
+                        signatureCooldown = signatureCooldownMax;
+                        grappleTarget = null;
+                        grappleX = px;
+                        grappleY = py;
+                        grappling = true;
+                        grappleTimer = 0.50;
+                        iFrameTimer = Math.max(iFrameTimer, 0.50);
+                        SoundManager.play(SoundManager.Sound.DASH);
+                        return true;
+                    }
+                }
+                signatureCooldown = 0.45;
+                return false;
+            }
+            case RANGER: {
+                int cost = 25;
+                if (mana < cost) {
+                    damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "LOW MANA", new Color(0x66b8ff), false));
+                    SoundManager.play(SoundManager.Sound.UI_CLICK);
+                    return false;
+                }
+                mana -= cost;
+                signatureCooldown = signatureCooldownMax;
+                vy = -520.0;
+                onGround = false;
+                jumpsRemaining = MAX_JUMPS - 1;
+                quickdrawShotsLeft = 3;
+                quickdrawTimer = 2.8;
+                cancelBowCharge();
+                SoundManager.play(SoundManager.Sound.DOUBLE_JUMP);
+                particles.add(Particle.createDust(sprites, getCenterX(), y + height));
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 12, "QUICKDRAW x3!", new Color(0x3ad6f2), true));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Handles held vs released attack input cleanly (supports Charge Bow, Hitscan Coin Ricochet, Melee Swing, & Firearms).
+     */
+    public void handleAttackInput(boolean attackDown, double dt, TileMap map, List<Projectile> projectiles,
+                                  List<Particle> particles, List<Enemy> enemies, List<DamageNumber> damageNumbers,
+                                  List<TossedCoin> coins, List<BeamEffect> beams, Renderer renderer,
+                                  TrainingDummy dummy, ui.TutorialManager tutorial) {
+        Weapon w = getActiveWeapon();
+        if (dashing || grappling || w == null) {
+            cancelBowCharge();
+            return;
+        }
+
+        if (w.getId() == 2) {
+            // Ranger Aerial Quickdraw fires instant full-Crit rapid bow shots!
+            if (quickdrawTimer > 0 && quickdrawShotsLeft > 0) {
+                cancelBowCharge();
+                if (attackDown && w.canAttack()) {
+                    fireChargedBow(w, 1.0, projectiles, particles);
+                    quickdrawShotsLeft--;
+                    w.update(Math.max(0, w.getCooldownTime() - 0.14));
+                    if (quickdrawShotsLeft <= 0) {
+                        quickdrawTimer = 0;
+                    }
+                }
+                return;
+            }
+            if (attackDown) {
+                if (!bowCharging) {
+                    if (!w.canAttack()) return;
+                    bowCharging = true;
+                    bowCharge = 0;
+                    bowFullCuePlayed = false;
+                } else {
+                    bowCharge = Math.min(1.0, bowCharge + dt / BOW_CHARGE_TIME);
+                    if (bowCharge >= 1.0 && !bowFullCuePlayed) {
+                        bowFullCuePlayed = true;
+                        SoundManager.play(SoundManager.Sound.UI_CLICK);
+                        particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY() - 10, Particle.Type.SPARK));
+                    }
+                }
+            } else if (bowCharging) {
+                fireChargedBow(w, bowCharge, projectiles, particles);
+                cancelBowCharge();
+            }
+            return;
+        }
+
+        cancelBowCharge();
+        if (attackDown) {
+            tryAttack(map, projectiles, particles, enemies, damageNumbers, coins, beams, renderer, dummy, tutorial);
+        }
+    }
+
+    public void handleAttackInput(boolean attackDown, double dt, List<Projectile> projectiles, List<Particle> particles,
+                                  List<Enemy> enemies, List<DamageNumber> damageNumbers,
+                                  TrainingDummy dummy, ui.TutorialManager tutorial) {
+        handleAttackInput(attackDown, dt, null, projectiles, particles, enemies, damageNumbers,
+                null, null, null, dummy, tutorial);
+    }
+
+    private void fireChargedBow(Weapon w, double charge, List<Projectile> projectiles, List<Particle> particles) {
         w.triggerCooldown();
+        boolean fullCharge = charge >= 1.0;
+        boolean isCrit = fullCharge;
+        double chargeDmgMult = fullCharge ? 1.75 : (0.55 + 0.45 * charge);
+        int totalDamage = Math.max(1, (int) Math.round((w.getBaseDamage() + getEffectiveBonusAttack()) * chargeDmgMult));
+
+        double speedMult = fullCharge ? 1.25 : (0.60 + 0.40 * charge);
+        double gravScale = fullCharge ? 0.65 : (1.35 - 0.35 * charge);
+        double spawnX = getCenterX() + Math.cos(aimAngle) * 10;
+        double spawnY = getCenterY() + Math.sin(aimAngle) * 10;
+
+        SoundManager.play(SoundManager.Sound.BOW_SHOOT);
+        projectiles.add(new Projectile(sprites, spawnX, spawnY, aimAngle, w.getProjSpeed() * speedMult,
+                Projectile.Type.ARROW, Projectile.Owner.PLAYER, totalDamage, isCrit, gravScale));
+
+        if (fullCharge) {
+            for (int i = 0; i < 3; i++) {
+                particles.add(Particle.createImpact(sprites, spawnX, spawnY, Particle.Type.SPARK));
+            }
+        }
+    }
+
+    public void cancelBowCharge() {
+        bowCharging = false;
+        bowCharge = 0;
+        bowFullCuePlayed = false;
+    }
+
+    public void tryAttack(List<Projectile> projectiles, List<Particle> particles, List<Enemy> enemies, List<DamageNumber> damageNumbers) {
+        tryAttack(null, projectiles, particles, enemies, damageNumbers, null, null, null, null, null);
+    }
+
+    public void tryAttack(TileMap map, List<Projectile> projectiles, List<Particle> particles, List<Enemy> enemies,
+                          List<DamageNumber> damageNumbers, List<TossedCoin> coins, List<BeamEffect> beams,
+                          Renderer renderer, TrainingDummy dummy, ui.TutorialManager tutorial) {
+        Weapon w = getActiveWeapon();
+        if (dashing || grappling || w == null) return;
+
+        if (w.usesAmmo()) {
+            if (w.isReloading()) return;
+            if (w.getCurrentAmmo() <= 0) {
+                if (w.startReload()) SoundManager.play(SoundManager.Sound.RELOAD_START);
+                return;
+            }
+        }
+        boolean quickdrawShot = (quickdrawTimer > 0 && quickdrawShotsLeft > 0);
+        if (!quickdrawShot && !w.canAttack()) return;
+
+        if (w.usesMana()) {
+            if (mana < w.getManaCost()) {
+                if (lowManaMsgCooldown <= 0) {
+                    lowManaMsgCooldown = 0.45;
+                    SoundManager.play(SoundManager.Sound.UI_CLICK);
+                    damageNumbers.add(new DamageNumber(getCenterX(), y - 8,
+                            "LOW MANA (" + w.getManaCost() + " MP)", new Color(0x66b8ff), false));
+                }
+                return;
+            }
+            mana -= w.getManaCost();
+        }
+
+        if (w.getId() == 2) {
+            fireChargedBow(w, quickdrawShot ? 1.0 : 0.0, projectiles, particles);
+            if (quickdrawShot) {
+                quickdrawShotsLeft--;
+                if (quickdrawShotsLeft <= 0) quickdrawTimer = 0;
+            }
+            return;
+        }
+
+        if (w.usesAmmo()) {
+            w.consumeAmmo();
+        }
+        w.triggerCooldown();
+        if (quickdrawShot) {
+            w.update(Math.max(0, w.getCooldownTime() - 0.16));
+            quickdrawShotsLeft--;
+            if (quickdrawShotsLeft <= 0) quickdrawTimer = 0;
+        }
+
         double pCenterX = getCenterX();
         double pCenterY = getCenterY();
 
-        boolean isCrit = Math.random() < bonusCrit;
+        boolean isCrit = quickdrawShot || Math.random() < getEffectiveCritChance();
         double critMult = isCrit ? 1.75 : 1.0;
-        int totalDamage = (int) Math.round((w.getBaseDamage() + bonusAttack) * critMult);
+        int totalDamage = (int) Math.round((w.getBaseDamage() + getEffectiveBonusAttack()) * critMult);
 
         if (w.getType() == Weapon.Type.MELEE) {
+            boolean holyImbued = (playerClass == PlayerClass.KNIGHT && holyImbueTimer > 0);
+            if (holyImbued) totalDamage += 14;
+            meleeThrustAnim = w.isThrustWeapon();
             SoundManager.play(SoundManager.Sound.SLASH);
-            // Spawn slash arc at sword position
-            double slashDist = w.getRange() * 0.7;
+            meleeSwingDuration = Math.min(0.24, Math.max(0.12, w.getCooldownTime() * 0.65));
+            meleeSwingTimer = meleeSwingDuration;
+            meleeSwingDir = -meleeSwingDir;
+            rogueOffhandNext = !rogueOffhandNext;
+
+            double slashScale = w.isThrustWeapon() ? 1.48
+                    : ((w.getId() == 1 || w.getId() == 9) ? 1.38 : (w.getId() == 5 ? 0.90 : 1.10));
+            if (holyImbued) slashScale *= 1.30;
+
+            double slashDist = w.getRange() * 0.68;
             double slashX = pCenterX + Math.cos(aimAngle) * slashDist;
             double slashY = pCenterY + Math.sin(aimAngle) * slashDist;
-            particles.add(Particle.createSlash(sprites, slashX, slashY, aimAngle));
+            particles.add(Particle.createSlash(sprites, slashX, slashY, aimAngle, slashScale));
 
-            if (w.getId() == 8) { // Thunder Halberd sparks
+            if (w.isThrustWeapon() && beams != null) {
+                beams.add(new BeamEffect(pCenterX, pCenterY, pCenterX + Math.cos(aimAngle) * w.getRange(),
+                        pCenterY + Math.sin(aimAngle) * w.getRange(),
+                        holyImbued ? new Color(0xffea78) : new Color(0x96f2ff), Color.WHITE, 4.0f, 0.12));
+                vx += Math.cos(aimAngle) * 115.0;
+            }
+            if (holyImbued || w.getId() == 8 || w.getId() == 9) {
                 for (int k = 0; k < 3; k++) {
                     particles.add(Particle.createImpact(sprites, slashX, slashY, Particle.Type.SPARK));
                 }
             }
 
-            // Melee hit detection cone
+            double hitCone = w.isThrustWeapon() ? Math.toRadians(36) : Math.toRadians(holyImbued ? 78 : 65);
             for (Enemy e : enemies) {
                 if (e.isDead()) continue;
                 double dx = e.getCenterX() - pCenterX;
@@ -273,20 +1062,24 @@ public final class Player extends Entity {
                 if (dist <= w.getRange() + e.getWidth() / 2.0) {
                     double targetAngle = Math.atan2(dy, dx);
                     double angleDiff = Math.abs(normalizeAngle(targetAngle - aimAngle));
-                    if (angleDiff < Math.toRadians(65)) {
-                        e.takeDamage(totalDamage);
-                        double kx = Math.cos(aimAngle) * 160;
-                        double ky = Math.sin(aimAngle) * 120 - 40;
+                    if (angleDiff < hitCone) {
+                        boolean guarded = !holyImbued && e.blocksFrontalHit(pCenterX, pCenterY);
+                        int dealt = guarded ? Math.max(1, (int) Math.round(totalDamage * 0.20)) : totalDamage;
+                        e.takeDamage(dealt);
+                        double kx = Math.cos(aimAngle) * (w.isThrustWeapon() ? 330 : 280) * (guarded ? 0.35 : 1.0);
+                        double ky = Math.sin(aimAngle) * 200 - 70;
                         e.applyKnockback(kx, ky);
-                        SoundManager.play(SoundManager.Sound.HIT);
-                        particles.add(Particle.createImpact(sprites, e.getCenterX(), e.getCenterY(), Particle.Type.BLOOD));
-                        damageNumbers.add(new DamageNumber(e.getCenterX(), e.getY() - 4, totalDamage + (isCrit ? "!" : ""),
-                                isCrit ? new java.awt.Color(0xfabc2a) : java.awt.Color.YELLOW, isCrit));
+                        SoundManager.play(guarded ? SoundManager.Sound.PARRY_CLANG : SoundManager.Sound.HIT);
+                        particles.add(Particle.createImpact(sprites, e.getCenterX(), e.getCenterY(),
+                                guarded ? Particle.Type.SPARK : Particle.Type.BLOOD));
+                        damageNumbers.add(new DamageNumber(e.getCenterX(), e.getY() - 4,
+                                guarded ? ("GUARD " + dealt) : (dealt + ((isCrit || holyImbued) ? "!" : "")),
+                                guarded ? new Color(0x9cb4cc) : (holyImbued ? new Color(0xffea78) : (isCrit ? new Color(0xfabc2a) : Color.YELLOW)),
+                                !guarded && (isCrit || holyImbued)));
                     }
                 }
             }
 
-            // Melee hit detection against Training Dummy
             if (dummy != null) {
                 double dx = dummy.getCenterX() - pCenterX;
                 double dy = dummy.getCenterY() - pCenterY;
@@ -294,42 +1087,252 @@ public final class Player extends Entity {
                 if (dist <= w.getRange() + dummy.getWidth() / 2.0) {
                     double targetAngle = Math.atan2(dy, dx);
                     double angleDiff = Math.abs(normalizeAngle(targetAngle - aimAngle));
-                    if (angleDiff < Math.toRadians(65)) {
+                    if (angleDiff < hitCone) {
                         dummy.onHit(totalDamage, pCenterX < dummy.getCenterX(), particles, damageNumbers);
                         if (tutorial != null) tutorial.notifyDummyHit();
                     }
                 }
             }
+        } else if (w.isHitscan()) {
+            fireHitscanWeapon(w, map, projectiles, particles, enemies, damageNumbers, coins, beams, renderer, dummy, tutorial);
         } else if (w.getType() == Weapon.Type.RANGED) {
-            if (w.getId() == 2) {
-                // Royal Bow
+            if (w.getId() == 6) {
                 SoundManager.play(SoundManager.Sound.BOW_SHOOT);
                 projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle, w.getProjSpeed(),
-                        Projectile.Type.ARROW, Projectile.Owner.PLAYER, totalDamage));
-            } else if (w.getId() == 6) {
-                // Heavy Crossbow
-                SoundManager.play(SoundManager.Sound.BOW_SHOOT);
-                projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle, w.getProjSpeed(),
-                        Projectile.Type.ARROW, Projectile.Owner.PLAYER, totalDamage));
+                        Projectile.Type.ARROW, Projectile.Owner.PLAYER, totalDamage, isCrit, 1.0));
+            } else if (w.getId() == 10) {
+                // Aether Machine-Pistol: hyper-crisp rapid firearm round
+                SoundManager.play(SoundManager.Sound.GUN_SHOOT);
+                double jitter = (Math.random() - 0.5) * 0.05;
+                projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle + jitter, w.getProjSpeed(),
+                        Projectile.Type.BULLET, Projectile.Owner.PLAYER, totalDamage, isCrit, 1.0));
+            } else if (w.getId() == 14) {
+                // Sawed-Off Scattergun: 6-pellet cone + Ultrakill recoil jump boost!
+                SoundManager.play(SoundManager.Sound.SHOTGUN_BLAST);
+                if (renderer != null) renderer.addShake(0.16, 5);
+                for (int i = 0; i < 6; i++) {
+                    double spread = (i - 2.5) * 0.085;
+                    projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle + spread, w.getProjSpeed(),
+                            Projectile.Type.BULLET, Projectile.Owner.PLAYER, totalDamage, isCrit, 1.0));
+                }
+                vx -= Math.cos(aimAngle) * 155;
+                vy -= Math.sin(aimAngle) * 120;
             } else {
-                // Flintlock Revolver
                 SoundManager.play(SoundManager.Sound.GUN_SHOOT);
                 projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle, w.getProjSpeed(),
-                        Projectile.Type.BULLET, Projectile.Owner.PLAYER, totalDamage));
+                        Projectile.Type.BULLET, Projectile.Owner.PLAYER, totalDamage, isCrit, 1.0));
             }
         } else if (w.getType() == Weapon.Type.MAGIC) {
             SoundManager.play(SoundManager.Sound.MAGIC_CAST);
             if (w.getId() == 7) {
-                // Glacial Wand
                 projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle, w.getProjSpeed(),
-                        Projectile.Type.DARK_ORB, Projectile.Owner.PLAYER, totalDamage));
+                        Projectile.Type.DARK_ORB, Projectile.Owner.PLAYER, totalDamage, isCrit, 1.0));
                 particles.add(Particle.createImpact(sprites, pCenterX, pCenterY, Particle.Type.SPARK));
+            } else if (w.isHomingMagic()) {
+                // Void Grimoire: homing void magic bolts!
+                for (int i = -1; i <= 1; i++) {
+                    projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle + i * 0.24, w.getProjSpeed() * 0.88,
+                            Projectile.Type.HOMING_VOID, Projectile.Owner.PLAYER, totalDamage, isCrit, 0.0));
+                }
             } else {
-                // Staff of Embers
                 projectiles.add(new Projectile(sprites, pCenterX, pCenterY, aimAngle, w.getProjSpeed(),
-                        Projectile.Type.FIREBALL, Projectile.Owner.PLAYER, totalDamage));
+                        Projectile.Type.FIREBALL, Projectile.Owner.PLAYER, totalDamage, isCrit, 1.0));
             }
         }
+
+        // Trigger M1 Garand PING + automatic reload on empty clip!
+        if (w.usesAmmo() && w.getCurrentAmmo() <= 0) {
+            if (w.hasGarandPing()) {
+                SoundManager.play(SoundManager.Sound.GARAND_PING);
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 16, "PING!", Color.WHITE, true));
+            }
+            if (w.startReload()) {
+                SoundManager.play(SoundManager.Sound.RELOAD_START);
+            }
+        }
+    }
+
+    private void fireHitscanWeapon(Weapon w, TileMap map, List<Projectile> projectiles, List<Particle> particles,
+                                   List<Enemy> enemies, List<DamageNumber> damageNumbers, List<TossedCoin> coins,
+                                   List<BeamEffect> beams, Renderer renderer, TrainingDummy dummy, ui.TutorialManager tutorial) {
+        if (w.isRifle()) {
+            SoundManager.play(SoundManager.Sound.RIFLE_SHOT);
+        } else {
+            SoundManager.play(w.getType() == Weapon.Type.MAGIC ? SoundManager.Sound.MAGIC_CAST : SoundManager.Sound.GUN_SHOOT);
+        }
+        double ox = getCenterX() + Math.cos(aimAngle) * 12;
+        double oy = getCenterY() + Math.sin(aimAngle) * 12;
+        double dx = Math.cos(aimAngle);
+        double dy = Math.sin(aimAngle);
+        double maxDist = 780.0;
+
+        Color tracerOuter = (w.getId() == 13 || w.getId() == 15) ? new Color(0x3ad6f2)
+                : (w.getId() == 16 ? new Color(0xff9a2e) : new Color(0xfabc2a));
+
+        // 1. Check Tossed Coin Ricochet First!
+        TossedCoin hitCoin = null;
+        double bestCoinProj = maxDist;
+        if (coins != null) {
+            for (TossedCoin c : coins) {
+                if (!c.isActive()) continue;
+                if (c.distanceToRay(ox, oy, dx, dy, maxDist) <= c.getHitRadius()) {
+                    double proj = (c.getX() - ox) * dx + (c.getY() - oy) * dy;
+                    if (proj < bestCoinProj) {
+                        bestCoinProj = proj;
+                        hitCoin = c;
+                    }
+                }
+            }
+        }
+
+        if (hitCoin != null) {
+            SoundManager.play(SoundManager.Sound.COIN);
+            if (renderer != null) renderer.addShake(0.20, 6);
+            double curX = ox, curY = oy;
+            int chains = 0;
+            while (hitCoin != null) {
+                hitCoin.deactivate();
+                chains++;
+                if (beams != null) {
+                    beams.add(new BeamEffect(curX, curY, hitCoin.getX(), hitCoin.getY(), new Color(0xfabc2a), Color.WHITE, 4.5f, 0.24));
+                }
+                particles.add(Particle.createImpact(sprites, hitCoin.getX(), hitCoin.getY(), Particle.Type.SPARK));
+                curX = hitCoin.getX();
+                curY = hitCoin.getY();
+
+                // Chain onto next nearest active coin!
+                TossedCoin nextCoin = null;
+                double nextDist = 420.0;
+                for (TossedCoin c : coins) {
+                    if (!c.isActive()) continue;
+                    double cd = Math.hypot(c.getX() - curX, c.getY() - curY);
+                    if (cd < nextDist) { nextDist = cd; nextCoin = c; }
+                }
+                hitCoin = nextCoin;
+            }
+
+            double classMult = (playerClass == PlayerClass.MERCENARY) ? 1.25 : 1.0;
+            int ricochetDmg = (int) Math.round((w.getBaseDamage() + getEffectiveBonusAttack()) * (2.0 + 0.5 * (chains - 1)) * classMult);
+
+            Enemy target = findNearestEnemy(enemies, curX, curY, 680.0);
+            if (target != null) {
+                if (beams != null) {
+                    beams.add(new BeamEffect(curX, curY, target.getCenterX(), target.getCenterY(), new Color(0xfabc2a), Color.WHITE, 5.5f, 0.28));
+                }
+                target.takeDamage(ricochetDmg);
+                target.applyKnockback((target.getCenterX() >= curX ? 1 : -1) * 260, -90);
+                SoundManager.play(SoundManager.Sound.HIT);
+                particles.add(Particle.createImpact(sprites, target.getCenterX(), target.getCenterY(), Particle.Type.SPARK));
+                damageNumbers.add(new DamageNumber(target.getCenterX(), target.getY() - 8,
+                        (chains > 1 ? "+" + chains + "x RICOCHET " : "RICOCHET ") + ricochetDmg + "!", new Color(0xffea78), true));
+            } else if (dummy != null) {
+                if (beams != null) {
+                    beams.add(new BeamEffect(curX, curY, dummy.getCenterX(), dummy.getCenterY(), new Color(0xfabc2a), Color.WHITE, 5.0f, 0.28));
+                }
+                dummy.onHit(ricochetDmg, dummy.getCenterX() > curX, particles, damageNumbers);
+                if (tutorial != null) tutorial.notifyDummyHit();
+            } else if (beams != null) {
+                beams.add(new BeamEffect(curX, curY, curX + 180, curY - 120, new Color(0xfabc2a), Color.WHITE, 4.0f, 0.20));
+            }
+            return;
+        }
+
+        // 2. Standard Hyper-Velocity Raycast to Walls & Enemies
+        double endX = ox + dx * maxDist;
+        double endY = oy + dy * maxDist;
+        double wallDist = maxDist;
+        if (map != null) {
+            for (double d = 8; d <= maxDist; d += 8) {
+                double px = ox + dx * d;
+                double py = oy + dy * d;
+                int col = (int) (px / Constants.TILE);
+                int row = (int) (py / Constants.TILE);
+                if (TileMap.isSolid(map.getForeground(col, row))) {
+                    wallDist = d;
+                    endX = px;
+                    endY = py;
+                    particles.add(Particle.createImpact(sprites, px, py, Particle.Type.SPARK));
+                    break;
+                }
+            }
+        }
+
+        boolean isCrit = Math.random() < getEffectiveCritChance();
+        int dmg = (int) Math.round((w.getBaseDamage() + getEffectiveBonusAttack()) * (isCrit ? 1.75 : 1.0));
+        boolean piercing = w.isPiercing();
+        if (renderer != null && (w.getId() == 15 || w.getId() == 16)) renderer.addShake(0.14, 4);
+
+        List<Enemy> hitList = new ArrayList<>();
+        double closestHit = wallDist;
+        for (Enemy e : enemies) {
+            if (e.isDead()) continue;
+            double ex = e.getCenterX() - ox;
+            double ey = e.getCenterY() - oy;
+            double proj = ex * dx + ey * dy;
+            if (proj >= 0 && proj <= wallDist) {
+                double perp = Math.abs(ex * (-dy) + ey * dx);
+                if (perp <= Math.max(e.getWidth(), e.getHeight()) * 0.55) {
+                    if (piercing) {
+                        hitList.add(e);
+                    } else if (proj < closestHit) {
+                        closestHit = proj;
+                        hitList.clear();
+                        hitList.add(e);
+                    }
+                }
+            }
+        }
+
+        if (!piercing && !hitList.isEmpty()) {
+            endX = ox + dx * closestHit;
+            endY = oy + dy * closestHit;
+        }
+
+        for (Enemy e : hitList) {
+            boolean guarded = !isCrit && !piercing && e.blocksFrontalHit(ox, oy);
+            int dealt = guarded ? Math.max(1, (int) Math.round(dmg * 0.20)) : dmg;
+            e.takeDamage(dealt);
+            e.applyKnockback(dx * (guarded ? 90 : 220), -50);
+            SoundManager.play(guarded ? SoundManager.Sound.PARRY_CLANG : SoundManager.Sound.HIT);
+            particles.add(Particle.createImpact(sprites, e.getCenterX(), e.getCenterY(),
+                    guarded ? Particle.Type.SPARK : ((e instanceof SlimeEnemy) ? Particle.Type.SLIME : Particle.Type.BLOOD)));
+            damageNumbers.add(new DamageNumber(e.getCenterX(), e.getY() - 4,
+                    guarded ? ("GUARD " + dealt) : (dealt + (isCrit ? "!" : "")),
+                    guarded ? new Color(0x9cb4cc) : (isCrit ? new Color(0xfabc2a) : Color.YELLOW), !guarded && isCrit));
+        }
+
+        if (dummy != null && (piercing || hitList.isEmpty())) {
+            double ex = dummy.getCenterX() - ox;
+            double ey = dummy.getCenterY() - oy;
+            double proj = ex * dx + ey * dy;
+            if (proj >= 0 && proj <= closestHit && Math.abs(ex * (-dy) + ey * dx) <= 22.0) {
+                dummy.onHit(dmg, dx >= 0, particles, damageNumbers);
+                if (tutorial != null) tutorial.notifyDummyHit();
+                if (!piercing) {
+                    endX = dummy.getCenterX();
+                    endY = dummy.getCenterY();
+                }
+            }
+        }
+
+        if (beams != null) {
+            beams.add(new BeamEffect(ox, oy, endX, endY, tracerOuter, Color.WHITE, piercing ? 4.5f : 3.0f, piercing ? 0.22 : 0.14));
+        }
+    }
+
+    private static Enemy findNearestEnemy(List<Enemy> enemies, double x, double y, double maxRange) {
+        if (enemies == null) return null;
+        Enemy best = null;
+        double bestDist = maxRange;
+        for (Enemy e : enemies) {
+            if (e.isDead()) continue;
+            double d = Math.hypot(e.getCenterX() - x, e.getCenterY() - y);
+            if (d < bestDist) {
+                bestDist = d;
+                best = e;
+            }
+        }
+        return best;
     }
 
     private static double normalizeAngle(double a) {
@@ -365,33 +1368,156 @@ public final class Player extends Entity {
         }
 
         BufferedImage heroImg = getHeroSprite(frameIdx);
+        String sheetKey = (playerClass == PlayerClass.ROGUE) ? "hero_rogue" : "hero";
+        config.GameConfig.SpriteDef def = sprites.getConfig().getSpriteDef(sheetKey);
+        int hw = (def != null) ? def.width : 32;
+        int hh = (def != null) ? def.height : 32;
+        int ox = (def != null) ? def.offsetX : -6;
+        int oy = (def != null) ? def.offsetY : -4;
 
-        // Render Hero (boots end at sprite row 22 -> bottom pixel 23, aligned with hitbox height 18 via ry - 5)
-        int drawX = rx - 5;
-        int drawY = ry - 5;
+        int drawX = rx + ox;
+        int drawY = ry + oy;
         if (!facingRight) {
-            g.drawImage(heroImg, drawX + 24, drawY, -24, 24, null);
+            g.drawImage(heroImg, drawX + hw, drawY, -hw, hh, null);
         } else {
-            g.drawImage(heroImg, drawX, drawY, 24, 24, null);
+            g.drawImage(heroImg, drawX, drawY, hw, hh, null);
         }
 
-        // Render Held Weapon rotated towards aimAngle
-        if (!weapons.isEmpty() && !dashing) {
-            Weapon w = weapons.get(activeWeaponIndex);
+        // Stage 6 Boiling Water Scalding DoT status orange/red tint aura
+        if (scaldingTimer > 0) {
+            int heatAlpha = 85 + ((int) (scaldingTimer * 18) % 2) * 45;
+            g.setColor(new Color(255, 92, 24, heatAlpha));
+            g.fillOval(rx - 4, ry - 4, width + 8, height + 8);
+            g.setColor(new Color(255, 190, 90, 180));
+            g.drawOval(rx - 4, ry - 4, width + 8, height + 8);
+        }
+
+        // Rogue grappling hook chain
+        if (grappling) {
+            Stroke oldS = g.getStroke();
+            g.setColor(new Color(0x8fa3b8));
+            g.setStroke(new BasicStroke(2.2f));
+            g.drawLine(rx + width / 2, ry + height / 2, (int) Math.round(grappleX - camX), (int) Math.round(grappleY - camY));
+            g.setColor(new Color(0x62db58));
+            g.fillOval((int) Math.round(grappleX - camX) - 4, (int) Math.round(grappleY - camY) - 4, 8, 8);
+            g.setStroke(oldS);
+        }
+
+        // Knight Holy Shield active radiant aura
+        if (holyShieldHits > 0 && holyShieldTimer > 0) {
+            g.setColor(new Color(250, 188, 42, 70));
+            g.fillOval(rx - 8, ry - 6, width + 16, height + 12);
+            g.setColor(new Color(255, 234, 120, 210));
+            g.drawOval(rx - 8, ry - 6, width + 16, height + 12);
+        }
+
+        // Scholar Signature Hold-Charge aura & overhead gauge
+        if (scholarSigCharging) {
+            double frac = Math.min(1.0, scholarSigChargeTime / 0.85);
+            int rad = 16 + (int) Math.round(frac * 12);
+            g.setColor(new Color(173, 71, 240, 85));
+            g.fillOval(rx + width / 2 - rad, ry + height / 2 - rad, rad * 2, rad * 2);
+            g.setColor(scholarSigChargeTime >= 0.35 ? new Color(0xffea78) : new Color(0xd68cff));
+            g.drawOval(rx + width / 2 - rad, ry + height / 2 - rad, rad * 2, rad * 2);
+            int barW = 32;
+            int bx = rx + (width - barW) / 2;
+            int by = ry - 14;
+            g.setColor(new Color(0x14121a));
+            g.fillRect(bx - 1, by - 1, barW + 2, 6);
+            g.setColor(scholarSigChargeTime >= 0.35 ? new Color(0xffea78) : new Color(0xad47f0));
+            g.fillRect(bx, by, (int) Math.round(barW * frac), 4);
+        }
+
+        // Ranger Aerial Quickdraw mid-air indicator
+        if (quickdrawTimer > 0 && quickdrawShotsLeft > 0) {
+            g.setColor(new Color(58, 214, 242, 160));
+            g.drawOval(rx - 6, ry - 6, width + 12, height + 12);
+        }
+
+        // Kinetic Parry active aura
+        if (parryTimer > 0) {
+            g.setColor(new Color(255, 234, 120, 110));
+            g.drawOval(rx - 14, ry - 10, width + 28, height + 20);
+        }
+
+        // Render Held Weapon rotated towards aimAngle (Dual-Wield Rogue Daggers, Melee Swing, Thrust, or Bow Charge)
+        Weapon w = getActiveWeapon();
+        if (w != null && !dashing) {
             BufferedImage[] wImgs = sprites.sprite("weapons");
             int wImgIdx = w.getId() < wImgs.length ? w.getId() : 0;
             BufferedImage wImg = wImgs[wImgIdx];
-            AffineTransform oldTransform = g.getTransform();
-            int weaponPivotX = rx + width / 2;
-            int weaponPivotY = ry + height / 2;
 
-            g.translate(weaponPivotX, weaponPivotY);
-            g.rotate(aimAngle);
-            if (!facingRight) {
-                g.scale(1, -1);
+            if (playerClass == PlayerClass.ROGUE && w.getId() == 5) {
+                renderRogueDualDaggers(g, rx, ry);
+            } else {
+                AffineTransform oldTransform = g.getTransform();
+                int weaponPivotX = rx + width / 2;
+                int weaponPivotY = ry + height / 2 - 6;
+
+                double renderAngle = aimAngle;
+                int forwardOffset = 0;
+                if (w.getType() == Weapon.Type.MELEE && meleeSwingTimer > 0) {
+                    double progress = 1.0 - (meleeSwingTimer / meleeSwingDuration);
+                    if (meleeThrustAnim) {
+                        renderAngle += 0.08 * meleeSwingDir * Math.sin(progress * Math.PI);
+                        forwardOffset = (int) Math.round(Math.sin(progress * Math.PI) * 18.0);
+                    } else {
+                        double sweep = (-1.15 + progress * 2.30) * meleeSwingDir;
+                        renderAngle += sweep;
+                        forwardOffset = (int) Math.round(Math.sin(progress * Math.PI) * 6.0);
+                    }
+                }
+
+                g.translate(weaponPivotX, weaponPivotY);
+                g.rotate(renderAngle);
+                if (!facingRight) {
+                    g.scale(1, -1);
+                }
+
+                if (playerClass == PlayerClass.KNIGHT && holyImbueTimer > 0 && w.getType() == Weapon.Type.MELEE) {
+                    g.setColor(new Color(255, 224, 90, 95));
+                    g.fillOval(forwardOffset + 2, -10, 26, 20);
+                }
+
+                if (w.getId() == 2) {
+                    g.drawImage(wImg, -4, -16, null);
+                    if (bowCharging) {
+                        int pull = (int) Math.round(bowCharge * 7.0);
+                        g.setColor(bowCharge >= 1.0 ? new java.awt.Color(0xffea78) : new java.awt.Color(0x96f2ff));
+                        g.drawLine(8, -12, 8 - pull, 0);
+                        g.drawLine(8 - pull, 0, 8, 11);
+                        if (bowCharge >= 1.0) {
+                            g.fillOval(21 - pull / 2, -2, 5, 5);
+                        }
+                    }
+                } else {
+                    g.drawImage(wImg, forwardOffset, -16, null);
+                }
+                g.setTransform(oldTransform);
             }
-            g.drawImage(wImg, 0, -12, null);
-            g.setTransform(oldTransform);
+
+            // Bow charge gauge above hero OR Firearm Reload bar above hero
+            if (w.getId() == 2 && bowCharging) {
+                int barW = 28;
+                int barH = 4;
+                int bx = rx + (width - barW) / 2;
+                int by = ry - 12;
+                g.setColor(new java.awt.Color(0x14121a));
+                g.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+                int fillW = (int) Math.round(barW * bowCharge);
+                g.setColor(bowCharge >= 1.0 ? new java.awt.Color(0xfabc2a) : new java.awt.Color(0x3ad6f2));
+                g.fillRect(bx, by, fillW, barH);
+            } else if (w.isReloading()) {
+                int barW = 30;
+                int barH = 4;
+                int bx = rx + (width - barW) / 2;
+                int by = ry - 12;
+                g.setColor(new java.awt.Color(0x14121a));
+                g.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+                int fillW = (int) Math.round(barW * w.getReloadProgress());
+                g.setColor(new java.awt.Color(0xffb830));
+                g.fillRect(bx, by, fillW, barH);
+            }
         }
 
         if (oldComp != null) {
@@ -399,65 +1525,233 @@ public final class Player extends Entity {
         }
     }
 
+    private void renderRogueDualDaggers(Graphics2D g, int rx, int ry) {
+        BufferedImage dagger = sprites.sprite("rogue_dagger")[0];
+        boolean swingActive = (meleeSwingTimer > 0);
+        double progress = swingActive ? (1.0 - meleeSwingTimer / meleeSwingDuration) : 0.0;
+        double arcSweep = swingActive ? (-1.20 + progress * 2.40) * meleeSwingDir : 0.0;
+        int lunge = swingActive ? (int) Math.round(Math.sin(progress * Math.PI) * 8.0) : 0;
+
+        // 1. Back / Off-hand Dagger (swings on odd combos when rogueOffhandNext is true)
+        AffineTransform oldTx = g.getTransform();
+        int backX = rx + width / 2 + (facingRight ? -7 : 7);
+        int backY = ry + height / 2 - 2;
+        g.translate(backX, backY);
+        if (swingActive && rogueOffhandNext) {
+            g.rotate(aimAngle + arcSweep);
+            if (!facingRight) g.scale(1, -1);
+            g.drawImage(dagger, -6 + lunge, -16, null);
+        } else {
+            double idleBackAngle = facingRight ? (Math.PI * 0.82) : (Math.PI * 0.18);
+            g.rotate(idleBackAngle);
+            if (!facingRight) g.scale(1, -1);
+            g.drawImage(dagger, -8, -16, null);
+        }
+        g.setTransform(oldTx);
+
+        // 2. Front / Main-hand Dagger (swings on even combos when !rogueOffhandNext)
+        int frontX = rx + width / 2 + (facingRight ? 6 : -6);
+        int frontY = ry + height / 2 - 5;
+        g.translate(frontX, frontY);
+        if (swingActive && !rogueOffhandNext) {
+            g.rotate(aimAngle + arcSweep);
+            if (!facingRight) g.scale(1, -1);
+            g.drawImage(dagger, -4 + lunge, -16, null);
+        } else {
+            g.rotate(aimAngle);
+            if (!facingRight) g.scale(1, -1);
+            g.drawImage(dagger, -6, -16, null);
+        }
+        g.setTransform(oldTx);
+    }
+
     private BufferedImage getHeroSprite(int frame) {
-        BufferedImage[] frames = sprites.sprite("hero");
+        String key = (playerClass == PlayerClass.ROGUE) ? "hero_rogue" : "hero";
+        BufferedImage[] frames = sprites.sprite(key);
         return frames[Math.min(frames.length - 1, Math.max(0, frame))];
     }
 
     @Override
     public void takeDamage(int amount) {
-        if (dashing || iFrameTimer > 0 || dead) return;
+        if (isInvulnerable() || dead) return;
+        if (holyShieldHits > 0 && holyShieldTimer > 0) {
+            holyShieldHits--;
+            if (holyShieldHits <= 0) holyShieldTimer = 0;
+            iFrameTimer = 0.55;
+            shieldBlockedFlag = true;
+            SoundManager.play(SoundManager.Sound.PARRY_CLANG);
+            return;
+        }
         super.takeDamage(amount);
         iFrameTimer = 0.85; // 0.85s invulnerability window
         SoundManager.play(SoundManager.Sound.PLAYER_HURT);
     }
 
-    public boolean isInvulnerable() {
-        return dashing || iFrameTimer > 0;
+    public boolean consumeShieldBlockedPop() {
+        if (shieldBlockedFlag) {
+            shieldBlockedFlag = false;
+            return true;
+        }
+        return false;
     }
 
+    public boolean consumeParryImpactTriggered() {
+        if (parryImpactPending) {
+            parryImpactPending = false;
+            return true;
+        }
+        return false;
+    }
+
+    public double getLastParryX() { return lastParryX; }
+    public double getLastParryY() { return lastParryY; }
+
     public void switchWeapon(int delta) {
-        if (weapons.isEmpty()) return;
-        activeWeaponIndex = (activeWeaponIndex + delta + weapons.size()) % weapons.size();
+        cancelBowCharge();
+        activeWeaponSlot = (activeWeaponSlot == 0) ? 1 : 0;
     }
 
     public void setWeaponSlot(int slot) {
-        if (slot >= 0 && slot < weapons.size()) {
-            activeWeaponIndex = slot;
+        if (slot == 0 || slot == 1) {
+            cancelBowCharge();
+            activeWeaponSlot = slot;
+        }
+    }
+
+    /**
+     * Swaps an incoming Weapon into Slot 1 (if MELEE) or Slot 2 (if RANGED/MAGIC),
+     * returning the previously equipped Weapon so callers can drop it on the floor.
+     */
+    public Weapon swapWeapon(Weapon incoming) {
+        if (incoming == null) return null;
+        cancelBowCharge();
+        unlockWeapon(incoming.getId());
+        if (incoming.getType() == Weapon.Type.MELEE) {
+            Weapon old = meleeWeapon;
+            meleeWeapon = incoming;
+            activeWeaponSlot = 0;
+            return (old != null && old.getId() != incoming.getId()) ? old : null;
+        } else {
+            Weapon old = rangedWeapon;
+            rangedWeapon = incoming;
+            activeWeaponSlot = 1;
+            return (old != null && old.getId() != incoming.getId()) ? old : null;
         }
     }
 
     public void addWeapon(Weapon w) {
-        unlockWeapon(w.getId());
-        for (int i = 0; i < weapons.size(); i++) {
-            if (weapons.get(i).getId() == w.getId()) {
-                weapons.set(i, w);
-                activeWeaponIndex = i;
-                return;
-            }
-        }
-        if (weapons.size() < 3) {
-            weapons.add(w);
-            activeWeaponIndex = weapons.size() - 1;
-        } else {
-            weapons.set(activeWeaponIndex, w);
-        }
+        Weapon prev = swapWeapon(w);
+        if (prev != null) pendingDroppedWeapons.add(prev);
     }
 
     public void equipWeapon(Weapon w) {
-        unlockWeapon(w.getId());
-        for (int i = 0; i < weapons.size(); i++) {
-            if (weapons.get(i).getId() == w.getId()) {
-                activeWeaponIndex = i;
-                return;
+        Weapon prev = swapWeapon(w);
+        if (prev != null) pendingDroppedWeapons.add(prev);
+    }
+
+    public List<Weapon> pollDroppedWeapons() {
+        if (pendingDroppedWeapons.isEmpty()) return Collections.emptyList();
+        List<Weapon> out = new ArrayList<>(pendingDroppedWeapons);
+        pendingDroppedWeapons.clear();
+        return out;
+    }
+
+    public boolean tryAddConsumable(Consumable c) {
+        if (c == null) return false;
+        for (int i = 0; i < 2; i++) {
+            if (consumableSlots[i] == c && consumableCounts[i] < MAX_CONSUMABLE_STACK) {
+                consumableCounts[i]++;
+                return true;
             }
         }
-        if (weapons.size() < 3) {
-            weapons.add(w);
-            activeWeaponIndex = weapons.size() - 1;
-        } else {
-            weapons.set(activeWeaponIndex, w);
+        for (int i = 0; i < 2; i++) {
+            if (consumableSlots[i] == null || consumableCounts[i] <= 0) {
+                consumableSlots[i] = c;
+                consumableCounts[i] = 1;
+                return true;
+            }
         }
+        return false;
+    }
+
+    public Consumable swapConsumable(Consumable incoming) {
+        if (incoming == null) return null;
+        if (tryAddConsumable(incoming)) return null;
+        Consumable displaced = consumableSlots[0];
+        consumableSlots[0] = incoming;
+        consumableCounts[0] = 1;
+        return displaced;
+    }
+
+    public boolean useConsumableSlot(int slotIdx, List<Particle> particles, List<DamageNumber> damageNumbers) {
+        if (dead || slotIdx < 0 || slotIdx >= 2) return false;
+        Consumable c = consumableSlots[slotIdx];
+        if (c == null || consumableCounts[slotIdx] <= 0) return false;
+
+        consumableCounts[slotIdx]--;
+        if (consumableCounts[slotIdx] <= 0) {
+            consumableSlots[slotIdx] = null;
+            consumableCounts[slotIdx] = 0;
+        }
+        SoundManager.play(SoundManager.Sound.POTION_DRINK);
+
+        switch (c) {
+            case HEALTH_POTION:
+                heal(45);
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "+45 HP!", new Color(0x62db58), true));
+                break;
+            case MANA_ELIXIR:
+                mana = Math.min(maxMana, mana + 75);
+                manaElixirTimer = 8.0;
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "+75 MP ELIXIR!", new Color(0x3ad6f2), true));
+                break;
+            case SPEED_TONIC:
+                speedTonicTimer = 12.0;
+                dashCharges = maxDashes;
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "SPEED TONIC!", new Color(0x62db58), true));
+                break;
+            case RAGE_TONIC:
+                rageTonicTimer = 12.0;
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 8, "RAGE TONIC!", new Color(0xff9a2e), true));
+                break;
+        }
+        for (int i = 0; i < 6; i++) {
+            particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
+        }
+        return true;
+    }
+
+    public void bounceFromBoilingWater(List<Particle> particles, List<DamageNumber> damageNumbers) {
+        if (dead || waterBounceCooldown > 0) return;
+        waterBounceCooldown = 0.48;
+        vy = -515.0;
+        onGround = false;
+        jumpsRemaining = Math.max(1, MAX_JUMPS - 1);
+        SoundManager.play(SoundManager.Sound.STEAM_BURST);
+        for (int i = 0; i < 6; i++) {
+            particles.add(Particle.createDust(sprites, getCenterX(), y + height));
+            particles.add(Particle.createImpact(sprites, getCenterX(), y + height, Particle.Type.FIRE));
+        }
+        if (!isInvulnerable()) {
+            takeDamage(8);
+            if (consumeShieldBlockedPop()) {
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 6, "SHIELDED!", new Color(0xfabc2a), true));
+            } else {
+                damageNumbers.add(new DamageNumber(getCenterX(), y - 6, "SCALDING!", new Color(0xff7722), true));
+            }
+        }
+        scaldingTimer = 3.6;
+        scaldingTickTimer = 0.65;
+    }
+
+    public void inflictScalding(double duration) {
+        this.scaldingTimer = Math.max(this.scaldingTimer, duration);
+    }
+
+    public void applySteamUpdraft(double targetUpVy) {
+        vy = Math.min(vy, targetUpVy);
+        onGround = false;
+        jumpsRemaining = Math.max(1, MAX_JUMPS - 1);
     }
 
     public boolean ownsWeapon(int weaponId) {
@@ -496,17 +1790,78 @@ public final class Player extends Entity {
         this.maxHealth += bonus;
         this.health += bonus;
     }
+    public void increaseMaxMana(int bonus) {
+        this.maxMana += bonus;
+        this.mana = Math.min(this.maxMana, this.mana + bonus);
+    }
     public void addBonusAttack(int ba) { this.bonusAttack += ba; }
     public void addBonusSpeed(double bs) { this.bonusSpeed += bs; }
     public void addBonusCrit(double bc) { this.bonusCrit += bc; }
+    public void addMaxCoins(int c) {
+        if (playerClass != PlayerClass.MERCENARY) return;
+        this.maxCoins += c;
+        this.coinCharges = this.maxCoins;
+    }
+    public void restockAndExpandCoins(int addCoins, int addMax) {
+        if (playerClass != PlayerClass.MERCENARY) return;
+        this.maxCoins += addMax;
+        this.coinCharges = Math.min(this.maxCoins, this.coinCharges + addCoins);
+    }
 
+    public String getHeroName() { return heroName; }
+    public PlayerClass getPlayerClass() { return playerClass; }
+    public int getMaxDashes() { return maxDashes; }
     public int getDashCharges() { return dashCharges; }
-    public double getDashRechargeProgress() { return Math.min(1.0, dashRechargeTimer / DASH_RECHARGE_TIME); }
+    public double getDashRechargeProgress() {
+        return (dashRechargeTime > 0) ? Math.min(1.0, dashRechargeTimer / dashRechargeTime) : 1.0;
+    }
+    public int getCoinCharges() { return coinCharges; }
+    public int getMaxCoins() { return maxCoins; }
+    public boolean isHoldingMeleeWeapon() {
+        Weapon w = getActiveWeapon();
+        return w != null && w.getType() == Weapon.Type.MELEE;
+    }
+    public double getParryCooldownRemaining() { return parryCooldown; }
+    public double getParryCooldownMax() { return PARRY_COOLDOWN_FULL; }
+    public double getParryCooldownProgress() { return Math.max(0.0, parryCooldown / PARRY_COOLDOWN_FULL); }
+    public boolean consumeParrySuccessFlag() {
+        if (parrySuccessFlag) { parrySuccessFlag = false; return true; }
+        return false;
+    }
+    public double getSignatureCooldownRemaining() { return signatureCooldown; }
+    public double getSignatureCooldownMax() { return signatureCooldownMax; }
+    public double getSignatureCooldownProgress() {
+        return (signatureCooldownMax > 0) ? Math.max(0.0, signatureCooldown / signatureCooldownMax) : 0.0;
+    }
+    public double getSpecialCooldownProgress() { return getSignatureCooldownProgress(); }
+    public double getMana() { return mana; }
+    public int getMaxMana() { return maxMana; }
+    public double getManaRatio() { return maxMana > 0 ? Math.max(0.0, Math.min(1.0, mana / maxMana)) : 0.0; }
+    public int getHolyShieldHits() { return (holyShieldTimer > 0) ? holyShieldHits : 0; }
+    public double getHolyShieldTimer() { return holyShieldTimer; }
+    public double getHolyImbueTimer() { return holyImbueTimer; }
+    public int getQuickdrawShotsLeft() { return (quickdrawTimer > 0) ? quickdrawShotsLeft : 0; }
     public int getJumpsRemaining() { return jumpsRemaining; }
     public boolean isDroppingThroughPlatform() { return droppingThroughPlatform; }
-    public List<Weapon> getWeapons() { return weapons; }
-    public int getActiveWeaponIndex() { return activeWeaponIndex; }
-    public Weapon getActiveWeapon() { return weapons.isEmpty() ? null : weapons.get(activeWeaponIndex); }
+    public Weapon getMeleeWeapon() { return meleeWeapon; }
+    public Weapon getRangedWeapon() { return rangedWeapon; }
+    public Consumable getConsumable(int slotIdx) { return (slotIdx >= 0 && slotIdx < 2) ? consumableSlots[slotIdx] : null; }
+    public int getConsumableCount(int slotIdx) { return (slotIdx >= 0 && slotIdx < 2) ? consumableCounts[slotIdx] : 0; }
+    public List<Weapon> getWeapons() {
+        List<Weapon> list = new ArrayList<>(2);
+        if (meleeWeapon != null) list.add(meleeWeapon);
+        if (rangedWeapon != null) list.add(rangedWeapon);
+        return list;
+    }
+    public int getActiveWeaponIndex() { return activeWeaponSlot; }
+    public Weapon getActiveWeapon() { return (activeWeaponSlot == 0) ? meleeWeapon : rangedWeapon; }
+    public int getEffectiveBonusAttack() { return bonusAttack + (rageTonicTimer > 0 ? 12 : 0); }
+    public double getEffectiveCritChance() { return bonusCrit + (rageTonicTimer > 0 ? 0.25 : 0.0); }
+    public double getManaElixirTimer() { return manaElixirTimer; }
+    public double getSpeedTonicTimer() { return speedTonicTimer; }
+    public double getRageTonicTimer() { return rageTonicTimer; }
+    public double getScaldingTimer() { return scaldingTimer; }
     public double getAimAngle() { return aimAngle; }
-    public boolean isDashing() { return dashing; }
+    public boolean isDashing() { return dashing || grappling; }
+    public boolean isInvulnerable() { return dashing || grappling || iFrameTimer > 0; }
 }

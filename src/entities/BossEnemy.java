@@ -32,11 +32,27 @@ public final class BossEnemy extends Enemy {
     private int currentAnimFrame = 0;
     private int burstShotsLeft = 0;
     private double burstTimer = 0;
+    private double parryStunTimer = 0;
 
     public BossEnemy(SpriteManager sprites, Renderer renderer, double x, double y) {
-        super(sprites, x, y, 36, 42, 420, 22, 100);
+        super(sprites, x, y, 48, 56, 950, 22, 100);
         this.renderer = renderer;
         this.stateTimer = 2.0;
+    }
+
+    @Override
+    public String getBossBarTitle() { return BOSS_NAME; }
+
+    @Override
+    public boolean isParryableAttack() { return attackPattern == 1; }
+
+    @Override
+    public void stunFromParry() {
+        attackPattern = 0;
+        stateTimer = 1.65;
+        parryStunTimer = 1.1;
+        vx = (facingRight ? -1 : 1) * 180.0;
+        hitFlashTimer = 0.25;
     }
 
     @Override
@@ -50,7 +66,14 @@ public final class BossEnemy extends Enemy {
 
         // Gravity
         if (!onGround) {
-            vy += 680 * dt;
+            vy += 1200 * dt;
+        }
+
+        if (parryStunTimer > 0) {
+            parryStunTimer -= dt;
+            vx *= 0.88;
+            currentAnimFrame = 0;
+            return;
         }
 
         // Phase 2 Enrage Trigger at 50% HP
@@ -68,7 +91,7 @@ public final class BossEnemy extends Enemy {
         if (attackPattern == 0) {
             // Idle & Stalking
             currentAnimFrame = ((int) animTimer) % 2;
-            double speed = phase2Triggered ? 65.0 : 45.0;
+            double speed = phase2Triggered ? 115.0 : 85.0;
             vx = (facingRight ? 1 : -1) * speed;
 
             if (stateTimer <= 0) {
@@ -84,8 +107,8 @@ public final class BossEnemy extends Enemy {
                 } else if (attackPattern == 2) {
                     // Leap into air
                     stateTimer = 1.6;
-                    vy = -290;
-                    vx = (facingRight ? 1 : -1) * 95;
+                    vy = -480;
+                    vx = (facingRight ? 1 : -1) * 170;
                     onGround = false;
                     currentAnimFrame = 2;
                     SoundManager.play(SoundManager.Sound.JUMP);
@@ -106,10 +129,10 @@ public final class BossEnemy extends Enemy {
         } else if (attackPattern == 1) {
             // Cleave Rush
             currentAnimFrame = 2;
-            vx = (facingRight ? 1 : -1) * 170.0;
+            vx = (facingRight ? 1 : -1) * 300.0;
             if (stateTimer <= 0.35 && stateTimer > 0.1) {
                 currentAnimFrame = 3;
-                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 28 : -28),
+                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 48 : -48),
                         getCenterY(), facingRight ? 0 : Math.PI));
             }
             if (stateTimer <= 0) {
@@ -124,13 +147,13 @@ public final class BossEnemy extends Enemy {
                 SoundManager.play(SoundManager.Sound.EXPLOSION);
 
                 // Twin shockwaves traveling left and right
-                particles.add(Particle.createShockwave(sprites, getCenterX() + 16, y + height - 4, 190));
-                particles.add(Particle.createShockwave(sprites, getCenterX() - 16, y + height - 4, -190));
+                particles.add(Particle.createShockwave(sprites, getCenterX() + 30, y + height - 6, 340));
+                particles.add(Particle.createShockwave(sprites, getCenterX() - 30, y + height - 6, -340));
 
                 // 3 upward erupting fireballs to punish standing close
                 for (int i = 0; i < 3; i++) {
                     double angle = -Math.PI / 4 - (Math.PI / 2) * (i / 2.0);
-                    projectiles.add(new Projectile(sprites, getCenterX(), y + height - 8, angle, 140.0,
+                    projectiles.add(new Projectile(sprites, getCenterX(), y + height - 12, angle, 250.0,
                             Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 15));
                 }
 
@@ -145,7 +168,7 @@ public final class BossEnemy extends Enemy {
                 int bullets = phase2Triggered ? 16 : 12;
                 for (int i = 0; i < bullets; i++) {
                     double angle = (Math.PI * 2 / bullets) * i;
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 125.0,
+                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 240.0,
                             Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 16));
                 }
             }
@@ -162,7 +185,7 @@ public final class BossEnemy extends Enemy {
                 burstTimer = 0.22;
                 burstShotsLeft--;
                 double angle = Math.atan2(dy, dx);
-                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 150.0,
+                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 270.0,
                         Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 14));
                 SoundManager.play(SoundManager.Sound.MAGIC_CAST);
             }
@@ -182,15 +205,16 @@ public final class BossEnemy extends Enemy {
 
         // Shower of gold coins
         for (int i = 0; i < 24; i++) {
-            loot.add(Pickup.createCoin(sprites, x + (i % 6) * 6, y + 10, 5));
+            loot.add(Pickup.createCoin(sprites, x + (i % 6) * 8, y + 16, 5));
         }
         // Healing hearts
-        loot.add(Pickup.createHeart(sprites, x + 10, y, 40));
-        loot.add(Pickup.createHeart(sprites, x + 24, y, 40));
+        loot.add(Pickup.createHeart(sprites, x + 16, y, 40));
+        loot.add(Pickup.createHeart(sprites, x + 36, y, 40));
 
-        // Guaranteed Legendary Weapon drop
+        // Guaranteed Legendary Weapon + Consumable drop
         Weapon legendary = (Math.random() < 0.5) ? Weapon.createGreatsword() : Weapon.createFireStaff();
-        loot.add(Pickup.createWeapon(sprites, x + 18, y - 8, legendary));
+        loot.add(Pickup.createWeapon(sprites, x + 24, y - 12, legendary));
+        loot.add(Pickup.createConsumable(sprites, x + 10, y - 12, combat.Consumable.randomDrop()));
 
         return loot;
     }
@@ -202,6 +226,6 @@ public final class BossEnemy extends Enemy {
 
         BufferedImage[] frames = sprites.sprite("boss_belial");
         int f = Math.min(frames.length - 1, Math.max(0, currentAnimFrame));
-        drawSpriteWithFlash(g, frames[f], rx - 6, ry - 6, 48, 48, !facingRight);
+        drawSpriteWithFlash(g, frames[f], rx - 8, ry - 8, 64, 64, !facingRight);
     }
 }

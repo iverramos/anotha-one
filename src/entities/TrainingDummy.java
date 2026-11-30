@@ -19,8 +19,8 @@ public final class TrainingDummy {
     private final SpriteManager sprites;
     private final double x;
     private final double y;
-    private final int width = 16;
-    private final int height = 18;
+    private final int width = 24;
+    private final int height = 28;
 
     private double hitTimer = 0;
     private boolean recoilRight = true;
@@ -72,13 +72,13 @@ public final class TrainingDummy {
             img = flash;
         }
 
-        // Base sits at sprite row 22 -> align bottom with height 18 via ry - 5
+        // Base sits at sprite row 31 -> align bottom with height 28 via ry - 4
         int drawX = rx - 4;
-        int drawY = ry - 5;
+        int drawY = ry - 4;
         if (!recoilRight && frameIdx == 1) {
-            g.drawImage(img, drawX + 24, drawY, -24, 24, null);
+            g.drawImage(img, drawX + 32, drawY, -32, 32, null);
         } else {
-            g.drawImage(img, drawX, drawY, 24, 24, null);
+            g.drawImage(img, drawX, drawY, 32, 32, null);
         }
     }
 
@@ -90,5 +90,6 @@ public final class TrainingDummy {
     public double getCenterY() { return y + height / 2.0; }
     public double getY() { return y; }
     public int getWidth() { return width; }
+    public double getHitFlashTimer() { return hitTimer; }
     public int getHitCount() { return hitCount; }
 }

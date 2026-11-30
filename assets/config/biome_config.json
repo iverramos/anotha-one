@@ -71,6 +71,102 @@
       "ambient_alpha": 36,
       "torch_color": "#e88b38",
       "particle_type": "ASH"
+    },
+    "shattered_outskirts": {
+      "name": "The Shattered Outskirts",
+      "tileset": "village",
+      "background": "assets/backgrounds/town/parallax.png",
+      "parallax_far": 0.12,
+      "parallax_near": 0.28,
+      "sky_color": "#6ea8dc",
+      "ambient_color": "#2b1c10",
+      "ambient_alpha": 8,
+      "torch_color": "#ffd270",
+      "particle_type": "EMBER"
+    },
+    "weeping_woods": {
+      "name": "The Weeping Woods",
+      "tileset": "forest",
+      "background": "assets/backgrounds/forest/parallax.png",
+      "parallax_far": 0.14,
+      "parallax_near": 0.34,
+      "sky_color": "#1d3d4a",
+      "ambient_color": "#0d2226",
+      "ambient_alpha": 26,
+      "torch_color": "#96ffaa",
+      "particle_type": "FIREFLY"
+    },
+    "oakhaven_ashes": {
+      "name": "Oakhaven in Ashes",
+      "tileset": "ruins",
+      "background": "assets/backgrounds/town/parallax.png",
+      "parallax_far": 0.13,
+      "parallax_near": 0.30,
+      "sky_color": "#3d2730",
+      "ambient_color": "#1c1218",
+      "ambient_alpha": 32,
+      "torch_color": "#ff8838",
+      "particle_type": "ASH"
+    },
+    "sunken_threshold": {
+      "name": "The Sunken Threshold",
+      "tileset": "underground",
+      "background": "assets/backgrounds/dungeon/parallax.png",
+      "parallax_far": 0.12,
+      "parallax_near": 0.28,
+      "sky_color": "#090e1a",
+      "ambient_color": "#070b18",
+      "ambient_alpha": 50,
+      "torch_color": "#3ad6f2",
+      "particle_type": "SPORE"
+    },
+    "brass_foundry": {
+      "name": "The Brass Foundry",
+      "tileset": "castle",
+      "background": "assets/backgrounds/dungeon/parallax.png",
+      "parallax_far": 0.14,
+      "parallax_near": 0.30,
+      "sky_color": "#1a110d",
+      "ambient_color": "#211108",
+      "ambient_alpha": 42,
+      "torch_color": "#ff9a2e",
+      "particle_type": "EMBER"
+    },
+    "scalding_cisterns": {
+      "name": "The Scalding Cisterns",
+      "tileset": "dungeon",
+      "background": "assets/backgrounds/dungeon/parallax.png",
+      "parallax_far": 0.13,
+      "parallax_near": 0.29,
+      "sky_color": "#0b1924",
+      "ambient_color": "#24120c",
+      "ambient_alpha": 34,
+      "torch_color": "#ff8538",
+      "particle_type": "STEAM"
+    },
+    "sunlit_courtyard": {
+      "name": "The Sunlit Courtyard",
+      "tileset": "village",
+      "background": "assets/backgrounds/town/parallax.png",
+      "parallax_far": 0.10,
+      "parallax_near": 0.25,
+      "sky_color": "#78b8eb",
+      "ambient_color": "#fff0c8",
+      "ambient_alpha": 8,
+      "torch_color": "#ffd86b",
+      "particle_type": "PETAL"
+    },
+    "inner_citadel": {
+      "name": "The Inner Citadel",
+      "tileset": "castle",
+      "background": "assets/backgrounds/dungeon/parallax.png",
+      "parallax_far": 0.14,
+      "parallax_near": 0.30,
+      "sky_color": "#160f21",
+      "ambient_color": "#1c0d1e",
+      "ambient_alpha": 32,
+      "torch_color": "#ffcf68",
+      "particle_type": "EMBER"
     }
   }
 }

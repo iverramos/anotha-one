@@ -2,33 +2,33 @@
   "tilesets": {
     "village": {
       "file": "assets/tilesets/village/tileset.png",
-      "tile_width": 16,
-      "tile_height": 16
+      "tile_width": 32,
+      "tile_height": 32
     },
     "forest": {
       "file": "assets/tilesets/forest/tileset.png",
-      "tile_width": 16,
-      "tile_height": 16
+      "tile_width": 32,
+      "tile_height": 32
     },
     "dungeon": {
       "file": "assets/tilesets/dungeon/tileset.png",
-      "tile_width": 16,
-      "tile_height": 16
+      "tile_width": 32,
+      "tile_height": 32
     },
     "castle": {
       "file": "assets/tilesets/castle/tileset.png",
-      "tile_width": 16,
-      "tile_height": 16
+      "tile_width": 32,
+      "tile_height": 32
     },
     "underground": {
       "file": "assets/tilesets/underground/tileset.png",
-      "tile_width": 16,
-      "tile_height": 16
+      "tile_width": 32,
+      "tile_height": 32
     },
     "ruins": {
       "file": "assets/tilesets/ruins/tileset.png",
-      "tile_width": 16,
-      "tile_height": 16
+      "tile_width": 32,
+      "tile_height": 32
     }
   },
   "tiles": {

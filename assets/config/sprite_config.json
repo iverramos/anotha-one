@@ -2,26 +2,49 @@
   "sprites": {
     "hero": {
       "file": "assets/sprites/player/player.png",
-      "width": 24,
-      "height": 24,
+      "width": 32,
+      "height": 32,
       "frames": 10,
       "animation_speed": 10,
-      "offset_x": -5,
-      "offset_y": -5
+      "offset_x": -6,
+      "offset_y": -4
+    },
+    "hero_rogue": {
+      "file": "assets/sprites/player/rogue.png",
+      "width": 32,
+      "height": 32,
+      "frames": 10,
+      "animation_speed": 10,
+      "offset_x": -6,
+      "offset_y": -4
+    },
+    "rogue_dagger": {
+      "file": "assets/sprites/weapons/rogue_dagger.png",
+      "width": 32,
+      "height": 32,
+      "frames": 1,
+      "animation_speed": 1
+    },
+    "consumables": {
+      "file": "assets/sprites/items/consumables.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 1
     },
     "npcs": {
       "file": "assets/sprites/npcs/npcs.png",
-      "width": 24,
-      "height": 24,
+      "width": 32,
+      "height": 32,
       "frames": 3,
       "animation_speed": 4,
-      "offset_x": -5,
-      "offset_y": -5
+      "offset_x": -6,
+      "offset_y": -4
     },
     "training_dummy": {
       "file": "assets/sprites/enemies/dummy.png",
-      "width": 24,
-      "height": 24,
+      "width": 32,
+      "height": 32,
       "frames": 2,
       "animation_speed": 6,
       "offset_x": -4,
@@ -29,78 +52,183 @@
     },
     "weapons": {
       "file": "assets/sprites/weapons/weapons.png",
-      "width": 24,
-      "height": 24,
-      "frames": 9,
+      "width": 32,
+      "height": 32,
+      "frames": 20,
       "animation_speed": 1
+    },
+    "princess_isolde": {
+      "file": "assets/sprites/npcs/isolde.png",
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "animation_speed": 4
+    },
+    "princess_lyra": {
+      "file": "assets/sprites/npcs/lyra.png",
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "animation_speed": 4
+    },
+    "gilded_sentinel": {
+      "file": "assets/sprites/enemies/gilded_sentinel.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 7
+    },
+    "seraph_construct": {
+      "file": "assets/sprites/enemies/seraph_construct.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 8
+    },
+    "boss_cistern": {
+      "file": "assets/sprites/bosses/cistern_boss.png",
+      "width": 64,
+      "height": 64,
+      "frames": 4,
+      "animation_speed": 4.5
+    },
+    "boss_courtyard": {
+      "file": "assets/sprites/bosses/courtyard_boss.png",
+      "width": 64,
+      "height": 64,
+      "frames": 4,
+      "animation_speed": 4.5
+    },
+    "boss_sovereign": {
+      "file": "assets/sprites/bosses/sovereign.png",
+      "width": 64,
+      "height": 64,
+      "frames": 4,
+      "animation_speed": 4.5
+    },
+    "husk": {
+      "file": "assets/sprites/enemies/husk.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 7
+    },
+    "stray": {
+      "file": "assets/sprites/enemies/stray.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 7
+    },
+    "blink_stalker": {
+      "file": "assets/sprites/enemies/blink_stalker.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 8
+    },
+    "blight_drone": {
+      "file": "assets/sprites/enemies/blight_drone.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 10
+    },
+    "aegis_sentinel": {
+      "file": "assets/sprites/enemies/aegis_sentinel.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 6
+    },
+    "training_turret": {
+      "file": "assets/sprites/enemies/training_turret.png",
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "animation_speed": 4
+    },
+    "juggernaut": {
+      "file": "assets/sprites/bosses/juggernaut.png",
+      "width": 64,
+      "height": 64,
+      "frames": 4,
+      "animation_speed": 4.5
     },
     "slime": {
       "file": "assets/sprites/enemies/slime.png",
-      "width": 20,
-      "height": 20,
+      "width": 32,
+      "height": 32,
       "frames": 4,
       "animation_speed": 6
     },
     "bat": {
       "file": "assets/sprites/enemies/bat.png",
-      "width": 24,
-      "height": 20,
+      "width": 32,
+      "height": 32,
       "frames": 4,
       "animation_speed": 10
     },
     "skeleton": {
       "file": "assets/sprites/enemies/skeleton.png",
-      "width": 24,
-      "height": 24,
+      "width": 32,
+      "height": 32,
       "frames": 4,
       "animation_speed": 6
     },
     "mage": {
       "file": "assets/sprites/enemies/mage.png",
-      "width": 24,
-      "height": 24,
+      "width": 32,
+      "height": 32,
       "frames": 4,
       "animation_speed": 6
     },
     "boss_belial": {
       "file": "assets/sprites/bosses/belial.png",
-      "width": 48,
-      "height": 48,
+      "width": 64,
+      "height": 64,
       "frames": 4,
       "animation_speed": 4
     },
     "boss_malakor": {
       "file": "assets/sprites/bosses/malakor.png",
-      "width": 48,
-      "height": 48,
+      "width": 64,
+      "height": 64,
       "frames": 4,
       "animation_speed": 4.5
     },
     "torch": {
       "file": "assets/sprites/items/torch.png",
-      "width": 16,
-      "height": 16,
-      "frames": 4,
-      "animation_speed": 8
+      "width": 32,
+      "height": 32,
+      "frames": 6,
+      "animation_speed": 10
     },
     "chest": {
       "file": "assets/sprites/items/chest.png",
-      "width": 24,
-      "height": 20,
+      "width": 32,
+      "height": 32,
       "frames": 3,
       "animation_speed": 6
     },
     "food_cart": {
       "file": "assets/sprites/items/food_cart.png",
-      "width": 48,
-      "height": 36,
-      "frames": 1,
-      "animation_speed": 1
+      "width": 64,
+      "height": 64,
+      "frames": 4,
+      "animation_speed": 8
+    },
+    "portal": {
+      "file": "assets/sprites/items/portal.png",
+      "width": 64,
+      "height": 64,
+      "frames": 6,
+      "animation_speed": 10
     },
     "projectiles": {
       "file": "assets/effects/magic/projectiles.png",
-      "width": 16,
-      "height": 16,
+      "width": 32,
+      "height": 32,
       "frames": 4,
       "animation_speed": 1
     },
@@ -113,22 +241,22 @@
     },
     "particles": {
       "file": "assets/effects/particles/particles.png",
-      "width": 8,
-      "height": 8,
+      "width": 16,
+      "height": 16,
       "frames": 8,
       "animation_speed": 10
     },
     "hud": {
       "file": "assets/sprites/items/hud.png",
-      "width": 160,
-      "height": 24,
+      "width": 256,
+      "height": 32,
       "frames": 1,
       "animation_speed": 1
     },
     "crosshair": {
       "file": "assets/sprites/items/crosshair.png",
-      "width": 16,
-      "height": 16,
+      "width": 32,
+      "height": 32,
       "frames": 1,
       "animation_speed": 1
     }

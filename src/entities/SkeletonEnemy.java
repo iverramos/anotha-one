@@ -16,7 +16,7 @@ public final class SkeletonEnemy extends Enemy {
     private double attackWindup;
 
     public SkeletonEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 14, 20, 50, 16, 15);
+        super(sprites, x, y, 20, 28, 105, 16, 18);
         this.patrolTimer = 2.0;
     }
 
@@ -26,7 +26,7 @@ public final class SkeletonEnemy extends Enemy {
 
         // Gravity
         if (!onGround) {
-            vy += 650 * dt;
+            vy += 1150 * dt;
         }
 
         double dx = player.getCenterX() - getCenterX();
@@ -39,20 +39,20 @@ public final class SkeletonEnemy extends Enemy {
             if (attackWindup <= 0) {
                 // Slash attack
                 SoundManager.play(SoundManager.Sound.SLASH);
-                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 16 : -16),
+                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 28 : -28),
                         getCenterY(), facingRight ? 0 : Math.PI));
             }
             return;
         }
 
-        // Agro if within 130px
-        if (dist < 130 && Math.abs(dy) < 48) {
+        // Agro if within 240px
+        if (dist < 240 && Math.abs(dy) < 90) {
             facingRight = dx > 0;
-            if (dist < 26) {
+            if (dist < 48) {
                 // Trigger windup
                 attackWindup = 0.35;
             } else {
-                vx = (facingRight ? 1 : -1) * 75.0;
+                vx = (facingRight ? 1 : -1) * 135.0;
             }
         } else {
             // Patrol
@@ -62,7 +62,7 @@ public final class SkeletonEnemy extends Enemy {
                 patrolTimer = 1.8 + Math.random() * 1.5;
             }
             facingRight = patrolDir > 0;
-            vx = patrolDir * 40.0;
+            vx = patrolDir * 75.0;
         }
     }
 
@@ -73,6 +73,6 @@ public final class SkeletonEnemy extends Enemy {
 
         BufferedImage[] frames = sprites.sprite("skeleton");
         int f = ((int) animTimer) % frames.length;
-        drawSpriteWithFlash(g, frames[f], rx - 5, ry - 4, 24, 24, !facingRight);
+        drawSpriteWithFlash(g, frames[f], rx - 6, ry - 4, 32, 32, !facingRight);
     }
 }

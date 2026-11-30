@@ -1,0 +1,76 @@
+package entities;
+
+import audio.SoundManager;
+import rendering.SpriteManager;
+
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.List;
+
+/**
+ * Abyssal Stray: Floating biomechanical construct that telegraphs & fires parryable
+ * plasma orbs across chasms and rooftops.
+ */
+public final class StrayEnemy extends Enemy {
+    private double castCooldown;
+    private double hoverTimer;
+    private double telegraphTimer;
+
+    public StrayEnemy(SpriteManager sprites, double x, double y) {
+        super(sprites, x, y, 22, 28, 95, 14, 24);
+        this.castCooldown = 1.1 + Math.random() * 1.0;
+        this.hoverTimer = Math.random() * Math.PI * 2;
+    }
+
+    @Override
+    public void updateAI(double dt, Player player, List<Projectile> projectiles, List<Particle> particles) {
+        hoverTimer += dt * 4.5;
+        animTimer += dt * 7.0;
+        castCooldown -= dt;
+
+        double dx = player.getCenterX() - getCenterX();
+        double dy = player.getCenterY() - getCenterY();
+        double dist = Math.hypot(dx, dy);
+        facingRight = dx > 0;
+
+        if (telegraphTimer > 0) {
+            telegraphTimer -= dt;
+            if (telegraphTimer <= 0) {
+                SoundManager.play(SoundManager.Sound.MAGIC_CAST);
+                double angle = Math.atan2(dy, dx);
+                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 245.0,
+                        Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
+                particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
+                castCooldown = 2.0 + Math.random() * 0.6;
+            }
+        } else if (castCooldown <= 0 && dist < 440) {
+            telegraphTimer = 0.34; // clear visual parry telegraph before firing
+        }
+
+        // Maintain elevated firing distance
+        if (dist < 110) {
+            vx = (facingRight ? -1 : 1) * 85.0;
+        } else if (dist > 340) {
+            vx = (facingRight ? 1 : -1) * 65.0;
+        } else {
+            vx *= 0.8;
+        }
+        vy = Math.sin(hoverTimer) * 28.0;
+    }
+
+    @Override
+    public void render(Graphics2D g, int camX, int camY) {
+        int rx = (int) Math.round(x - camX);
+        int ry = (int) Math.round(y - camY);
+        BufferedImage[] frames = sprites.sprite("stray");
+        int f = ((int) animTimer) % Math.max(1, frames.length);
+        drawSpriteWithFlash(g, frames[f], rx - 5, ry - 4, 32, 32, !facingRight);
+
+        if (telegraphTimer > 0) {
+            int pulseR = 5 + (int) Math.round((0.34 - telegraphTimer) * 14);
+            g.setColor(new Color(255, 220, 80, 170));
+            g.fillOval(rx + width / 2 - pulseR, ry + 8 - pulseR, pulseR * 2, pulseR * 2);
+        }
+    }
+}

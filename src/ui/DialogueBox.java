@@ -49,10 +49,10 @@ public final class DialogueBox {
         }
     }
 
-    private static final Font FONT_SPEAKER = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    private static final Font FONT_TEXT    = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
-    private static final Font FONT_CHOICE  = new Font(Font.SANS_SERIF, Font.BOLD, 14);
-    private static final Font FONT_PROMPT  = new Font(Font.SANS_SERIF, Font.BOLD, 13);
+    private static final Font FONT_SPEAKER = rendering.FontManager.bold(16f);
+    private static final Font FONT_TEXT    = rendering.FontManager.regular(16f);
+    private static final Font FONT_CHOICE  = rendering.FontManager.bold(14f);
+    private static final Font FONT_PROMPT  = rendering.FontManager.bold(13f);
 
     private boolean open;
     private List<Line> lines = new ArrayList<>();
@@ -63,6 +63,7 @@ public final class DialogueBox {
     private Runnable onComplete;
 
     public boolean isOpen() { return open; }
+    public int getCurrentIndex() { return currentIndex; }
 
     public void start(List<Line> conversation, Runnable onComplete) {
         if (conversation == null || conversation.isEmpty()) return;
@@ -186,9 +187,9 @@ public final class DialogueBox {
         if (!open || lines.isEmpty()) return;
 
         Line line = lines.get(currentIndex);
-        int boxW = 820, boxH = 148;
+        int boxW = 820, boxH = 124;
         int boxX = (Constants.UI_W - boxW) / 2;
-        int boxY = Constants.UI_H - boxH - 16;
+        int boxY = Constants.UI_H - boxH - 12;
 
         // Dialogue panel backdrop
         g.setColor(new Color(18, 15, 26, 238));
@@ -245,7 +246,7 @@ public final class DialogueBox {
         // Advance prompt
         if (!hasChoices && (((int) (blinkTimer * 3)) % 2 == 0 || !fullyRevealed)) {
             g.setFont(FONT_PROMPT);
-            String prompt = fullyRevealed ? "[SPACE / E] Continue ▼" : "[SPACE] Skip";
+            String prompt = fullyRevealed ? "[SPACE / E] Continue >>" : "[SPACE] Skip";
             int pw = g.getFontMetrics().stringWidth(prompt);
             g.setColor(new Color(0xfabc2a));
             g.drawString(prompt, boxX + boxW - pw - 20, boxY + boxH - 14);

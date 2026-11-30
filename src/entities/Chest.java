@@ -45,19 +45,19 @@ public final class Chest {
         List<Pickup> loot = new ArrayList<>();
         if (opened) return loot;
 
-        double dist = Math.hypot(playerX - (x + 12), playerY - (y + 10));
-        if (dist < 32) {
+        double dist = Math.hypot(playerX - (x + 16), playerY - (y + 16));
+        if (dist < 56) {
             opened = true;
             state = 1;
             SoundManager.play(SoundManager.Sound.CHEST_OPEN);
 
             // Spawn loot
             if (rewardWeapon != null) {
-                loot.add(Pickup.createWeapon(sprites, x + 12, y - 4, rewardWeapon));
+                loot.add(Pickup.createWeapon(sprites, x + 16, y - 6, rewardWeapon));
             }
-            loot.add(Pickup.createHeart(sprites, x + 8, y - 6, 25));
+            loot.add(Pickup.createHeart(sprites, x + 12, y - 8, 25));
             for (int i = 0; i < 6; i++) {
-                loot.add(Pickup.createCoin(sprites, x + 6 + i * 2, y - 8, 5));
+                loot.add(Pickup.createCoin(sprites, x + 8 + i * 3, y - 10, 5));
             }
         }
         return loot;
@@ -73,14 +73,14 @@ public final class Chest {
     }
 
     public boolean isPlayerNearby(double playerX, double playerY) {
-        return !opened && Math.hypot(playerX - (x + 12), playerY - (y + 10)) < 34;
+        return !opened && Math.hypot(playerX - (x + 16), playerY - (y + 16)) < 60;
     }
 
     public double getX() { return x; }
     public double getY() { return y; }
 
     public Rectangle getBounds() {
-        return new Rectangle((int) x, (int) y, 24, 20);
+        return new Rectangle((int) x, (int) y, 32, 32);
     }
 
     public boolean isOpened() { return opened; }

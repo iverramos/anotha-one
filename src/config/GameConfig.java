@@ -204,8 +204,8 @@ public final class GameConfig {
             for (Map.Entry<String, Object> e : tsObj.entrySet()) {
                 Map<String, Object> m = JsonParser.asObject(e.getValue());
                 String file = normalizeAssetPath(JsonParser.str(m, "file", "tilesets/dungeon/tileset.png"));
-                int tw = JsonParser.intVal(m, "tile_width", 16);
-                int th = JsonParser.intVal(m, "tile_height", 16);
+                int tw = JsonParser.intVal(m, "tile_width", 32);
+                int th = JsonParser.intVal(m, "tile_height", 32);
                 tilesets.put(e.getKey(), new TilesetDef(e.getKey(), file, tw, th));
             }
 
@@ -251,8 +251,8 @@ public final class GameConfig {
                     tilesets.put(e.getKey(), new TilesetDef(
                             e.getKey(),
                             normalizeAssetPath(JsonParser.str(m, "file", "tilesets/dungeon/tileset.png")),
-                            JsonParser.intVal(m, "tile_width", 16),
-                            JsonParser.intVal(m, "tile_height", 16)));
+                            JsonParser.intVal(m, "tile_width", 32),
+                            JsonParser.intVal(m, "tile_height", 32)));
                 }
             }
 
@@ -260,8 +260,8 @@ public final class GameConfig {
             for (Map.Entry<String, Object> e : spObj.entrySet()) {
                 Map<String, Object> m = JsonParser.asObject(e.getValue());
                 String file = normalizeAssetPath(JsonParser.str(m, "file", ""));
-                int w = JsonParser.intVal(m, "width", 24);
-                int h = JsonParser.intVal(m, "height", 24);
+                int w = JsonParser.intVal(m, "width", 32);
+                int h = JsonParser.intVal(m, "height", 32);
                 int frames = JsonParser.intVal(m, "frames", 1);
                 double speed = JsonParser.dblVal(m, "animation_speed", 8.0);
                 int ox = JsonParser.intVal(m, "offset_x", 0);
@@ -286,8 +286,8 @@ public final class GameConfig {
                 String file = normalizeAssetPath(JsonParser.str(m, "file", "buildings/medieval/architecture.png"));
                 int sx = JsonParser.intVal(m, "src_x", 0);
                 int sy = JsonParser.intVal(m, "src_y", 0);
-                int w = JsonParser.intVal(m, "width", 16);
-                int h = JsonParser.intVal(m, "height", 16);
+                int w = JsonParser.intVal(m, "width", 32);
+                int h = JsonParser.intVal(m, "height", 32);
                 boolean col = JsonParser.boolVal(m, "collision", false);
                 boolean oneWay = JsonParser.boolVal(m, "one_way", false);
                 String layer = JsonParser.str(m, "layer", "exterior");

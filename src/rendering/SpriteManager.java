@@ -113,7 +113,7 @@ public final class SpriteManager {
         GameConfig.SpriteDef def = config.getSpriteDef(spriteId);
         if (def == null) {
             System.err.println("[SpriteManager] Unknown sprite ID: " + spriteId);
-            return new BufferedImage[]{createFallbackImage(24, 24)};
+            return new BufferedImage[]{createFallbackImage(32, 32)};
         }
         return slice(def.file, def.width, def.height);
     }

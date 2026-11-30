@@ -10,8 +10,8 @@ import java.awt.Graphics2D;
  * Floating bouncy damage/heal/fullness number rendered in crisp UI space (960x540).
  */
 public final class DamageNumber {
-    private static final Font FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    private static final Font CRIT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 20);
+    private static final Font FONT = rendering.FontManager.bold(16f);
+    private static final Font CRIT_FONT = rendering.FontManager.bold(20f);
 
     private double x, y;
     private double vx, vy;

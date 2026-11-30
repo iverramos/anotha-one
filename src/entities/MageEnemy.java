@@ -15,7 +15,7 @@ public final class MageEnemy extends Enemy {
     private double hoverTimer;
 
     public MageEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 14, 20, 42, 12, 20);
+        super(sprites, x, y, 20, 28, 95, 14, 24);
         this.castCooldown = 1.5 + Math.random();
     }
 
@@ -31,25 +31,25 @@ public final class MageEnemy extends Enemy {
         facingRight = dx > 0;
 
         // Teleport retreat if player gets too close
-        if (dist < 36) {
+        if (dist < 65) {
             particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
-            x += (facingRight ? -70 : 70);
+            x += (facingRight ? -125 : 125);
             particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
             castCooldown = Math.max(castCooldown, 0.8);
         }
 
         // Cast Dark Magic Orb
-        if (castCooldown <= 0 && dist < 220) {
+        if (castCooldown <= 0 && dist < 380) {
             castCooldown = 2.4;
             SoundManager.play(SoundManager.Sound.MAGIC_CAST);
             double angle = Math.atan2(dy, dx);
-            projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 130.0,
+            projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 230.0,
                     Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
             particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
         }
 
         // Slight hover bob
-        vy = Math.sin(hoverTimer) * 15.0;
+        vy = Math.sin(hoverTimer) * 28.0;
         y += vy * dt;
     }
 
@@ -60,6 +60,6 @@ public final class MageEnemy extends Enemy {
 
         BufferedImage[] frames = sprites.sprite("mage");
         int f = ((int) animTimer) % frames.length;
-        drawSpriteWithFlash(g, frames[f], rx - 5, ry - 4, 24, 24, !facingRight);
+        drawSpriteWithFlash(g, frames[f], rx - 6, ry - 4, 32, 32, !facingRight);
     }
 }

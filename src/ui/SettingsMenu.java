@@ -14,10 +14,10 @@ import java.awt.Rectangle;
  * with persistence across game runs via audio_settings.properties.
  */
 public final class SettingsMenu {
-    private static final Font FONT_HEADER = new Font(Font.SANS_SERIF, Font.BOLD, 24);
-    private static final Font FONT_LABEL  = new Font(Font.SANS_SERIF, Font.BOLD, 18);
-    private static final Font FONT_VALUE  = new Font(Font.SANS_SERIF, Font.BOLD, 15);
-    private static final Font FONT_TIP    = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
+    private static final Font FONT_HEADER = rendering.FontManager.bold(24f);
+    private static final Font FONT_LABEL  = rendering.FontManager.bold(18f);
+    private static final Font FONT_VALUE  = rendering.FontManager.bold(15f);
+    private static final Font FONT_TIP    = rendering.FontManager.regular(13f);
 
     private int selectedRow = 0; // 0: SFX Vol, 1: SFX Mute, 2: BGM Vol, 3: BGM Mute, 4: Back
     private boolean draggingSfxSlider = false;

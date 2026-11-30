@@ -40,6 +40,7 @@ public final class Renderer {
     }
 
     public void addShake(double duration, double magnitude) {
+        if (!audio.AudioSettings.isScreenShakeEnabled()) return;
         this.shakeTimer = Math.max(this.shakeTimer, duration);
         this.shakeMagnitude = Math.max(this.shakeMagnitude, magnitude);
     }

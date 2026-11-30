@@ -26,10 +26,10 @@ public final class TitleScreen {
             "EXIT"
     };
 
-    private static final Font FONT_LOGO   = new Font(Font.SANS_SERIF, Font.BOLD, 54);
-    private static final Font FONT_SUB    = new Font(Font.SANS_SERIF, Font.BOLD, 18);
-    private static final Font FONT_OPTION = new Font(Font.SANS_SERIF, Font.BOLD, 22);
-    private static final Font FONT_TIP    = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
+    private static final Font FONT_LOGO   = rendering.FontManager.bold(54f);
+    private static final Font FONT_SUB    = rendering.FontManager.bold(18f);
+    private static final Font FONT_OPTION = rendering.FontManager.bold(22f);
+    private static final Font FONT_TIP    = rendering.FontManager.regular(14f);
 
     private int selectedIndex = 0;
     private double animTime = 0;

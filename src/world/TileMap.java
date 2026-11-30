@@ -6,6 +6,10 @@ import utilities.Constants;
 
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * TileMap managing dungeon/biome geometry, autotiling variations, decorative props,
@@ -42,6 +46,13 @@ public final class TileMap {
     private final boolean[][] platformOverlay;
     private final SpriteManager sprites;
     private String tilesetId = "dungeon";
+    private BufferedImage bgCache;
+    private BufferedImage fgCache;
+    private BufferedImage decorCache;
+    private boolean hasBgTiles;
+    private boolean hasDecorTiles;
+    private final Rectangle spikeRectCache = new Rectangle();
+    private final Rectangle platCheckCache = new Rectangle();
 
     public TileMap(SpriteManager sprites, int cols, int rows) {
         this.sprites = sprites;
@@ -61,9 +72,16 @@ public final class TileMap {
     }
 
     public void setTileset(String tilesetId) {
-        if (tilesetId != null && !tilesetId.isEmpty()) {
+        if (tilesetId != null && !tilesetId.isEmpty() && !tilesetId.equals(this.tilesetId)) {
             this.tilesetId = tilesetId;
+            releaseCaches();
         }
+    }
+
+    public void releaseCaches() {
+        bgCache = null;
+        fgCache = null;
+        decorCache = null;
     }
 
     public String getTilesetId() {
@@ -85,18 +103,23 @@ public final class TileMap {
     public void setForeground(int col, int row, int tile) {
         if (col >= 0 && col < cols && row >= 0 && row < rows) {
             fgTiles[row][col] = tile;
+            fgCache = null;
         }
     }
 
     public void setBackground(int col, int row, int tile) {
         if (col >= 0 && col < cols && row >= 0 && row < rows) {
             bgTiles[row][col] = tile;
+            if (tile >= 0) hasBgTiles = true;
+            bgCache = null;
         }
     }
 
     public void setDecoration(int col, int row, int decorTile) {
         if (col >= 0 && col < cols && row >= 0 && row < rows) {
             decorTiles[row][col] = decorTile;
+            if (decorTile >= 0) hasDecorTiles = true;
+            decorCache = null;
         }
     }
 
@@ -131,12 +154,32 @@ public final class TileMap {
      * Resolves entity collisions against tiles with swept axis separation.
      */
     public void resolveCollisions(Entity e, double dt, boolean dropThrough) {
+        resolveCollisions(e, dt, dropThrough, Collections.emptyList(), false);
+    }
+
+    /**
+     * Resolves entity collisions against tiles plus non-blocky BuildingStructure platforms,
+     * optionally enforcing invisible left/right level bounds (for wall-free outdoor stages).
+     */
+    public void resolveCollisions(Entity e, double dt, boolean dropThrough,
+                                  List<Rectangle> extraPlatforms, boolean clampHorizontalEdges) {
         int t = Constants.TILE;
         final double eps = 0.001;
         double newX = e.getX() + e.getVx() * dt;
         double newY = e.getY() + e.getVy() * dt;
         int w = e.getWidth();
         int h = e.getHeight();
+
+        if (clampHorizontalEdges) {
+            double maxBound = getPixelWidth() - w - 6.0;
+            if (newX < 6.0) {
+                newX = 6.0;
+                e.setVelocity(0, e.getVy());
+            } else if (newX > maxBound) {
+                newX = maxBound;
+                e.setVelocity(0, e.getVy());
+            }
+        }
 
         // 1. Horizontal movement & collision
         int leftCol = (int) Math.floor((newX + eps) / t);
@@ -182,11 +225,25 @@ public final class TileMap {
                 } else if (oneWay && !dropThrough) {
                     double oldFoot = e.getY() + h;
                     double platformTop = bottomRow * t;
-                    if (oldFoot <= platformTop + 6) {
+                    if (oldFoot <= platformTop + 10) {
                         newY = platformTop - h;
                         e.setVelocity(e.getVx(), 0);
                         ground = true;
                         break;
+                    }
+                }
+            }
+            if (!ground && !dropThrough && extraPlatforms != null) {
+                double oldFoot = e.getY() + h;
+                double newFoot = newY + h;
+                for (Rectangle plat : extraPlatforms) {
+                    if (e.getX() + w > plat.x + 3 && e.getX() < plat.x + plat.width - 3) {
+                        if (oldFoot <= plat.y + 12 && newFoot >= plat.y - 0.5) {
+                            newY = plat.y - h;
+                            e.setVelocity(e.getVx(), 0);
+                            ground = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -220,6 +277,93 @@ public final class TileMap {
         e.setOnGround(ground);
     }
 
+    /**
+     * Validates that a rectangle lies strictly within playable bounds (walls or surface limits)
+     * and does not intersect solid tiles or spike hazards.
+     */
+    public boolean isRectClearOfSolidsAndHazards(double x, double y, int w, int h,
+                                                  List<Rectangle> extraPlatforms, boolean outdoor) {
+        int t = Constants.TILE;
+        double minX = outdoor ? 12.0 : (2.0 * t + 4.0);
+        double maxX = (outdoor ? getPixelWidth() - 12.0 : ((cols - 2.0) * t - 4.0)) - w;
+        double minY = outdoor ? 24.0 : (2.0 * t + 4.0);
+        double maxY = (rows - 2.0) * t - h;
+        if (x < minX || x > maxX || y < minY || y > maxY) return false;
+
+        final double eps = 1.0;
+        int c0 = Math.max(0, (int) Math.floor((x + eps) / t));
+        int c1 = Math.min(cols - 1, (int) Math.floor((x + w - eps) / t));
+        int r0 = Math.max(0, (int) Math.floor((y + eps) / t));
+        int r1 = Math.min(rows - 1, (int) Math.floor((y + h - eps) / t));
+
+        for (int r = r0; r <= r1; r++) {
+            for (int c = c0; c <= c1; c++) {
+                int tile = getForeground(c, r);
+                if (isSolid(tile) || isHazard(tile)) return false;
+            }
+        }
+        if (extraPlatforms != null) {
+            platCheckCache.setBounds((int) Math.round(x), (int) Math.round(y), w, h);
+            for (Rectangle plat : extraPlatforms) {
+                if (plat.height > 18 && platCheckCache.intersects(plat)) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Finds a guaranteed wall-safe, floor-safe teleport coordinate near (desiredX, desiredY),
+     * trying local horizontal/vertical offsets before falling back safely.
+     */
+    public Point2D.Double findSafeTeleportPos(double desiredX, double desiredY, int w, int h,
+                                              double fallbackX, double fallbackY,
+                                              List<Rectangle> extraPlatforms, boolean outdoor) {
+        int t = Constants.TILE;
+        double minX = outdoor ? 12.0 : (2.0 * t + 4.0);
+        double maxX = Math.max(minX, (outdoor ? getPixelWidth() - 12.0 : ((cols - 2.0) * t - 4.0)) - w);
+        double minY = outdoor ? 24.0 : (2.0 * t + 4.0);
+        double maxY = Math.max(minY, (rows - 2.0) * t - h);
+
+        double baseX = Math.max(minX, Math.min(maxX, desiredX));
+        double baseY = Math.max(minY, Math.min(maxY, desiredY));
+        double floorY = (rows - 2.0) * t - h;
+
+        int[] dxs = {0, -56, 56, -112, 112, -168, 168};
+        int[] dys = {0, -32, -64};
+        for (int dy : dys) {
+            for (int dx : dxs) {
+                double cx = Math.max(minX, Math.min(maxX, baseX + dx));
+                double cy = Math.max(minY, Math.min(maxY, baseY + dy));
+                if (isRectClearOfSolidsAndHazards(cx, cy, w, h, extraPlatforms, outdoor)) {
+                    return new Point2D.Double(cx, cy);
+                }
+            }
+        }
+        for (int dx : dxs) {
+            double cx = Math.max(minX, Math.min(maxX, baseX + dx));
+            if (isRectClearOfSolidsAndHazards(cx, floorY, w, h, extraPlatforms, outdoor)) {
+                return new Point2D.Double(cx, floorY);
+            }
+        }
+        double fx = Math.max(minX, Math.min(maxX, fallbackX));
+        double fy = Math.max(minY, Math.min(maxY, fallbackY));
+        return new Point2D.Double(fx, fy);
+    }
+
+    /** Clamps any entity strictly inside playable horizontal/vertical stage boundaries. */
+    public void clampEntityToPlayableBounds(Entity e, boolean outdoor) {
+        int t = Constants.TILE;
+        double minX = outdoor ? 8.0 : (2.0 * t + 2.0);
+        double maxX = Math.max(minX, (outdoor ? getPixelWidth() - 8.0 : ((cols - 2.0) * t - 2.0)) - e.getWidth());
+        double minY = outdoor ? 16.0 : (2.0 * t + 2.0);
+        double maxY = Math.max(minY, (rows - 2.0) * t - e.getHeight());
+        double cx = Math.max(minX, Math.min(maxX, e.getX()));
+        double cy = Math.max(minY, Math.min(maxY, e.getY()));
+        if (cx != e.getX() || cy != e.getY()) {
+            e.setPosition(cx, cy);
+        }
+    }
+
     public boolean checkHazard(Rectangle r) {
         int t = Constants.TILE;
         int c0 = Math.max(0, r.x / t);
@@ -230,8 +374,8 @@ public final class TileMap {
         for (int row = r0; row <= r1; row++) {
             for (int col = c0; col <= c1; col++) {
                 if (isHazard(fgTiles[row][col])) {
-                    Rectangle spikeRect = new Rectangle(col * t + 2, row * t + 8, t - 4, t - 8);
-                    if (r.intersects(spikeRect)) return true;
+                    spikeRectCache.setBounds(col * t + 4, row * t + 16, t - 8, t - 16);
+                    if (r.intersects(spikeRectCache)) return true;
                 }
             }
         }
@@ -239,56 +383,57 @@ public final class TileMap {
     }
 
     public void renderBackground(Graphics2D g, int camX, int camY) {
-        int t = Constants.TILE;
-        int c0 = Math.max(0, camX / t);
-        int c1 = Math.min(cols - 1, (camX + Constants.VIEW_W) / t + 1);
-        int r0 = Math.max(0, camY / t);
-        int r1 = Math.min(rows - 1, (camY + Constants.VIEW_H) / t + 1);
-
-        for (int r = r0; r <= r1; r++) {
-            for (int c = c0; c <= c1; c++) {
-                int bg = bgTiles[r][c];
-                if (bg >= 0) {
-                    g.drawImage(sprites.tile(tilesetId, bg), c * t - camX, r * t - camY, null);
-                }
-            }
+        if (!hasBgTiles) return;
+        if (bgCache == null) {
+            bgCache = buildLayerCache(0);
         }
+        blitLayer(g, bgCache, camX, camY);
     }
 
     public void renderDecorations(Graphics2D g, int camX, int camY) {
-        int t = Constants.TILE;
-        int c0 = Math.max(0, camX / t);
-        int c1 = Math.min(cols - 1, (camX + Constants.VIEW_W) / t + 1);
-        int r0 = Math.max(0, camY / t);
-        int r1 = Math.min(rows - 1, (camY + Constants.VIEW_H) / t + 1);
-
-        for (int r = r0; r <= r1; r++) {
-            for (int c = c0; c <= c1; c++) {
-                int dec = decorTiles[r][c];
-                if (dec >= 0) {
-                    g.drawImage(sprites.tile(tilesetId, dec), c * t - camX, r * t - camY, null);
-                }
-            }
+        if (!hasDecorTiles) return;
+        if (decorCache == null) {
+            decorCache = buildLayerCache(2);
         }
+        blitLayer(g, decorCache, camX, camY);
     }
 
-    /** Renders foreground tiles with neighbor-aware autotiling and deterministic variation. */
+    /** Renders foreground tiles from pre-autotiled offscreen cache with single-blit viewport copy. */
     public void renderForeground(Graphics2D g, int camX, int camY) {
-        int t = Constants.TILE;
-        int c0 = Math.max(0, camX / t);
-        int c1 = Math.min(cols - 1, (camX + Constants.VIEW_W) / t + 1);
-        int r0 = Math.max(0, camY / t);
-        int r1 = Math.min(rows - 1, (camY + Constants.VIEW_H) / t + 1);
+        if (fgCache == null) {
+            fgCache = buildLayerCache(1);
+        }
+        blitLayer(g, fgCache, camX, camY);
+    }
 
-        for (int r = r0; r <= r1; r++) {
-            for (int c = c0; c <= c1; c++) {
-                int fg = fgTiles[r][c];
-                if (fg >= 0) {
-                    int renderTile = resolveAutotile(c, r, fg);
-                    g.drawImage(sprites.tile(tilesetId, renderTile), c * t - camX, r * t - camY, null);
+    private BufferedImage buildLayerCache(int layer) {
+        int t = Constants.TILE;
+        BufferedImage img = new BufferedImage(cols * t, rows * t, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D lg = img.createGraphics();
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int tile = (layer == 0) ? bgTiles[r][c] : ((layer == 1) ? fgTiles[r][c] : decorTiles[r][c]);
+                if (tile >= 0) {
+                    int renderTile = (layer == 1) ? resolveAutotile(c, r, tile) : tile;
+                    lg.drawImage(sprites.tile(tilesetId, renderTile), c * t, r * t, null);
                 }
             }
         }
+        lg.dispose();
+        return img;
+    }
+
+    private void blitLayer(Graphics2D g, BufferedImage layerImg, int camX, int camY) {
+        int mapW = cols * Constants.TILE;
+        int mapH = rows * Constants.TILE;
+        int sx1 = Math.max(0, camX);
+        int sy1 = Math.max(0, camY);
+        int sx2 = Math.min(mapW, camX + Constants.VIEW_W + 4);
+        int sy2 = Math.min(mapH, camY + Constants.VIEW_H + 4);
+        if (sx2 <= sx1 || sy2 <= sy1) return;
+        int dx1 = sx1 - camX;
+        int dy1 = sy1 - camY;
+        g.drawImage(layerImg, dx1, dy1, dx1 + (sx2 - sx1), dy1 + (sy2 - sy1), sx1, sy1, sx2, sy2, null);
     }
 
     private int resolveAutotile(int c, int r, int baseTile) {

@@ -14,7 +14,8 @@ import java.awt.event.MouseWheelEvent;
 public final class InputHandler extends MouseAdapter {
     public enum Action {
         LEFT, RIGHT, UP, DOWN, JUMP, ATTACK, DASH, INTERACT,
-        SWITCH_WEAPON, SLOT_1, SLOT_2, SLOT_3, PAUSE, RESTART, SHOP
+        PARRY, SIGNATURE, RELOAD, TOSS_COIN, SPECIAL,
+        SWITCH_WEAPON, SLOT_1, SLOT_2, SLOT_3, SLOT_4, PAUSE, RESTART, SHOP
     }
 
     private static final int N = Action.values().length;
@@ -27,6 +28,8 @@ public final class InputHandler extends MouseAdapter {
     private int rawMouseY;
     private boolean rawMouseLeftDown;
     private boolean rawMouseLeftPressed;
+    private boolean rawMouseMiddleDown;
+    private boolean rawMouseMiddlePressed;
     private boolean rawMouseRightDown;
     private boolean rawMouseRightPressed;
     private int rawWheelDelta;
@@ -38,6 +41,8 @@ public final class InputHandler extends MouseAdapter {
     private int mouseY;
     private boolean mouseLeftDown;
     private boolean mouseLeftPressed;
+    private boolean mouseMiddleDown;
+    private boolean mouseMiddlePressed;
     private boolean mouseRightDown;
     private boolean mouseRightPressed;
     private int wheelDelta;
@@ -72,14 +77,19 @@ public final class InputHandler extends MouseAdapter {
             case KeyEvent.VK_SPACE:                     return Action.JUMP;
             case KeyEvent.VK_SHIFT: case KeyEvent.VK_K: return Action.DASH;
             case KeyEvent.VK_J:                         return Action.ATTACK;
-            case KeyEvent.VK_E: case KeyEvent.VK_F:     return Action.INTERACT;
+            case KeyEvent.VK_E:                         return Action.INTERACT;
+            case KeyEvent.VK_F:                         return Action.PARRY;
+            case KeyEvent.VK_C: case KeyEvent.VK_X:     return Action.SIGNATURE;
+            case KeyEvent.VK_G:                         return Action.TOSS_COIN;
+            case KeyEvent.VK_R:                         return Action.RELOAD;
             case KeyEvent.VK_Q:                         return Action.SWITCH_WEAPON;
             case KeyEvent.VK_1:                         return Action.SLOT_1;
             case KeyEvent.VK_2:                         return Action.SLOT_2;
             case KeyEvent.VK_3:                         return Action.SLOT_3;
+            case KeyEvent.VK_4:                         return Action.SLOT_4;
             case KeyEvent.VK_ESCAPE:                    return Action.PAUSE;
             case KeyEvent.VK_B:                         return Action.SHOP;
-            case KeyEvent.VK_R: case KeyEvent.VK_ENTER: return Action.RESTART;
+            case KeyEvent.VK_ENTER:                     return Action.RESTART;
             default:                                    return null;
         }
     }
@@ -96,6 +106,9 @@ public final class InputHandler extends MouseAdapter {
             if (button == MouseEvent.BUTTON1) {
                 if (!rawMouseLeftDown) rawMouseLeftPressed = true;
                 rawMouseLeftDown = true;
+            } else if (button == MouseEvent.BUTTON2) {
+                if (!rawMouseMiddleDown) rawMouseMiddlePressed = true;
+                rawMouseMiddleDown = true;
             } else if (button == MouseEvent.BUTTON3) {
                 if (!rawMouseRightDown) rawMouseRightPressed = true;
                 rawMouseRightDown = true;
@@ -106,6 +119,7 @@ public final class InputHandler extends MouseAdapter {
     public void handleMouseRelease(int button) {
         synchronized (lock) {
             if (button == MouseEvent.BUTTON1) rawMouseLeftDown = false;
+            else if (button == MouseEvent.BUTTON2) rawMouseMiddleDown = false;
             else if (button == MouseEvent.BUTTON3) rawMouseRightDown = false;
         }
     }
@@ -124,6 +138,8 @@ public final class InputHandler extends MouseAdapter {
             }
             rawMouseLeftDown = false;
             rawMouseLeftPressed = false;
+            rawMouseMiddleDown = false;
+            rawMouseMiddlePressed = false;
             rawMouseRightDown = false;
             rawMouseRightPressed = false;
             rawWheelDelta = 0;
@@ -144,6 +160,10 @@ public final class InputHandler extends MouseAdapter {
             mouseLeftDown = rawMouseLeftDown;
             mouseLeftPressed = rawMouseLeftPressed;
             rawMouseLeftPressed = false;
+
+            mouseMiddleDown = rawMouseMiddleDown;
+            mouseMiddlePressed = rawMouseMiddlePressed;
+            rawMouseMiddlePressed = false;
 
             mouseRightDown = rawMouseRightDown;
             mouseRightPressed = rawMouseRightPressed;
@@ -167,6 +187,10 @@ public final class InputHandler extends MouseAdapter {
 
     public boolean isRightDown() { return mouseRightDown || down[Action.DASH.ordinal()]; }
     public boolean wasRightPressed() { return mouseRightPressed || pressed[Action.DASH.ordinal()]; }
+    public boolean isSignatureDown() { return down[Action.SIGNATURE.ordinal()] || mouseMiddleDown; }
+    public boolean wasSignaturePressed() { return pressed[Action.SIGNATURE.ordinal()] || mouseMiddlePressed; }
+    public boolean wasReloadPressed() { return pressed[Action.RELOAD.ordinal()]; }
+    public boolean wasCoinTossPressed() { return pressed[Action.TOSS_COIN.ordinal()] || wasSignaturePressed(); }
 
     public int getWheelDelta() { return wheelDelta; }
 }

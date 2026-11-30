@@ -1,8 +1,14 @@
 import input.InputHandler;
 import rendering.Renderer;
+import ui.PauseMenuOverlay;
 import utilities.Constants;
 
+import javax.swing.AbstractAction;
+import javax.swing.InputMap;
+import javax.swing.ActionMap;
+import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -10,6 +16,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
@@ -18,12 +25,14 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 
 /**
- * GamePanel renders the back buffer and forwards key and mouse events (aim, click, dash, wheel)
- * mapped to internal resolution coordinates.
+ * GamePanel renders the back buffer and forwards key/mouse events.
+ * Pause menu arrow navigation is wired directly via Swing InputMap / ActionMap
+ * (WHEN_IN_FOCUSED_WINDOW) so keyboard focus never drops.
  */
 public final class GamePanel extends JPanel {
     private final Renderer renderer;
     private final InputHandler input;
+    private Game boundGame;
 
     public GamePanel(Renderer renderer, InputHandler input) {
         this.renderer = renderer;
@@ -36,7 +45,6 @@ public final class GamePanel extends JPanel {
         setFocusable(true);
         setFocusTraversalKeysEnabled(false);
 
-        // Hide default system cursor; custom pixel crosshair is rendered in-game
         BufferedImage blankCursor = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         Cursor customCursor = Toolkit.getDefaultToolkit().createCustomCursor(blankCursor, new Point(0, 0), "blank");
         setCursor(customCursor);
@@ -47,33 +55,20 @@ public final class GamePanel extends JPanel {
         });
 
         MouseAdapter ma = new MouseAdapter() {
-            @Override
-            public void mouseMoved(MouseEvent e) {
-                updateMouse(e);
-            }
-
-            @Override
-            public void mouseDragged(MouseEvent e) {
-                updateMouse(e);
-            }
-
-            @Override
-            public void mousePressed(MouseEvent e) {
+            @Override public void mouseMoved(MouseEvent e) { updateMouse(e); }
+            @Override public void mouseDragged(MouseEvent e) { updateMouse(e); }
+            @Override public void mousePressed(MouseEvent e) {
+                requestFocusInWindow();
                 updateMouse(e);
                 input.handleMousePress(e.getButton());
             }
-
-            @Override
-            public void mouseReleased(MouseEvent e) {
+            @Override public void mouseReleased(MouseEvent e) {
                 updateMouse(e);
                 input.handleMouseRelease(e.getButton());
             }
-
-            @Override
-            public void mouseWheelMoved(MouseWheelEvent e) {
+            @Override public void mouseWheelMoved(MouseWheelEvent e) {
                 input.handleMouseWheel(e.getWheelRotation());
             }
-
             private void updateMouse(MouseEvent e) {
                 Point p = Renderer.screenToUi(e.getX(), e.getY(), getWidth(), getHeight());
                 input.updateMousePos(p.x, p.y);
@@ -83,6 +78,80 @@ public final class GamePanel extends JPanel {
         addMouseListener(ma);
         addMouseMotionListener(ma);
         addMouseWheelListener(ma);
+    }
+
+    public void bindGame(Game game) {
+        this.boundGame = game;
+        installPauseBindings();
+    }
+
+    private void installPauseBindings() {
+        InputMap im = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = getActionMap();
+
+        im.put(KeyStroke.getKeyStroke("ESCAPE"), "pause.esc");
+        am.put("pause.esc", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                if (boundGame.isWeaponShopOpen()) {
+                    boundGame.closeWeaponShop();
+                } else if (boundGame.isNonCutsceneDialogueOpen()) {
+                    boundGame.closeDialogue();
+                } else {
+                    boundGame.getPauseMenu().toggle();
+                    input.releaseAll();
+                }
+            }
+        });
+
+        im.put(KeyStroke.getKeyStroke("UP"), "pause.up");
+        am.put("pause.up", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                PauseMenuOverlay pm = boundGame.getPauseMenu();
+                if (pm.isOpen()) pm.moveUp();
+            }
+        });
+
+        im.put(KeyStroke.getKeyStroke("DOWN"), "pause.down");
+        am.put("pause.down", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                PauseMenuOverlay pm = boundGame.getPauseMenu();
+                if (pm.isOpen()) pm.moveDown();
+            }
+        });
+
+        im.put(KeyStroke.getKeyStroke("LEFT"), "pause.left");
+        am.put("pause.left", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                PauseMenuOverlay pm = boundGame.getPauseMenu();
+                if (pm.isOpen()) pm.adjustLeft();
+            }
+        });
+
+        im.put(KeyStroke.getKeyStroke("RIGHT"), "pause.right");
+        am.put("pause.right", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                PauseMenuOverlay pm = boundGame.getPauseMenu();
+                if (pm.isOpen()) pm.adjustRight();
+            }
+        });
+
+        im.put(KeyStroke.getKeyStroke("ENTER"), "pause.enter");
+        am.put("pause.enter", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                PauseMenuOverlay pm = boundGame.getPauseMenu();
+                if (pm.isOpen()) {
+                    pm.confirm(boundGame::requestSkipRoom, boundGame::requestWarpToStage,
+                            boundGame::requestReturnToTitle, boundGame::requestQuit);
+                    input.releaseAll();
+                }
+            }
+        });
     }
 
     @Override

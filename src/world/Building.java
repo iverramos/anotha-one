@@ -63,10 +63,11 @@ public final class Building {
         List<Point> lights = new ArrayList<>();
         for (GameConfig.BuildingComponentPlacement p : template.components) {
             if ("street_lamp".equals(p.pieceId) || "shop_window".equals(p.pieceId)
-                    || "dormer_window".equals(p.pieceId) || "candle_stand".equals(p.pieceId)) {
+                    || "house_window".equals(p.pieceId) || "dormer_window".equals(p.pieceId)
+                    || "candle_stand".equals(p.pieceId) || "hearth".equals(p.pieceId)) {
                 GameConfig.BuildingPieceDef def = config.getBuildingPiece(p.pieceId);
-                int cx = (baseCol + p.tileX) * Constants.TILE + (def != null ? def.width / 2 : 8);
-                int cy = (baseRow + p.tileY) * Constants.TILE + (def != null ? def.height / 3 : 8);
+                int cx = (baseCol + p.tileX) * Constants.TILE + (def != null ? def.width / 2 : Constants.TILE / 2);
+                int cy = (baseRow + p.tileY) * Constants.TILE + (def != null ? def.height / 3 : Constants.TILE / 2);
                 lights.add(new Point(cx, cy));
             }
         }

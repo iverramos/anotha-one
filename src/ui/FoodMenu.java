@@ -50,11 +50,11 @@ public final class FoodMenu {
             new Dish(3, "Honey Pancake",   15, 15, 0, 40, 0, 0, 0, "+40 HP Recovery", 3)
     };
 
-    private static final Font FONT_HEADER = new Font(Font.SANS_SERIF, Font.BOLD, 22);
-    private static final Font FONT_STATS  = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    private static final Font FONT_ITEM   = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    private static final Font FONT_DESC   = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
-    private static final Font FONT_TIP    = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
+    private static final Font FONT_HEADER = rendering.FontManager.bold(22f);
+    private static final Font FONT_STATS  = rendering.FontManager.bold(16f);
+    private static final Font FONT_ITEM   = rendering.FontManager.bold(16f);
+    private static final Font FONT_DESC   = rendering.FontManager.regular(13f);
+    private static final Font FONT_TIP    = rendering.FontManager.regular(13f);
 
     private boolean open;
     private final SpriteManager sprites;
@@ -129,7 +129,7 @@ public final class FoodMenu {
         g.drawString(fullStr, menuX + menuW - fw - 32, menuY + 72);
 
         BufferedImage hud = sprites.sprite("hud")[0];
-        int[] iconOffsets = {74, 90, 106, 122};
+        int[] iconOffsets = {126, 152, 178, 204};
 
         for (int i = 0; i < DISHES.length; i++) {
             Dish d = DISHES[i];
@@ -141,7 +141,7 @@ public final class FoodMenu {
             g.setColor(canAfford ? new Color(0x65607a) : new Color(0x332c3f));
             g.drawRect(menuX + 24, itemY, menuW - 48, 52);
 
-            BufferedImage icon = hud.getSubimage(iconOffsets[d.iconIdx], 2, 14, 14);
+            BufferedImage icon = hud.getSubimage(iconOffsets[d.iconIdx], 0, 24, 24);
             g.drawImage(icon, menuX + 34, itemY + 12, 28, 28, null);
 
             g.setFont(FONT_ITEM);

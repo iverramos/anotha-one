@@ -12,10 +12,10 @@ import java.awt.Rectangle;
  * Clean Credits screen rendered at 960x540 displaying team info and game attributions.
  */
 public final class CreditsScreen {
-    private static final Font FONT_TITLE  = new Font(Font.SANS_SERIF, Font.BOLD, 26);
-    private static final Font FONT_HEADER = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    private static final Font FONT_BODY   = new Font(Font.SANS_SERIF, Font.PLAIN, 15);
-    private static final Font FONT_BTN    = new Font(Font.SANS_SERIF, Font.BOLD, 16);
+    private static final Font FONT_TITLE  = rendering.FontManager.bold(26f);
+    private static final Font FONT_HEADER = rendering.FontManager.bold(16f);
+    private static final Font FONT_BODY   = rendering.FontManager.regular(15f);
+    private static final Font FONT_BTN    = rendering.FontManager.bold(16f);
 
     public void update(double dt) {}
 

@@ -13,7 +13,7 @@ public final class BatEnemy extends Enemy {
     private double flightTimer;
 
     public BatEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 16, 12, 22, 8, 8);
+        super(sprites, x, y, 24, 20, 65, 10, 12);
         this.flightTimer = Math.random() * Math.PI * 2;
     }
 
@@ -27,13 +27,13 @@ public final class BatEnemy extends Enemy {
         double dist = Math.hypot(dx, dy);
 
         facingRight = dx > 0;
-        if (dist > 12) {
-            double speed = 65.0;
+        if (dist > 22) {
+            double speed = 115.0;
             vx = (dx / dist) * speed;
-            vy = (dy / dist) * speed + Math.sin(flightTimer) * 40.0;
+            vy = (dy / dist) * speed + Math.sin(flightTimer) * 70.0;
         } else {
             vx *= 0.5;
-            vy = Math.sin(flightTimer) * 30.0;
+            vy = Math.sin(flightTimer) * 50.0;
         }
 
         x += vx * dt;
@@ -47,6 +47,6 @@ public final class BatEnemy extends Enemy {
 
         BufferedImage[] frames = sprites.sprite("bat");
         int f = ((int) animTimer) % frames.length;
-        drawSpriteWithFlash(g, frames[f], rx - 4, ry - 4, 24, 20, !facingRight);
+        drawSpriteWithFlash(g, frames[f], rx - 4, ry - 6, 32, 32, !facingRight);
     }
 }

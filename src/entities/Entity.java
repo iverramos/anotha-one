@@ -14,6 +14,7 @@ public abstract class Entity {
     protected boolean dead;
     protected double hitFlashTimer;
     protected boolean onGround;
+    protected final Rectangle boundsCache = new Rectangle();
 
     public Entity(double x, double y, int width, int height, int maxHealth) {
         this.x = x;
@@ -47,7 +48,8 @@ public abstract class Entity {
     }
 
     public Rectangle getBounds() {
-        return new Rectangle((int) Math.round(x), (int) Math.round(y), width, height);
+        boundsCache.setBounds((int) Math.round(x), (int) Math.round(y), width, height);
+        return boundsCache;
     }
 
     public double getCenterX() { return x + width / 2.0; }
