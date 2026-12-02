@@ -62,7 +62,8 @@ public final class DialogueRegistry {
             "stage7_npc.txt",
             "stage8_npc.txt",
             "bosses.txt",
-            "merchant.txt"
+            "merchant.txt",
+            "lore_plaques.txt"
     };
 
     private static final Map<String, List<Entry>> CACHE = new LinkedHashMap<>();
@@ -606,6 +607,8 @@ public final class DialogueRegistry {
                         + "S1_BOSS_INTRO_004 | Garran | garran_boss.png | You carry the king's commission. Then you shall not pass. My oath has not yet been fulfilled.\n"
                         + "S1_BOSS_ENRAGE_001 | Garran | garran_boss.png | No! The line must hold! I will not let another soldier fall beneath my watch!\n"
                         + "S1_BOSS_ENRAGE_002 | Garran | garran_boss.png | Even if my body breaks, this standard shall never touch the ground!\n"
+                        + "S1_BOSS_DEFEATED_001 | Garran | garran_boss.png | The earth... is quiet now. Perhaps my men did make it past the ridge...\n"
+                        + "S1_BOSS_DEFEATED_002 | Garran | garran_boss.png | Go westward, {PLAYER_NAME}. Whatever trembles beneath those woods... the Crown knew it was waking.\n"
                         + "# STAGE 3 — MOTHER VEYRA, THE ASHEN MATRIARCH\n"
                         + "S3_BOSS_INTRO_001 | Mother Veyra | veyra_boss.png | Stay back, stranger. The children are sleeping.\n"
                         + "S3_BOSS_INTRO_002 | Mother Veyra | veyra_boss.png | The village is quiet now. No more crying. No more running. No more frightened little hands reaching for mine.\n"
@@ -613,6 +616,8 @@ public final class DialogueRegistry {
                         + "S3_BOSS_INTRO_004 | Mother Veyra | veyra_boss.png | You wear the colors of the kingdom. Tell me... have they finally come to take responsibility?\n"
                         + "S3_BOSS_ENRAGE_001 | Mother Veyra | veyra_boss.png | No! You cannot take them from me again! I will not lose another soul!\n"
                         + "S3_BOSS_ENRAGE_002 | Mother Veyra | veyra_boss.png | If this world has no mercy for the helpless, then let it drown in the grief it created!\n"
+                        + "S3_BOSS_DEFEATED_001 | Mother Veyra | veyra_boss.png | The ash is settling... Can you hear them? Not screaming. Just resting at last.\n"
+                        + "S3_BOSS_DEFEATED_002 | Mother Veyra | veyra_boss.png | Follow the sunken stairs, {PLAYER_NAME}. Beneath Oakhaven lies the older kingdom whose sins Eldoria inherited.\n"
                         + "# STAGE 5 — ORDRIK, THE BRASS PENITENT\n"
                         + "S5_BOSS_INTRO_001 | Ordrik | ordrik_boss.png | Ah... another visitor to my workshop. I am afraid the machinery is no longer accepting guests.\n"
                         + "S5_BOSS_INTRO_002 | Ordrik | ordrik_boss.png | I built every gear in this chamber. Every conduit. Every guardian. I thought I was giving the world a brighter future.\n"
@@ -620,6 +625,8 @@ public final class DialogueRegistry {
                         + "S5_BOSS_INTRO_004 | Ordrik | ordrik_boss.png | I tried to stop the engines. They would not listen. Now I cannot even remember where my own hands end and the machinery begins.\n"
                         + "S5_BOSS_ENRAGE_001 | Ordrik | ordrik_boss.png | The pressure is rising! The conduits are failing! I cannot let the entire Foundry awaken!\n"
                         + "S5_BOSS_ENRAGE_002 | Ordrik | ordrik_boss.png | Forgive me, old heart. I should have listened when you first began to cry.\n"
+                        + "S5_BOSS_DEFEATED_001 | Ordrik | ordrik_boss.png | The valves... are open. For the first time in twenty years, the pistons stop screaming.\n"
+                        + "S5_BOSS_DEFEATED_002 | Ordrik | ordrik_boss.png | Shut down what lies beneath the Cisterns, {PLAYER_NAME}. The Heart Beneath Creation cannot endure another century of boilers.\n"
                         + "# STAGE 6 — NYMARA, THE DROWNED BELL\n"
                         + "S6_BOSS_INTRO_001 | Nymara | nymara_boss.png | Can you hear it? Beneath the rushing water... there are voices.\n"
                         + "S6_BOSS_INTRO_002 | Nymara | nymara_boss.png | They worked these pipes for generations. They kept the city warm. They kept the gardens blooming. No one ever learned their names.\n"
@@ -627,6 +634,8 @@ public final class DialogueRegistry {
                         + "S6_BOSS_INTRO_004 | Nymara | nymara_boss.png | Now the waters remember everything. And they will not let the living forget.\n"
                         + "S6_BOSS_ENRAGE_001 | Nymara | nymara_boss.png | The bell is ringing again! Can you hear them? They are calling for the world above!\n"
                         + "S6_BOSS_ENRAGE_002 | Nymara | nymara_boss.png | I will not be silenced! Not while their names remain buried beneath these waters!\n"
+                        + "S6_BOSS_DEFEATED_001 | Nymara | nymara_boss.png | The tide grows still... You listened. Even to those the palace erased.\n"
+                        + "S6_BOSS_DEFEATED_002 | Nymara | nymara_boss.png | Ascend to the Sunlit Courtyard, {PLAYER_NAME}. Tear away its golden lie before the Heart wakes in wrath.\n"
                         + "# STAGE 7 — AUREON, THE LAST RADIANCE\n"
                         + "S7_BOSS_INTRO_001 | Aureon | aureon_boss.png | Welcome, honored guest. The courtyard is prepared. The torches are lit. The flowers are in bloom.\n"
                         + "S7_BOSS_INTRO_002 | Aureon | aureon_boss.png | The king will arrive shortly. The musicians are ready. The people are happy. Everything is exactly as it should be.\n"
@@ -686,6 +695,24 @@ public final class DialogueRegistry {
                         + "S8_ISOLDE_ENDING_002 | Isolde | isolde.png | I thought I would feel triumphant. Instead, I feel the weight of every name we lost along the way.\n"
                         + "S8_ISOLDE_ENDING_003 | Isolde | isolde.png | We cannot bring them back. But we can make certain that no one is ever asked to pay this price again.\n"
                         + "S8_ISOLDE_ENDING_004 | Isolde | isolde.png | Thank you for walking this road with me. Whatever comes next, we will face it together as people who are finally free.\n";
+
+            case "lore_plaques.txt":
+                return "PLAQUE_STAGE1_001 | Carved Milestone | narrator.png | A splintered vanguard signpost bears the royal seal: \"HOLD THE WESTERN LINE AT ALL COSTS.\"\n"
+                        + "PLAQUE_STAGE1_002 | Carved Milestone | narrator.png | Deep fissures split its base where violet roots of Aethyr first cracked the border stones.\n"
+                        + "PLAQUE_STAGE2_001 | Weeping Bough | narrator.png | Pale rings are scarred into the bark—generations of druids measuring the subterranean pulse beneath the roots.\n"
+                        + "PLAQUE_STAGE2_002 | Weeping Bough | narrator.png | An old hunter's note pinned beneath states: \"Seek the clean iron hatch where no black sap grows.\"\n"
+                        + "PLAQUE_STAGE3_001 | Oakhaven Well-Stone | narrator.png | Ash covers a bronze plaque above the village well: \"TO OAKHAVEN'S MINERS—WARMTH FOR EVERY HEARTH.\"\n"
+                        + "PLAQUE_STAGE3_002 | Oakhaven Well-Stone | narrator.png | Gouge marks beside the capital gate's seal reveal desperate fingernails from the night the tremor struck.\n"
+                        + "PLAQUE_STAGE4_001 | Aurelian Boundary Obelisk | narrator.png | \"AURELIAN DOMINION SURVEY VII: The vein below does not sleep; it answers song, tremor, and grief alike.\"\n"
+                        + "PLAQUE_STAGE4_002 | Aurelian Boundary Obelisk | narrator.png | Beneath the glyph is a warning chiseled in haste: \"Do not cage what breathes beneath the stone.\"\n"
+                        + "PLAQUE_STAGE5_001 | Foundry Brass Ledger | narrator.png | \"CONDUIT OUTPUT LOG: Cycle 902 — Hearth pressure exceeds Aurelian tolerance. Relief valves welded shut by Crown Decree.\"\n"
+                        + "PLAQUE_STAGE5_002 | Foundry Brass Ledger | narrator.png | Smudged beside the stamp in soot-stained chalk: \"Forgive me, old heart. — O.\"\n"
+                        + "PLAQUE_STAGE6_001 | Aqueduct Roll-Call Tablet | narrator.png | Brass tallies hang in neat rows above the boiling canal: Elric, Sanna, Tomas, Mirelle, and forty-two more.\n"
+                        + "PLAQUE_STAGE6_002 | Aqueduct Roll-Call Tablet | narrator.png | At the bottom rests a cracked bronze chime engraved: \"THE WATER REMEMBERS WHO KEPT THE CITY WARM.\"\n"
+                        + "PLAQUE_STAGE7_001 | Royal Courtyard Edict | narrator.png | \"BY ORDER OF THE FIRST COVENANT: The torches of the High Terrace shall never cool, nor its marble ever dim.\"\n"
+                        + "PLAQUE_STAGE7_002 | Royal Courtyard Edict | narrator.png | Through hairline cracks in the gilding, cold moonlight bleeds up from the Citadel foundations below.\n"
+                        + "PLAQUE_STAGE8_001 | Covenant Archive Slab | narrator.png | Carved beneath the original silver seal: \"AETHYR ASKED FOR PEACE. OUR FEAR DEMANDED CHAINS.\"\n"
+                        + "PLAQUE_STAGE8_002 | Covenant Archive Slab | narrator.png | Fresh footsteps in dust beside the altar belong to Princess Isolde, leading straight toward the Throne Room.\n";
 
             case "merchant.txt":
             default:

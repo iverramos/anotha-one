@@ -5,9 +5,14 @@ import rendering.FontManager;
 import rendering.SpriteManager;
 import utilities.Constants;
 
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -55,10 +60,35 @@ public final class LoadingScreenPanel extends JPanel {
     private double animTime = 0;
     private boolean finished = false;
     private Consumer<SpriteManager> onFinished;
+    private final JProgressBar swingProgressBar;
+    private final JLabel swingStatusLabel;
 
     public LoadingScreenPanel() {
         setPreferredSize(new Dimension(Constants.WINDOW_W, Constants.WINDOW_H));
         setBackground(new Color(0x0c0a14));
+        setLayout(new BorderLayout());
+
+        // Real Java Swing JProgressBar + JLabel footer synced with SwingWorker progress
+        JPanel footer = new JPanel(new BorderLayout(0, 6));
+        footer.setOpaque(false);
+        footer.setBorder(BorderFactory.createEmptyBorder(0, 180, 26, 180));
+
+        swingStatusLabel = new JLabel(statusText, SwingConstants.CENTER);
+        swingStatusLabel.setForeground(new Color(0xf2c94c));
+        swingStatusLabel.setFont(FONT_STATUS);
+
+        swingProgressBar = new JProgressBar(0, 100);
+        swingProgressBar.setValue(5);
+        swingProgressBar.setStringPainted(true);
+        swingProgressBar.setForeground(new Color(0xd99b26));
+        swingProgressBar.setBackground(new Color(0x1b1626));
+        swingProgressBar.setBorder(BorderFactory.createLineBorder(new Color(0xf2c94c), 1));
+        swingProgressBar.setPreferredSize(new Dimension(520, 22));
+
+        footer.add(swingStatusLabel, BorderLayout.NORTH);
+        footer.add(swingProgressBar, BorderLayout.CENTER);
+        add(footer, BorderLayout.SOUTH);
+
         for (int i = 0; i < 48; i++) {
             embers.add(spawnEmber(true));
         }
@@ -133,6 +163,10 @@ public final class LoadingScreenPanel extends JPanel {
         if (displayProgress < targetProgress) {
             displayProgress = Math.min(targetProgress, displayProgress + dt * 1.35);
         }
+        int pct = Math.max(0, Math.min(100, (int) Math.round(displayProgress * 100.0)));
+        swingProgressBar.setValue(pct);
+        swingProgressBar.setString("Loading Eldoria... " + pct + "%");
+        swingStatusLabel.setText(statusText);
 
         for (int i = 0; i < embers.size(); i++) {
             Ember em = embers.get(i);

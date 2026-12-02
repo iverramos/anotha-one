@@ -32,6 +32,7 @@ public final class SteamVent {
     private final int jetWidth;
     private double cycleTimer;
     private double damageCooldown;
+    private double suppressedTimer;
 
     private static final double IDLE_END = 1.35;
     private static final double WARN_END = 2.30;
@@ -49,8 +50,15 @@ public final class SteamVent {
         this.cycleTimer = ((phaseOffset % CYCLE_TOTAL) + CYCLE_TOTAL) % CYCLE_TOTAL;
     }
 
+    public void silenceFor(double sec) {
+        if (kind == Kind.DAMAGING_RED) {
+            suppressedTimer = Math.max(suppressedTimer, sec);
+        }
+    }
+
     public void update(double dt) {
         if (damageCooldown > 0) damageCooldown = Math.max(0, damageCooldown - dt);
+        if (suppressedTimer > 0) suppressedTimer = Math.max(0, suppressedTimer - dt);
         cycleTimer += dt;
         if (cycleTimer >= CYCLE_TOTAL) {
             cycleTimer -= CYCLE_TOTAL;
@@ -58,12 +66,12 @@ public final class SteamVent {
     }
 
     public boolean isWarning() {
-        return kind == Kind.DAMAGING_RED && cycleTimer >= IDLE_END && cycleTimer < WARN_END;
+        return suppressedTimer <= 0 && kind == Kind.DAMAGING_RED && cycleTimer >= IDLE_END && cycleTimer < WARN_END;
     }
 
     public boolean isActiveJet() {
         if (kind == Kind.SAFE_UPDRAFT) return true;
-        return cycleTimer >= WARN_END;
+        return suppressedTimer <= 0 && cycleTimer >= WARN_END;
     }
 
     public Rectangle getJetBounds() {

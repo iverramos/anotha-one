@@ -520,8 +520,18 @@ public final class AssetFactory {
                     for (int i = 0; i < PORTRAIT_FILENAMES.length; i++) {
                         writeImage(cropFrame(pSheet, i * 128, 0, 128, 128), SPRITE_ROOT.resolve("portraits/" + PORTRAIT_FILENAMES[i]), forceOverwrite);
                     }
-                    copyFile(SPRITE_ROOT.resolve("portraits/portrait_boss_belial.png"),    SPRITE_ROOT.resolve("portraits/portrait_boss_malakor.png"), forceOverwrite);
-                    copyFile(SPRITE_ROOT.resolve("portraits/portrait_boss_vulkar.png"),    SPRITE_ROOT.resolve("portraits/portrait_boss_thalassor.png"), forceOverwrite);
+                    Path veyraP = legacyAssetsRoot.resolve("sprites/npcs/veyra_portrait.png");
+                    if (Files.exists(veyraP)) {
+                        copyFile(veyraP, SPRITE_ROOT.resolve("portraits/portrait_boss_malakor.png"), forceOverwrite);
+                    } else {
+                        copyFile(SPRITE_ROOT.resolve("portraits/portrait_boss_belial.png"), SPRITE_ROOT.resolve("portraits/portrait_boss_malakor.png"), forceOverwrite);
+                    }
+                    Path nymaraP = legacyAssetsRoot.resolve("sprites/npcs/nymara_portrait.png");
+                    if (Files.exists(nymaraP)) {
+                        copyFile(nymaraP, SPRITE_ROOT.resolve("portraits/portrait_boss_thalassor.png"), forceOverwrite);
+                    } else {
+                        copyFile(SPRITE_ROOT.resolve("portraits/portrait_boss_vulkar.png"), SPRITE_ROOT.resolve("portraits/portrait_boss_thalassor.png"), forceOverwrite);
+                    }
                 }
             }
         } catch (IOException ex) {

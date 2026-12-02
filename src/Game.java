@@ -885,6 +885,19 @@ public final class Game {
             }
         }
 
+        // 4c. Stage Interactive Props & Lore Plaques ([E] Inspect / Activate)
+        String propEvent = currentRoom.tryInteractStageProp(player, particles, damageNumbers);
+        if (propEvent != null) {
+            if (!propEvent.isEmpty()) {
+                player.cancelBowCharge();
+                List<DialogueBox.Line> plaqueLines = DialogueRegistry.getLines(propEvent, player.getHeroName(), player.getPlayerClass());
+                if (!plaqueLines.isEmpty()) {
+                    dialogueBox.start(plaqueLines, null);
+                }
+            }
+            return;
+        }
+
         // 5. Chest (leaves dropped Weapon on the ground for stat comparison — NO auto-equip!)
         if (currentRoom.getChest() != null) {
             pickups.addAll(currentRoom.getChest().tryOpen(player.getCenterX(), player.getCenterY()));
@@ -923,6 +936,7 @@ public final class Game {
         boolean triggerIsoldeRescue = false;
         String pendingBossIntroId = null;
         String pendingBossEnrageId = null;
+        String pendingBossDefeatId = null;
         Enemy pendingBossActor = null;
         FinalCitadelBossEnemy pendingPhase2Boss = null;
         boolean pendingWinstonDefeated = false;
@@ -943,6 +957,12 @@ public final class Game {
                 } else if (e instanceof FinalCitadelBossEnemy) {
                     room.setPrincessRescued(true);
                     triggerIsoldeRescue = true;
+                } else if (foregroundActive && e.getDefeatDialogueEventId() != null) {
+                    String did = e.getDefeatDialogueEventId();
+                    if (DialogueRegistry.tryMarkTriggered(did)) {
+                        pendingBossDefeatId = did;
+                        pendingBossActor = e;
+                    }
                 }
                 continue;
             }
@@ -1000,6 +1020,8 @@ public final class Game {
             startIsoldeRescueCutscene(room);
         } else if (pendingPhase2Boss != null && DialogueRegistry.tryMarkTriggered("S8_BOSS_PHASE2")) {
             startStage8Phase2Cutscene(room, pendingPhase2Boss);
+        } else if (pendingBossDefeatId != null && !dialogueBox.isOpen()) {
+            triggerBossCombatDialogue(pendingBossDefeatId, pendingBossActor);
         } else if (pendingBossEnrageId != null && !dialogueBox.isOpen()) {
             triggerBossCombatDialogue(pendingBossEnrageId, pendingBossActor);
         } else if (pendingBossIntroId != null && !dialogueBox.isOpen()) {

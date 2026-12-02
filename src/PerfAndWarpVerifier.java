@@ -371,21 +371,72 @@ public final class PerfAndWarpVerifier {
         assertEq(26 * 32, wSheet.getWidth(), "weapons.png width (26 frames x 32)");
         assertEq(26, Weapon.getAllWeapons().size(), "Total weapons count = 26");
 
-        // 6. Verify Boss 75%/50% dynamic arena interactions & automatic cleanup on clear
+        // 6. Verify Distinct Boss Mechanics (0 platform-spam across Garran, Veyra, Ordrik, Aureon) & Arena Cleanup
         d.moveToRoom(5); // Stage 1-5 Boss room
         Room bossRm = d.getCurrentRoom();
-        bossRm.getEnemies().clear(); // Wave 1 cleared prior to Boss wave
+        bossRm.getEnemies().clear();
+        bossRm.clearBossArenaEffects();
         BossEnemy bTest = new BossEnemy(sprites, r, 600, 400);
         bTest.setRoomContext(bossRm.getMap(), bossRm.getStructurePlatforms(), bossRm.isOutdoor());
         bTest.setRoomAllies(bossRm.getEnemies(), bossRm);
-        bTest.takeDamage(bTest.getMaxHealth() / 2 + 10); // drop below 50% HP to trigger 75% & 50% enrage/arena shaping!
+        bTest.takeDamage(bTest.getMaxHealth() / 2 + 10);
         bTest.updateAI(0.02, target, projs, parts);
-        assertTrue(!bossRm.getArenaWalls().isEmpty() && !bossRm.getArenaPlatforms().isEmpty(),
-                "Boss enrage raised temporary arena wall & elevated platform");
-        assertTrue(bossRm.getActiveSummonPortalCount() > 0, "Boss conjured telegraphed summon portals");
+        assertTrue(!bossRm.getArenaWalls().isEmpty(), "Garran raised stone breastwork barricade cover");
+        assertTrue(bossRm.getArenaPlatforms().isEmpty(), "Garran must NOT summon platforms");
+        assertTrue(bossRm.getActiveSummonPortalCount() > 0, "Garran rallied final formation soldiers");
         bossRm.clearBossArenaEffects();
-        assertTrue(bossRm.getArenaWalls().isEmpty() && bossRm.getArenaPlatforms().isEmpty()
-                && bossRm.getActiveSummonPortalCount() == 0, "Boss defeat cleared all temporary arena walls/platforms/portals");
+        assertTrue(bossRm.getArenaWalls().isEmpty() && bossRm.getActiveSummonPortalCount() == 0,
+                "Boss defeat cleared all temporary arena walls & portals");
+
+        // Verify Veyra, Ordrik & Aureon summon 0 platforms across 75%/50% + AI ticks
+        Tier2BossEnemy vTest = new Tier2BossEnemy(sprites, r, 600, 400);
+        vTest.setRoomContext(bossRm.getMap(), bossRm.getStructurePlatforms(), bossRm.isOutdoor());
+        vTest.setRoomAllies(bossRm.getEnemies(), bossRm);
+        vTest.takeDamage(vTest.getMaxHealth() / 2 + 10);
+        for (int t = 0; t < 40; t++) vTest.updateAI(0.05, target, projs, parts);
+        assertTrue(bossRm.getArenaPlatforms().isEmpty(), "Mother Veyra must NOT summon platforms");
+        bossRm.clearBossArenaEffects();
+
+        JuggernautEnemy oTest = new JuggernautEnemy(sprites, r, 600, 400, true);
+        oTest.setRoomContext(bossRm.getMap(), bossRm.getStructurePlatforms(), bossRm.isOutdoor());
+        oTest.setRoomAllies(bossRm.getEnemies(), bossRm);
+        oTest.takeDamage(oTest.getMaxHealth() / 2 + 10);
+        for (int t = 0; t < 40; t++) oTest.updateAI(0.05, target, projs, parts);
+        assertTrue(bossRm.getArenaPlatforms().isEmpty(), "Ordrik must NOT summon platforms");
+        bossRm.clearBossArenaEffects();
+
+        CourtyardBossEnemy aTest = new CourtyardBossEnemy(sprites, r, 600, 400);
+        aTest.setRoomContext(bossRm.getMap(), bossRm.getStructurePlatforms(), bossRm.isOutdoor());
+        aTest.setRoomAllies(bossRm.getEnemies(), bossRm);
+        aTest.takeDamage(aTest.getMaxHealth() / 2 + 10);
+        for (int t = 0; t < 40; t++) aTest.updateAI(0.05, target, projs, parts);
+        assertTrue(bossRm.getArenaPlatforms().isEmpty(), "Aureon must NOT summon platforms");
+        bossRm.clearBossArenaEffects();
+
+        // Verify all 6 upgraded main boss sprite sheets are 512x64 (8 x 64x64)
+        String[] mainBossSprites = {
+                "enemies/boss_stage1.png", "enemies/boss_stage3.png", "enemies/boss_stage5.png",
+                "enemies/boss_stage6.png", "enemies/boss_stage7.png", "enemies/boss_final.png"
+        };
+        for (String rel : mainBossSprites) {
+            BufferedImage bs = AssetFactory.loadImageOrNull(rel);
+            assertTrue(bs != null && bs.getWidth() == 512 && bs.getHeight() == 64,
+                    "Upgraded boss sheet must be 512x64 (8 frames): " + rel);
+        }
+        // Verify custom Veyra & Nymara portraits differ cleanly from Garran/Ordrik portraits
+        BufferedImage pBelial = AssetFactory.loadImageOrNull("portraits/portrait_boss_belial.png");
+        BufferedImage pVeyra  = AssetFactory.loadImageOrNull("portraits/portrait_boss_malakor.png");
+        BufferedImage pOrdrik = AssetFactory.loadImageOrNull("portraits/portrait_boss_vulkar.png");
+        BufferedImage pNymara = AssetFactory.loadImageOrNull("portraits/portrait_boss_thalassor.png");
+        assertTrue(pVeyra != null && pNymara != null && pBelial != null && pOrdrik != null, "All boss portraits loaded");
+        int vDiff = 0, nDiff = 0;
+        for (int py = 0; py < 128; py += 4) {
+            for (int px = 0; px < 128; px += 4) {
+                if (pVeyra.getRGB(px, py) != pBelial.getRGB(px, py)) vDiff++;
+                if (pNymara.getRGB(px, py) != pOrdrik.getRGB(px, py)) nDiff++;
+            }
+        }
+        assertTrue(vDiff > 100 && nDiff > 100, "Veyra & Nymara have dedicated unique portraits");
 
         System.out.println("PASS: 5 Hero sheets, 8 seamless parallax sheets, 26 weapons, 8 enemy archetypes & Boss dynamic arena verified.");
     }
@@ -561,8 +612,16 @@ public final class PerfAndWarpVerifier {
                 assertTrue(!DialogueRegistry.getLines("STAGE" + st + "_NPC", "Aria", PlayerClass.SCHOLAR).isEmpty(),
                         "DialogueRegistry has STAGE" + st + "_NPC lines");
             }
+            assertTrue(!DialogueRegistry.getLines("S1_BOSS_DEFEATED", "Aria", PlayerClass.SCHOLAR).isEmpty(), "bosses.txt 1-5 defeat");
+            assertTrue(!DialogueRegistry.getLines("S3_BOSS_DEFEATED", "Aria", PlayerClass.SCHOLAR).isEmpty(), "bosses.txt 3-5 defeat");
+            assertTrue(!DialogueRegistry.getLines("S5_BOSS_DEFEATED", "Aria", PlayerClass.SCHOLAR).isEmpty(), "bosses.txt 5-5 defeat");
+            assertTrue(!DialogueRegistry.getLines("S6_BOSS_DEFEATED", "Aria", PlayerClass.SCHOLAR).isEmpty(), "bosses.txt 6-5 defeat");
             assertTrue(!DialogueRegistry.getLines("S7_BOSS_DEFEATED", "Aria", PlayerClass.SCHOLAR).isEmpty(), "bosses.txt 7-5");
             assertTrue(!DialogueRegistry.getLines("S8_FINAL_CUTSCENE", "Aria", PlayerClass.SCHOLAR).isEmpty(), "bosses.txt 8-4");
+            for (int st = 1; st <= 8; st++) {
+                assertTrue(!DialogueRegistry.getLines("PLAQUE_STAGE" + st, "Aria", PlayerClass.SCHOLAR).isEmpty(),
+                        "lore_plaques.txt has PLAQUE_STAGE" + st);
+            }
             assertTrue(!DialogueRegistry.getLines("MERCHANT_GREETING", "Aria", PlayerClass.SCHOLAR).isEmpty(), "merchant.txt greet");
 
             // 3. Unified Editable Sprite Assets in resources/sprites/
@@ -611,6 +670,20 @@ public final class PerfAndWarpVerifier {
             ptMenu.open();
             assertEq(30, ptMenu.getSpawnCatalogSize(), "Playtest spawner catalogs all 26 weapons + 4 consumables");
             ptMenu.close();
+
+            assertEq(7, cheatGame.getPauseMenu().getRowCount(),
+                    "PauseMenuOverlay contains strictly 7 settings/pause rows (no duplicated dev menu)");
+            if (!java.awt.GraphicsEnvironment.isHeadless()) {
+                try {
+                    javax.swing.SwingUtilities.invokeAndWait(() -> {
+                        ui.SwingPlaytestDialog dlg = new ui.SwingPlaytestDialog(null, 0, null, null);
+                        assertTrue(dlg.getContentPane().getComponentCount() >= 2, "SwingPlaytestDialog populated cleanly");
+                        dlg.dispose();
+                    });
+                } catch (Exception ex) {
+                    throw new AssertionError("SwingPlaytestDialog EDT verification failed", ex);
+                }
+            }
         } finally {
             PlaytestCheats.resetAll();
             AssetFactory.clearCache();
@@ -992,11 +1065,14 @@ public final class PerfAndWarpVerifier {
             final int targetStage = iter % 9;
             SwingUtilities.invokeAndWait(() -> {
                 pm.open();
-                int downSteps = doWarp ? 6 : 5;
-                for (int m = 0; m < downSteps; m++) pm.moveDown();
-                if (doWarp) pm.setWarpStage(targetStage);
-                pm.confirm(game::requestSkipRoom, game::requestWarpToStage,
-                        game::requestReturnToTitle, game::requestQuit);
+                pm.moveDown();
+                pm.adjustLeft();
+                pm.close();
+                if (doWarp) {
+                    game.requestWarpToStage(targetStage);
+                } else {
+                    game.requestSkipRoom();
+                }
             });
             Thread.sleep(6);
         }

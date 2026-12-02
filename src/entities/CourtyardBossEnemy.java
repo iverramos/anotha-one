@@ -6,9 +6,12 @@ import combat.PlayerClass;
 import combat.Weapon;
 import rendering.Renderer;
 import rendering.SpriteManager;
+import utilities.Constants;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Stroke;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -16,27 +19,42 @@ import java.util.List;
 
 /**
  * Stage 7-5 Sunlit Courtyard Boss: "Aureon, the Last Radiance"
- * Identity: Reflected Light, non-damaging Gilded Doubles with visual flaw tells, Fading Paradise cracks,
- * and kneeling defeat before the centered Grand Castle Entrance Door.
+ * Archetype: Duellist Illusionist & Light Controller (Zero walls, zero platforms, zero minions!).
+ * Mechanics:
+ *  1) Mirage Triumvirate (Shadow Tell): Splits into 3 courtyard positions—the 2 mirages
+ *     cast NO marble shadow (Scholar sees a violet rune flaw on real Aureon). Striking or
+ *     parrying the real Aureon during windup shatters all mirages & staggers him!
+ *  2) Zenith Solar Flare & Colonnade Shadows: Charges a 1.15s radiant pulse across the
+ *     courtyard while projecting 2 dark Colonnade Shadow Safe-Zones onto the floor!
+ *  3) Fast Solar Rapier Multi-Dash Fencing (Parriable) & kneeling defeat before the Castle Door.
  */
 public final class CourtyardBossEnemy extends Enemy {
     public static final String BOSS_NAME = "Aureon, the Last Radiance";
 
-    private static final Color COL_DOUBLE_GOLD  = new Color(250, 212, 110, 92);
-    private static final Color COL_SCHOLAR_TELL = new Color(173, 71, 240, 210);
-    private static final Color COL_LIGHT_SAFE   = new Color(98, 219, 88, 100);
+    private static final Color COL_DOUBLE_GOLD  = new Color(250, 212, 110, 145);
+    private static final Color COL_REAL_SHADOW  = new Color(16, 12, 24, 180);
+    private static final Color COL_SCHOLAR_TELL = new Color(173, 71, 240, 220);
+    private static final Color COL_SOLAR_CHARGE = new Color(255, 224, 110, 72);
+    private static final Color COL_SHADOW_ZONE  = new Color(18, 16, 30, 185);
+    private static final Color COL_SHADOW_RIM   = new Color(150, 242, 255, 195);
     private static final Color COL_PARADISE_CRK = new Color(36, 26, 48, 210);
+    private static final BasicStroke STROKE_2   = new BasicStroke(2f);
 
     private final Renderer renderer;
     private double stateTimer = 0.95;
-    private int attackPattern = 0; // 0: Stalk, 1: Solar Dash (Parriable), 2: Radiant Leap Slam, 3: 16-Lance Halo, 4: Gilded Doubles Feint & Volley
+    private int attackPattern = 0; // 0: Fence Glide, 1: Solar Dash Combo (Parriable), 2: Mirage Triumvirate, 3: 14-Lance Halo, 4: Zenith Solar Flare (Colonnade Shadows)
+    private int nextCycle = 1;
     private int currentAnimFrame = 0;
-    private boolean summon75Triggered = false;
     private boolean phase2Triggered = false;
-    private double arenaShapeCooldown = 4.0;
-    private double gildedDoublesTimer = 0.0;
-    private double safeShadowWorldX = 520.0;
-    private double shadowCueTimer = 0.0;
+
+    private double mirageWindupTimer = 0.0;
+    private int mirageStartHp = 0;
+    private double mirageX1 = 0, mirageX2 = 0, mirageY = 0;
+
+    private double solarChargeTimer = 0.0;
+    private double shadowSafeX1 = 420.0;
+    private double shadowSafeX2 = 760.0;
+
     private PlayerClass observedClass = PlayerClass.KNIGHT;
     private int dashCombosLeft = 0;
     private double dashSubTimer = 0;
@@ -46,11 +64,12 @@ public final class CourtyardBossEnemy extends Enemy {
     public CourtyardBossEnemy(SpriteManager sprites, Renderer renderer, double x, double y) {
         super(sprites, x, y, 50, 58, 2900, 28, 280);
         this.renderer = renderer;
-        this.safeShadowWorldX = x - 110.0;
+        this.shadowSafeX1 = x - 140.0;
+        this.shadowSafeX2 = x + 140.0;
     }
 
     @Override
-    public String getBossBarTitle() { return BOSS_NAME + (phase2Triggered ? " [ENRAGED]" : ""); }
+    public String getBossBarTitle() { return BOSS_NAME + (phase2Triggered ? " [FADING PARADISE]" : ""); }
 
     @Override
     public String getIntroDialogueEventId() { return "S7_BOSS_INTRO"; }
@@ -59,13 +78,15 @@ public final class CourtyardBossEnemy extends Enemy {
     public String getEnrageDialogueEventId() { return "S7_BOSS_ENRAGE"; }
 
     @Override
-    public boolean isParryableAttack() { return attackPattern == 1; }
+    public boolean isParryableAttack() { return attackPattern == 1 || mirageWindupTimer > 0; }
 
     @Override
     public void stunFromParry() {
         boolean knightBonus = (observedClass == PlayerClass.KNIGHT);
         attackPattern = 0;
         dashCombosLeft = 0;
+        mirageWindupTimer = 0.0;
+        solarChargeTimer = 0.0;
         classPunishWindow = true;
         stateTimer = knightBonus ? 2.00 : 1.65;
         parryStunTimer = knightBonus ? 1.55 : 1.25;
@@ -96,11 +117,12 @@ public final class CourtyardBossEnemy extends Enemy {
 
     public void setDefeatedKneeling(boolean kneeling) {
         this.defeatedKneeling = kneeling;
-        this.gildedDoublesTimer = 0.0;
+        this.mirageWindupTimer = 0.0;
+        this.solarChargeTimer = 0.0;
         this.vx = 0;
         this.vy = 0;
         this.hitFlashTimer = 0;
-        this.currentAnimFrame = 3;
+        this.currentAnimFrame = 7;
     }
 
     @Override
@@ -108,8 +130,6 @@ public final class CourtyardBossEnemy extends Enemy {
         if (defeatedKneeling) return;
         animTimer += dt * 4.8;
         stateTimer -= dt;
-        if (gildedDoublesTimer > 0) gildedDoublesTimer = Math.max(0, gildedDoublesTimer - dt);
-        if (shadowCueTimer > 0) shadowCueTimer = Math.max(0, shadowCueTimer - dt);
 
         if (player != null) {
             observedClass = player.getPlayerClass();
@@ -125,25 +145,64 @@ public final class CourtyardBossEnemy extends Enemy {
         if (parryStunTimer > 0) {
             parryStunTimer -= dt;
             vx *= 0.88;
-            currentAnimFrame = 0;
+            currentAnimFrame = 7;
             return;
+        }
+
+        // Mirage Counterplay: damaging real Aureon during Mirage Triumvirate shatters clones immediately!
+        if (mirageWindupTimer > 0) {
+            if (health <= mirageStartHp - 25) {
+                mirageWindupTimer = 0.0;
+                attackPattern = 0;
+                parryStunTimer = 1.35;
+                classPunishWindow = true;
+                stateTimer = 1.6;
+                SoundManager.play(SoundManager.Sound.PARRY_CLANG);
+                particles.add(Particle.createImpact(sprites, mirageX1, mirageY, Particle.Type.SPARK));
+                particles.add(Particle.createImpact(sprites, mirageX2, mirageY, Particle.Type.SPARK));
+                if (observedClass == PlayerClass.SCHOLAR) {
+                    triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.SCHOLAR));
+                }
+                return;
+            }
+            mirageWindupTimer -= dt;
+            if (mirageWindupTimer <= 0 && player != null) {
+                double a1 = Math.atan2(player.getCenterY() - mirageY, player.getCenterX() - mirageX1);
+                double a2 = Math.atan2(player.getCenterY() - mirageY, player.getCenterX() - mirageX2);
+                projectiles.add(new Projectile(sprites, mirageX1, mirageY, a1, 295.0,
+                        Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 15));
+                projectiles.add(new Projectile(sprites, mirageX2, mirageY, a2, 295.0,
+                        Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 15));
+                SoundManager.play(SoundManager.Sound.MAGIC_CAST);
+            }
+        }
+
+        // Zenith Solar Flare countdown -> damages only if standing outside both Colonnade Shadow Zones
+        if (solarChargeTimer > 0) {
+            solarChargeTimer -= dt;
+            if (solarChargeTimer <= 0) {
+                SoundManager.play(SoundManager.Sound.EXPLOSION);
+                renderer.addShake(0.45, 6);
+                if (player != null && !player.isDead() && !player.isInvulnerable()
+                        && !utilities.PlaytestCheats.isGodMode()) {
+                    double px = player.getCenterX();
+                    boolean inShadow = Math.abs(px - shadowSafeX1) <= 60.0 || Math.abs(px - shadowSafeX2) <= 60.0;
+                    if (!inShadow) {
+                        player.takeDamage(18);
+                        player.setVelocity((px >= getCenterX() ? 1 : -1) * 165.0, -240.0);
+                    }
+                }
+            }
         }
 
         if (observedClass == PlayerClass.KNIGHT && player.getHolyShieldHits() > 0 && attackPattern == 3) {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.KNIGHT));
         }
-        if (observedClass == PlayerClass.ROGUE && gildedDoublesTimer > 0 && player.isDashing()) {
+        if (observedClass == PlayerClass.ROGUE && mirageWindupTimer > 0 && player.isDashing()) {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.ROGUE));
         }
 
-        if (!summon75Triggered && health <= (maxHealth * 3) / 4) {
-            summon75Triggered = true;
-            if (roomRef != null) {
-                roomRef.spawnBossSummonWave(getCenterX(), 2);
-                roomRef.spawnBossArenaPlatform(player.getCenterX(), y - 68, 126, 0);
-            }
-        }
-
+        // Phase 2 Enrage ("Fading Paradise") at <= 50% HP (0 platforms, 0 walls, 0 minions!)
         if (!phase2Triggered && health <= maxHealth / 2) {
             phase2Triggered = true;
             SoundManager.play(SoundManager.Sound.BOSS_ROAR);
@@ -151,18 +210,6 @@ public final class CourtyardBossEnemy extends Enemy {
             for (int i = 0; i < 14; i++) {
                 particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
             }
-            if (roomRef != null) {
-                roomRef.spawnBossSummonWave(getCenterX(), 2);
-                roomRef.spawnBossArenaWall((getCenterX() + player.getCenterX()) * 0.5, 0);
-                roomRef.spawnBossFloorHazard(player.getCenterX(), 200, 0.48, 0.45, 24);
-            }
-        }
-
-        arenaShapeCooldown -= dt;
-        if (arenaShapeCooldown <= 0 && roomRef != null) {
-            arenaShapeCooldown = phase2Triggered ? 4.4 : 6.0;
-            roomRef.spawnBossArenaWall(player.getCenterX() + (facingRight ? 110 : -110), 0);
-            roomRef.spawnBossArenaPlatform((getCenterX() + player.getCenterX()) * 0.5, y - 70, 124, 0);
         }
 
         double cd = phase2Triggered ? 0.52 : 0.82;
@@ -174,47 +221,46 @@ public final class CourtyardBossEnemy extends Enemy {
             }
             if (stateTimer <= 0) {
                 classPunishWindow = false;
-                attackPattern = (int) (Math.random() * 4) + 1;
+                attackPattern = nextCycle;
+                nextCycle = (nextCycle % 4) + 1;
+
                 if (attackPattern == 1) {
                     dashCombosLeft = phase2Triggered ? 3 : 2;
                     dashSubTimer = 0.35;
                     stateTimer = 1.4;
-                    currentAnimFrame = 2;
+                    currentAnimFrame = 4;
                     SoundManager.play(SoundManager.Sound.SLASH);
                 } else if (attackPattern == 2) {
-                    stateTimer = 1.55;
-                    vy = -540;
-                    vx = (facingRight ? 1 : -1) * 210;
-                    onGround = false;
-                    currentAnimFrame = 2;
-                    shadowCueTimer = (observedClass == PlayerClass.RANGER) ? 1.15 : 0.70;
-                    safeShadowWorldX = getCenterX() + (facingRight ? -130 : 130);
-                    if (observedClass == PlayerClass.RANGER) {
-                        triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.RANGER));
-                    }
-                    SoundManager.play(SoundManager.Sound.JUMP);
-                } else if (attackPattern == 3) {
-                    stateTimer = 1.2;
-                    currentAnimFrame = 3;
-                    SoundManager.play(SoundManager.Sound.BOSS_ROAR);
-                } else {
+                    // Mirage Triumvirate: split across 3 positions (clones have no ground shadow)
                     stateTimer = 1.15;
-                    currentAnimFrame = 3;
-                    gildedDoublesTimer = 1.25;
-                    if (observedClass == PlayerClass.SCHOLAR) {
-                        triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.SCHOLAR));
-                    }
+                    currentAnimFrame = 4;
+                    mirageWindupTimer = 0.92;
+                    mirageStartHp = health;
                     if (roomMap != null) {
-                        double desX = player.getCenterX() + (player.getVx() >= 0 ? -120 : 120);
+                        double desX = player.getCenterX() + (player.getVx() >= 0 ? -135 : 135);
                         Point2D.Double safe = roomMap.findSafeTeleportPos(desX, y, width, height, x, y, roomExtraPlatforms, roomOutdoor);
                         setPosition(safe.x, safe.y);
                         SoundManager.play(SoundManager.Sound.DASH);
                     }
-                    double base = Math.atan2(player.getCenterY() - getCenterY(), player.getCenterX() - getCenterX());
-                    for (int i = -2; i <= 2; i++) {
-                        projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), base + i * 0.20, 315.0,
-                                Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 17));
+                    mirageX1 = getCenterX() - 155;
+                    mirageX2 = getCenterX() + 155;
+                    mirageY = getCenterY();
+                } else if (attackPattern == 3) {
+                    // 14-Lance Radiant Halo
+                    stateTimer = 1.05;
+                    currentAnimFrame = 5;
+                    SoundManager.play(SoundManager.Sound.BOSS_ROAR);
+                } else {
+                    // Zenith Solar Flare + 2 Colonnade Shadow Safe-Zones
+                    stateTimer = 1.35;
+                    currentAnimFrame = 6;
+                    solarChargeTimer = (observedClass == PlayerClass.RANGER || observedClass == PlayerClass.SCHOLAR) ? 1.40 : 1.15;
+                    shadowSafeX1 = Math.max(120, getCenterX() - 175);
+                    shadowSafeX2 = getCenterX() + 175;
+                    if (observedClass == PlayerClass.RANGER) {
+                        triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.RANGER));
                     }
+                    SoundManager.play(SoundManager.Sound.ARCANE_CHARGE_HIGH);
                 }
             }
         } else if (attackPattern == 1) {
@@ -223,7 +269,7 @@ public final class CourtyardBossEnemy extends Enemy {
                 dashCombosLeft--;
                 dashSubTimer = 0.34;
                 facingRight = player.getCenterX() >= getCenterX();
-                currentAnimFrame = 3;
+                currentAnimFrame = 5;
                 vx = (facingRight ? 1 : -1) * 345.0;
                 SoundManager.play(SoundManager.Sound.SLASH);
                 particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 48 : -48),
@@ -234,34 +280,15 @@ public final class CourtyardBossEnemy extends Enemy {
                 classPunishWindow = true;
                 stateTimer = cd;
             }
-        } else if (attackPattern == 2) {
-            if (onGround && vy >= 0) {
-                currentAnimFrame = 3;
-                renderer.addShake(0.45, 6);
-                SoundManager.play(SoundManager.Sound.EXPLOSION);
-                particles.add(Particle.createShockwave(sprites, getCenterX() + 30, y + height - 8, 390));
-                particles.add(Particle.createShockwave(sprites, getCenterX() - 30, y + height - 8, -390));
-                if (roomRef != null) {
-                    roomRef.spawnBossFloorHazard(player.getCenterX(), phase2Triggered ? 200 : 155, 0.48, 0.45, 24);
-                }
-                for (int i = 0; i < 6; i++) {
-                    double ang = -Math.PI * 0.85 + (Math.PI * 0.70) * (i / 5.0);
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), ang, 285.0,
-                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 18));
-                }
-                attackPattern = 0;
-                classPunishWindow = true;
-                stateTimer = cd;
-            }
         } else if (attackPattern == 3) {
             vx = 0;
-            currentAnimFrame = 3;
-            if (stateTimer <= 0.72 && stateTimer > 0.52) {
-                int bolts = phase2Triggered ? 18 : 14;
+            currentAnimFrame = 5;
+            if (stateTimer <= 0.65 && stateTimer > 0.45) {
+                int bolts = phase2Triggered ? 16 : 12;
                 for (int i = 0; i < bolts; i++) {
                     double ang = (Math.PI * 2.0 / bolts) * i;
                     projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), ang, 250.0,
-                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 18));
+                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 17));
                 }
                 SoundManager.play(SoundManager.Sound.MAGIC_CAST);
             }
@@ -271,7 +298,8 @@ public final class CourtyardBossEnemy extends Enemy {
                 stateTimer = cd;
             }
         } else {
-            vx *= 0.82;
+            vx *= 0.80;
+            currentAnimFrame = (attackPattern == 4) ? 6 : 4;
             if (stateTimer <= 0) {
                 attackPattern = 0;
                 classPunishWindow = true;
@@ -303,24 +331,43 @@ public final class CourtyardBossEnemy extends Enemy {
         if (defeatedKneeling) {
             g.setColor(new Color(250, 210, 120, 65));
             g.fillOval(rx - 4, ry + 16, 58, 42);
-            drawSpriteWithFlash(g, frames[3], rx - 7, ry + 8, 64, 50, !facingRight);
+            int kf = Math.min(frames.length - 1, 7);
+            drawSpriteWithFlash(g, frames[kf], rx - 7, ry + 8, 64, 50, !facingRight);
             return;
         }
         if (phase2Triggered) {
             drawBossEnrageAura(g, rx, ry, new Color(0xfabc2a));
-            // Fading Paradise stone cracks beneath Aureon's illusion
             g.setColor(COL_PARADISE_CRK);
             g.fillRect(rx - 40, ry + height - 2, width + 80, 4);
         }
-        if (shadowCueTimer > 0 && observedClass == PlayerClass.RANGER) {
-            int sx = (int) Math.round(safeShadowWorldX - camX);
-            g.setColor(COL_LIGHT_SAFE);
-            g.fillRect(sx - 56, ry + height - 8, 112, 8);
+
+        // Zenith Solar Flare charge glow & 2 clear Colonnade Shadow Safe-Zones
+        if (solarChargeTimer > 0) {
+            g.setColor(COL_SOLAR_CHARGE);
+            g.fillRect(0, 0, Constants.VIEW_W, Constants.VIEW_H);
+            Stroke oldS = g.getStroke();
+            g.setStroke(STROKE_2);
+            int s1 = (int) Math.round(shadowSafeX1 - camX);
+            int s2 = (int) Math.round(shadowSafeX2 - camX);
+            for (int sx : new int[]{s1, s2}) {
+                g.setColor(COL_SHADOW_ZONE);
+                g.fillRect(sx - 58, ry + height - 12, 116, 12);
+                g.setColor(COL_SHADOW_RIM);
+                g.drawRect(sx - 58, ry + height - 12, 116, 12);
+            }
+            g.setStroke(oldS);
         }
-        if (gildedDoublesTimer > 0) {
+
+        // Ground marble shadow exclusively under the REAL Aureon (none under mirages!)
+        g.setColor(COL_REAL_SHADOW);
+        g.fillOval(rx + 6, ry + height - 5, width - 12, 8);
+
+        if (mirageWindupTimer > 0) {
+            int m1x = (int) Math.round(mirageX1 - camX);
+            int m2x = (int) Math.round(mirageX2 - camX);
             g.setColor(COL_DOUBLE_GOLD);
-            g.fillOval(rx - 96, ry + 4, 48, 52);
-            g.fillOval(rx + width + 48, ry + 4, 48, 52);
+            g.fillOval(m1x - 22, ry + 4, 44, 52);
+            g.fillOval(m2x - 22, ry + 4, 44, 52);
             if (observedClass == PlayerClass.SCHOLAR) {
                 g.setColor(COL_SCHOLAR_TELL);
                 g.drawOval(rx - 4, ry - 4, width + 8, height + 8);

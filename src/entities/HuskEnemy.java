@@ -67,8 +67,24 @@ public final class HuskEnemy extends Enemy {
 
         if (dist < 360 && Math.abs(dy) < 130) {
             facingRight = dx > 0;
+            // Shield-wall infantry behavior: if an allied Aegis Sentinel is nearby, hold briefly behind its flank until lunge range
+            AegisSentinelEnemy shieldAlly = null;
+            if (dist > 115 && !roomAllies.isEmpty()) {
+                for (int i = 0; i < roomAllies.size(); i++) {
+                    Enemy ally = roomAllies.get(i);
+                    if (ally instanceof AegisSentinelEnemy && !ally.isDead()
+                            && Math.abs(ally.getCenterX() - getCenterX()) < 170.0) {
+                        shieldAlly = (AegisSentinelEnemy) ally;
+                        break;
+                    }
+                }
+            }
             if (dist < 52) {
                 slashWindup = 0.28;
+            } else if (shieldAlly != null) {
+                double coverX = shieldAlly.getCenterX() + (facingRight ? -38.0 : 38.0);
+                double cdx = coverX - getCenterX();
+                vx = (Math.abs(cdx) > 8.0) ? ((cdx >= 0 ? 1 : -1) * 125.0) : 0.0;
             } else {
                 vx = (facingRight ? 1 : -1) * 180.0;
             }

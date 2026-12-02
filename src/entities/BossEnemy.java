@@ -16,8 +16,13 @@ import java.util.List;
 
 /**
  * Stage 1-5 Boss: "Garran, the Hollow Standard"
- * Identity: Formation, Standard Guard, Vanguard Advance, and Last Formation lane standards.
- * Reacts fairly and optionally to all 5 playable classes without mandating any build.
+ * Archetype: Tactical Fortress Commander (Zero summoned platforms!).
+ * Mechanics:
+ *  1) Phalanx Bulwark Guard: blocks frontal ground hits; back/aerial/coin ricochets bypass.
+ *  2) Plant the Hollow Standard: deploys a destructible War-Standard Banner boosting march &
+ *     calling horizontal disciplined javelin volleys (destroy banner for a stagger!).
+ *  3) Parriable Vanguard Halberd Advance & 50% Legion-Breaker 3-Hit Rush.
+ *  4) Environmental cover: raises stone breastwork barricade walls at 75% & 50% HP.
  */
 public final class BossEnemy extends Enemy {
     public static final String BOSS_NAME = "Garran, the Hollow Standard";
@@ -27,21 +32,30 @@ public final class BossEnemy extends Enemy {
     private static final Color COL_SAFE_LANE   = new Color(98, 219, 88, 95);
     private static final Color COL_WARN_LANE   = new Color(227, 48, 66, 95);
     private static final Color COL_WIND_CUE    = new Color(150, 242, 255, 165);
-    private static final Color COL_SPECTRAL    = new Color(190, 210, 255, 130);
+    private static final Color COL_BANNER_RING = new Color(250, 188, 42, 65);
+    private static final Color COL_BANNER_GOLD = new Color(0xfabc2a);
+    private static final Color COL_BANNER_RED  = new Color(0xc72838);
     private static final BasicStroke STROKE_2  = new BasicStroke(2f);
 
     private double stateTimer;
-    private int attackPattern = 0; // 0: Stalk/Standard Guard, 1: Vanguard Advance (Parriable), 2: Leap Slam, 3: Hellfire Ring, 4: Aimed Burst
-    private boolean summon75Triggered;
+    private int attackPattern = 0; // 0: Shield March, 1: Vanguard Advance (Parriable), 2: Shield Slam Shockwave, 3: Plant Standard + Javelin Volley, 4: Aimed Halberd Throw
+    private int nextPatternCycle = 1;
+    private boolean wall75Triggered;
     private boolean phase2Triggered;
-    private double arenaShapeCooldown = 4.2;
+
     private double standardGuardTimer = 0.0;
     private double safeCueTimer = 0.0;
+    private double standardPlantedTimer = 0.0;
+    private double standardWorldX = 0.0;
+    private double standardWorldY = 0.0;
+    private int standardHp = 0;
+    private double javelinCooldown = 0.0;
+
     private PlayerClass observedClass = PlayerClass.KNIGHT;
     private final Renderer renderer;
     private int currentAnimFrame = 0;
-    private int burstShotsLeft = 0;
-    private double burstTimer = 0;
+    private int comboLeft = 0;
+    private double comboSubTimer = 0.0;
     private double parryStunTimer = 0;
 
     public BossEnemy(SpriteManager sprites, Renderer renderer, double x, double y) {
@@ -51,7 +65,7 @@ public final class BossEnemy extends Enemy {
     }
 
     @Override
-    public String getBossBarTitle() { return BOSS_NAME + (phase2Triggered ? " [ENRAGED]" : ""); }
+    public String getBossBarTitle() { return BOSS_NAME + (phase2Triggered ? " [LAST FORMATION]" : ""); }
 
     @Override
     public String getIntroDialogueEventId() { return "S1_BOSS_INTRO"; }
@@ -60,23 +74,27 @@ public final class BossEnemy extends Enemy {
     public String getEnrageDialogueEventId() { return "S1_BOSS_ENRAGE"; }
 
     @Override
+    public String getDefeatDialogueEventId() { return "S1_BOSS_DEFEATED"; }
+
+    @Override
     public boolean isParryableAttack() { return attackPattern == 1; }
 
     @Override
     public boolean blocksFrontalHit(double attackerX, double attackerY) {
         if (standardGuardTimer <= 0 || parryStunTimer > 0) return false;
-        boolean attackerInFront = facingRight ? (attackerX >= getCenterX()) : (attackerX <= getCenterX());
-        return attackerInFront;
+        if (attackerY < y - 10) return false; // aerial plunge bypasses shield top
+        return facingRight ? (attackerX >= getCenterX()) : (attackerX <= getCenterX());
     }
 
     @Override
     public void stunFromParry() {
         boolean knightBonus = (observedClass == PlayerClass.KNIGHT);
         attackPattern = 0;
+        comboLeft = 0;
         standardGuardTimer = 0.0;
         classPunishWindow = true;
         stateTimer = knightBonus ? 2.05 : 1.65;
-        parryStunTimer = knightBonus ? 1.50 : 1.10;
+        parryStunTimer = knightBonus ? 1.55 : 1.15;
         vx = (facingRight ? -1 : 1) * 180.0;
         hitFlashTimer = 0.25;
         if (knightBonus) {
@@ -104,7 +122,7 @@ public final class BossEnemy extends Enemy {
 
     @Override
     public void updateAI(double dt, Player player, List<Projectile> projectiles, List<Particle> particles) {
-        animTimer += dt * 4.0;
+        animTimer += dt * 4.5;
         stateTimer -= dt;
         if (standardGuardTimer > 0) standardGuardTimer = Math.max(0, standardGuardTimer - dt);
         if (safeCueTimer > 0) safeCueTimer = Math.max(0, safeCueTimer - dt);
@@ -123,10 +141,16 @@ public final class BossEnemy extends Enemy {
             vy += 1200 * dt;
         }
 
+        // Update destructible War-Standard Banner (takes damage from player strikes/bolts)
+        if (standardPlantedTimer > 0) {
+            standardPlantedTimer -= dt;
+            updateWarStandard(dt, player, projectiles, particles);
+        }
+
         if (parryStunTimer > 0) {
             parryStunTimer -= dt;
             vx *= 0.88;
-            currentAnimFrame = 0;
+            currentAnimFrame = 7; // Stagger pose
             return;
         }
 
@@ -140,54 +164,43 @@ public final class BossEnemy extends Enemy {
             }
         }
 
-        // Ranger spacing awareness + early cue reaction
         if (observedClass == PlayerClass.RANGER && dist > 175 && attackPattern == 1) {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.RANGER));
         }
-        // Knight Holy Shield recognition
         if (observedClass == PlayerClass.KNIGHT && player.getHolyShieldHits() > 0 && dist < 140 && attackPattern == 1) {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.KNIGHT));
         }
 
-        // 75% HP Minion Summon Threshold
-        if (!summon75Triggered && health <= (maxHealth * 3) / 4) {
-            summon75Triggered = true;
+        // 75% HP Battlefield Cover: Raises ruined stone barricade wall (0 platforms!)
+        if (!wall75Triggered && health <= (maxHealth * 3) / 4) {
+            wall75Triggered = true;
             if (roomRef != null) {
-                roomRef.spawnBossSummonWave(getCenterX(), 2);
-                roomRef.spawnBossArenaPlatform(getCenterX() + (facingRight ? -130 : 130), y - 54, 110, 0);
+                roomRef.spawnBossArenaWall(getCenterX() + (facingRight ? 105 : -105), 0);
             }
         }
 
-        // Phase 2 Enrage visuals/summon at <= 50% HP (shared 50% dialogue crossing also fires from Enemy.takeDamage)
+        // Phase 2 Enrage at <= 50% HP ("Last Formation"): 1 barricade + 1 final soldier squad rally
         if (!phase2Triggered && health <= maxHealth / 2) {
             phase2Triggered = true;
             SoundManager.play(SoundManager.Sound.BOSS_ROAR);
             renderer.addShake(0.55, 7);
             for (int i = 0; i < 10; i++) {
-                particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
+                particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
             }
             if (roomRef != null) {
-                roomRef.spawnBossSummonWave(getCenterX(), 2);
                 roomRef.spawnBossArenaWall((getCenterX() + player.getCenterX()) * 0.5, 0);
-                roomRef.spawnBossArenaPlatform(player.getCenterX(), y - 62, 120, 0);
+                roomRef.spawnBossSummonWave(getCenterX(), 2);
             }
         }
 
-        arenaShapeCooldown -= dt;
-        if (arenaShapeCooldown <= 0 && roomRef != null) {
-            arenaShapeCooldown = phase2Triggered ? 5.2 : 7.0;
-            roomRef.spawnBossArenaWall(player.getCenterX() + (facingRight ? 115 : -115), 0);
-            roomRef.spawnBossArenaPlatform((getCenterX() + player.getCenterX()) * 0.5, y - 58, 116, 0);
-        }
-
-        double patternCooldown = phase2Triggered ? 0.62 : 0.95;
+        double patternCooldown = phase2Triggered ? 0.58 : 0.90;
+        double bannerBuff = (standardPlantedTimer > 0) ? 1.25 : 1.0;
 
         if (attackPattern == 0) {
-            currentAnimFrame = ((int) animTimer) % 2;
-            double speed = (standardGuardTimer > 0) ? 58.0 : (phase2Triggered ? 152.0 : 112.0);
+            currentAnimFrame = (standardGuardTimer > 0) ? (2 + ((int) animTimer) % 2) : (((int) animTimer) % 2);
+            double speed = ((standardGuardTimer > 0) ? 68.0 : (phase2Triggered ? 156.0 : 114.0)) * bannerBuff;
             vx = (facingRight ? 1 : -1) * speed;
 
-            // Brief earlier formation lane visual cue for Scholar / Ranger before Vanguard Advance
             if (stateTimer <= 0.42 && stateTimer > 0.05 && (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER)) {
                 safeCueTimer = 0.45;
             }
@@ -197,109 +210,147 @@ public final class BossEnemy extends Enemy {
 
             if (stateTimer <= 0) {
                 classPunishWindow = false;
-                attackPattern = (int) (Math.random() * 4) + 1;
+                attackPattern = nextPatternCycle;
+                nextPatternCycle = (nextPatternCycle % 4) + 1;
+                if (attackPattern == 3 && standardPlantedTimer > 1.5) {
+                    attackPattern = 1; // don't replant if banner already up
+                }
 
                 if (attackPattern == 1) {
-                    // Vanguard Advance (Parriable, earlier safe lane cue for Scholar/Ranger)
-                    stateTimer = phase2Triggered ? 0.84 : 1.00;
-                    safeCueTimer = (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) ? 1.15 : 0.70;
-                    currentAnimFrame = 2;
+                    // Vanguard Halberd Advance (Parriable, 3-hit Legion Breaker in Phase 2)
+                    comboLeft = phase2Triggered ? 3 : 1;
+                    comboSubTimer = 0.0;
+                    stateTimer = phase2Triggered ? 1.35 : 0.95;
+                    safeCueTimer = (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) ? 1.15 : 0.72;
+                    currentAnimFrame = 4;
                     SoundManager.play(SoundManager.Sound.SLASH);
                     particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
                     if (observedClass == PlayerClass.SCHOLAR) {
                         triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.SCHOLAR));
                     }
                 } else if (attackPattern == 2) {
-                    stateTimer = 1.35;
-                    vy = -500;
-                    vx = (facingRight ? 1 : -1) * (phase2Triggered ? 230 : 195);
+                    // Earth-Shaker Shield Slam (direct physical shockwave on landing, no radial fireballs)
+                    stateTimer = 1.45;
+                    vy = -510;
+                    vx = (facingRight ? 1 : -1) * (phase2Triggered ? 240 : 200);
                     onGround = false;
-                    currentAnimFrame = 2;
+                    currentAnimFrame = 4;
                     SoundManager.play(SoundManager.Sound.JUMP);
                 } else if (attackPattern == 3) {
-                    stateTimer = 0.95;
-                    currentAnimFrame = 3;
+                    // Signature Ability: Plant the Hollow Standard Banner!
+                    stateTimer = 0.85;
+                    currentAnimFrame = 6;
+                    standardPlantedTimer = 9.0;
+                    standardWorldX = getCenterX() + (facingRight ? 36 : -36);
+                    standardWorldY = y + height;
+                    standardHp = 85;
+                    javelinCooldown = 1.35;
                     SoundManager.play(SoundManager.Sound.BOSS_ROAR);
-                } else if (attackPattern == 4) {
-                    stateTimer = 0.95;
-                    currentAnimFrame = 3;
-                    burstShotsLeft = phase2Triggered ? 5 : 3;
-                    burstTimer = 0.10;
-                    SoundManager.play(SoundManager.Sound.MAGIC_CAST);
+                    particles.add(Particle.createImpact(sprites, standardWorldX, standardWorldY - 24, Particle.Type.SPARK));
+                } else {
+                    // Disciplined Spear-Javelin Throw
+                    stateTimer = 0.82;
+                    currentAnimFrame = 5;
+                    double aim = Math.atan2(dy, dx);
+                    int spears = phase2Triggered ? 3 : 2;
+                    for (int i = 0; i < spears; i++) {
+                        double off = (i - (spears - 1) * 0.5) * 0.14;
+                        projectiles.add(new Projectile(sprites, getCenterX(), getCenterY() - 6, aim + off, 345.0,
+                                Projectile.Type.FEATHER, Projectile.Owner.ENEMY, 15));
+                    }
+                    SoundManager.play(SoundManager.Sound.SLASH);
                 }
             }
         } else if (attackPattern == 1) {
-            currentAnimFrame = 2;
-            vx = (facingRight ? 1 : -1) * (phase2Triggered ? 375.0 : 325.0);
-            if (stateTimer <= 0.35 && stateTimer > 0.1) {
-                currentAnimFrame = 3;
-                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 48 : -48),
-                        getCenterY(), facingRight ? 0 : Math.PI));
+            comboSubTimer -= dt;
+            if (comboSubTimer <= 0 && comboLeft > 0) {
+                comboLeft--;
+                comboSubTimer = 0.34;
+                facingRight = dx >= 0;
+                currentAnimFrame = 5;
+                vx = (facingRight ? 1 : -1) * (phase2Triggered ? 375.0 : 325.0) * bannerBuff;
+                SoundManager.play(SoundManager.Sound.SLASH);
+                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 46 : -46),
+                        getCenterY(), facingRight ? 0 : Math.PI, 1.35));
             }
-            if (stateTimer <= 0) {
+            if (stateTimer <= 0 && comboLeft <= 0) {
                 attackPattern = 0;
                 classPunishWindow = true;
-                standardGuardTimer = 0.65; // braces behind standard briefly while leaving back open
+                standardGuardTimer = 0.90; // braces shield forward, back remains open
                 stateTimer = patternCooldown;
             }
         } else if (attackPattern == 2) {
             if (onGround && vy >= 0) {
-                currentAnimFrame = 3;
+                currentAnimFrame = 5;
                 renderer.addShake(0.45, 6);
                 SoundManager.play(SoundManager.Sound.EXPLOSION);
                 particles.add(Particle.createShockwave(sprites, getCenterX() + 30, y + height - 6, 360));
                 particles.add(Particle.createShockwave(sprites, getCenterX() - 30, y + height - 6, -360));
                 if (roomRef != null) {
-                    roomRef.spawnBossFloorHazard(player.getCenterX(), phase2Triggered ? 180 : 140, 0.55, 0.45, 18);
-                }
-                for (int i = 0; i < (phase2Triggered ? 5 : 3); i++) {
-                    double angle = -Math.PI / 5 - (Math.PI * 3 / 5) * (i / (double) Math.max(1, (phase2Triggered ? 4 : 2)));
-                    projectiles.add(new Projectile(sprites, getCenterX(), y + height - 12, angle, 275.0,
-                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 15));
+                    roomRef.spawnBossFloorHazard(getCenterX(), phase2Triggered ? 185 : 140, 0.42, 0.45, 18);
                 }
                 attackPattern = 0;
                 classPunishWindow = true;
+                standardGuardTimer = 0.55;
                 stateTimer = patternCooldown;
             }
         } else if (attackPattern == 3) {
-            currentAnimFrame = 3;
             vx = 0;
-            if (stateTimer <= 0.52 && stateTimer > 0.36) {
-                int bullets = phase2Triggered ? 18 : 12;
-                for (int i = 0; i < bullets; i++) {
-                    double angle = (Math.PI * 2 / bullets) * i;
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, phase2Triggered ? 275.0 : 245.0,
-                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 16));
-                }
-            }
+            currentAnimFrame = 6;
             if (stateTimer <= 0) {
                 attackPattern = 0;
                 classPunishWindow = true;
                 stateTimer = patternCooldown;
             }
-        } else if (attackPattern == 4) {
-            vx = 0;
-            currentAnimFrame = 3;
-            burstTimer -= dt;
-            if (burstTimer <= 0 && burstShotsLeft > 0) {
-                burstTimer = phase2Triggered ? 0.14 : 0.18;
-                burstShotsLeft--;
-                double angle = Math.atan2(dy, dx);
-                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, phase2Triggered ? 310.0 : 280.0,
-                        Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 14));
-                if (phase2Triggered) {
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle + 0.14, 290.0,
-                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 13));
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle - 0.14, 290.0,
-                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 13));
-                }
-                SoundManager.play(SoundManager.Sound.MAGIC_CAST);
-            }
+        } else {
+            vx *= 0.78;
+            currentAnimFrame = 5;
             if (stateTimer <= 0) {
                 attackPattern = 0;
                 classPunishWindow = true;
                 stateTimer = patternCooldown;
             }
+        }
+    }
+
+    private void updateWarStandard(double dt, Player player, List<Projectile> projectiles, List<Particle> particles) {
+        if (standardHp <= 0) {
+            standardPlantedTimer = 0;
+            return;
+        }
+        // Disciplined horizontal spear volley while banner stands
+        javelinCooldown -= dt;
+        if (javelinCooldown <= 0 && player != null) {
+            javelinCooldown = phase2Triggered ? 2.25 : 2.95;
+            double fireX = standardWorldX;
+            double fireY = standardWorldY - 26;
+            double dirAngle = (player.getCenterX() >= fireX) ? 0.0 : Math.PI;
+            projectiles.add(new Projectile(sprites, fireX, fireY, dirAngle, 310.0,
+                    Projectile.Type.FEATHER, Projectile.Owner.ENEMY, 13));
+            SoundManager.play(SoundManager.Sound.BOW_SHOOT);
+        }
+
+        // Player can smash the planted War-Standard Banner to stagger Garran!
+        if (player != null && player.consumeAttackPulseNear(standardWorldX, standardWorldY - 26, 62)) {
+            standardHp -= 45;
+            particles.add(Particle.createImpact(sprites, standardWorldX, standardWorldY - 28, Particle.Type.SPARK));
+        }
+        for (int i = 0; i < projectiles.size(); i++) {
+            Projectile pr = projectiles.get(i);
+            if (pr.getOwner() == Projectile.Owner.PLAYER
+                    && Math.abs(pr.getX() - standardWorldX) < 22
+                    && Math.abs(pr.getY() - (standardWorldY - 28)) < 36) {
+                standardHp -= Math.max(20, pr.getDamage());
+                particles.add(Particle.createImpact(sprites, standardWorldX, standardWorldY - 28, Particle.Type.SPARK));
+            }
+        }
+        if (standardHp <= 0) {
+            standardPlantedTimer = 0.0;
+            parryStunTimer = 1.10; // Shattering his standard briefly breaks his morale!
+            standardGuardTimer = 0.0;
+            classPunishWindow = true;
+            SoundManager.play(SoundManager.Sound.PARRY_CLANG);
+            if (renderer != null) renderer.addShake(0.35, 5);
         }
     }
 
@@ -327,15 +378,23 @@ public final class BossEnemy extends Enemy {
         int rx = (int) Math.round(x - camX);
         int ry = (int) Math.round(y - camY);
 
-        // Spectral Vanguard Standards & Safe/Attack Lane Telegraph Cues
+        // Planted Destructible War-Standard Banner + Command Ring
+        if (standardPlantedTimer > 0 && standardHp > 0) {
+            int bx = (int) Math.round(standardWorldX - camX);
+            int by = (int) Math.round(standardWorldY - camY);
+            g.setColor(COL_BANNER_RING);
+            g.fillOval(bx - 64, by - 10, 128, 16);
+            g.setColor(new Color(0x5c381c));
+            g.fillRect(bx - 2, by - 58, 4, 58);
+            g.setColor(COL_BANNER_RED);
+            g.fillRect(bx + 2, by - 56, 22, 18);
+            g.setColor(COL_BANNER_GOLD);
+            g.drawRect(bx + 2, by - 56, 22, 18);
+            g.fillRect(bx - 12, by - 64, Math.max(2, (int) Math.round(24 * (standardHp / 85.0))), 3);
+        }
+
         if (phase2Triggered) {
             drawBossEnrageAura(g, rx, ry, new Color(0xff5238));
-            g.setColor(COL_SPECTRAL);
-            for (int off : new int[]{-74, 0, 74}) {
-                int sx = rx + width / 2 + off;
-                g.fillRect(sx - 2, ry - 18, 4, 28);
-                g.fillRect(sx - 6, ry - 18, 12, 9);
-            }
         }
         if (safeCueTimer > 0) {
             int dir = facingRight ? 1 : -1;
@@ -343,7 +402,6 @@ public final class BossEnemy extends Enemy {
             g.setColor(COL_WARN_LANE);
             g.fillRect(laneX, ry + height - 10, 128, 10);
             if (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) {
-                // Safe counter/leap cue opposite the Vanguard Advance lane
                 int safeX = rx + (dir > 0 ? -92 : width + 24);
                 g.setColor(COL_SAFE_LANE);
                 g.fillRect(safeX, ry + height - 10, 68, 10);

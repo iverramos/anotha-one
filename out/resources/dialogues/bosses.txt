@@ -6,6 +6,8 @@ S1_BOSS_INTRO_003 | Garran | garran_boss.png | Where... are my soldiers? I gave 
 S1_BOSS_INTRO_004 | Garran | garran_boss.png | You carry the king's commission. Then you shall not pass. My oath has not yet been fulfilled.
 S1_BOSS_ENRAGE_001 | Garran | garran_boss.png | No! The line must hold! I will not let another soldier fall beneath my watch!
 S1_BOSS_ENRAGE_002 | Garran | garran_boss.png | Even if my body breaks, this standard shall never touch the ground!
+S1_BOSS_DEFEATED_001 | Garran | garran_boss.png | The earth... is quiet now. Perhaps my men did make it past the ridge...
+S1_BOSS_DEFEATED_002 | Garran | garran_boss.png | Go westward, {PLAYER_NAME}. Whatever trembles beneath those woods... the Crown knew it was waking.
 
 # STAGE 3 — MOTHER VEYRA, THE ASHEN MATRIARCH
 
@@ -15,6 +17,8 @@ S3_BOSS_INTRO_003 | Mother Veyra | veyra_boss.png | I begged the guards to open 
 S3_BOSS_INTRO_004 | Mother Veyra | veyra_boss.png | You wear the colors of the kingdom. Tell me... have they finally come to take responsibility?
 S3_BOSS_ENRAGE_001 | Mother Veyra | veyra_boss.png | No! You cannot take them from me again! I will not lose another soul!
 S3_BOSS_ENRAGE_002 | Mother Veyra | veyra_boss.png | If this world has no mercy for the helpless, then let it drown in the grief it created!
+S3_BOSS_DEFEATED_001 | Mother Veyra | veyra_boss.png | The ash is settling... Can you hear them? Not screaming. Just resting at last.
+S3_BOSS_DEFEATED_002 | Mother Veyra | veyra_boss.png | Follow the sunken stairs, {PLAYER_NAME}. Beneath Oakhaven lies the older kingdom whose sins Eldoria inherited.
 
 # STAGE 5 — ORDRIK, THE BRASS PENITENT
 
@@ -24,6 +28,8 @@ S5_BOSS_INTRO_003 | Ordrik | ordrik_boss.png | The Foundry does not forge iron a
 S5_BOSS_INTRO_004 | Ordrik | ordrik_boss.png | I tried to stop the engines. They would not listen. Now I cannot even remember where my own hands end and the machinery begins.
 S5_BOSS_ENRAGE_001 | Ordrik | ordrik_boss.png | The pressure is rising! The conduits are failing! I cannot let the entire Foundry awaken!
 S5_BOSS_ENRAGE_002 | Ordrik | ordrik_boss.png | Forgive me, old heart. I should have listened when you first began to cry.
+S5_BOSS_DEFEATED_001 | Ordrik | ordrik_boss.png | The valves... are open. For the first time in twenty years, the pistons stop screaming.
+S5_BOSS_DEFEATED_002 | Ordrik | ordrik_boss.png | Shut down what lies beneath the Cisterns, {PLAYER_NAME}. The Heart Beneath Creation cannot endure another century of boilers.
 
 # STAGE 6 — NYMARA, THE DROWNED BELL
 
@@ -33,6 +39,8 @@ S6_BOSS_INTRO_003 | Nymara | nymara_boss.png | I sent warnings to the palace. I 
 S6_BOSS_INTRO_004 | Nymara | nymara_boss.png | Now the waters remember everything. And they will not let the living forget.
 S6_BOSS_ENRAGE_001 | Nymara | nymara_boss.png | The bell is ringing again! Can you hear them? They are calling for the world above!
 S6_BOSS_ENRAGE_002 | Nymara | nymara_boss.png | I will not be silenced! Not while their names remain buried beneath these waters!
+S6_BOSS_DEFEATED_001 | Nymara | nymara_boss.png | The tide grows still... You listened. Even to those the palace erased.
+S6_BOSS_DEFEATED_002 | Nymara | nymara_boss.png | Ascend to the Sunlit Courtyard, {PLAYER_NAME}. Tear away its golden lie before the Heart wakes in wrath.
 
 # STAGE 7 — AUREON, THE LAST RADIANCE
 

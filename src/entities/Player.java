@@ -167,6 +167,7 @@ public final class Player extends Entity {
     // Animation
     private double animTimer;
     private int walkFrame;
+    private double attackPulseTimer = 0.0;
 
     // Melee slash swing / thrust animation
     private double meleeSwingTimer;
@@ -227,6 +228,7 @@ public final class Player extends Entity {
                        List<Projectile> projectiles, List<Particle> particles, List<Enemy> enemies,
                        List<DamageNumber> damageNumbers) {
         // Aim direction
+        if (attackPulseTimer > 0) attackPulseTimer = Math.max(0.0, attackPulseTimer - dt);
         double centerX = getCenterX();
         double centerY = getCenterY();
         lastMouseWorldX = mouseAimX;
@@ -1131,6 +1133,7 @@ public final class Player extends Entity {
         }
         boolean quickdrawShot = (quickdrawTimer > 0 && quickdrawShotsLeft > 0);
         if (!quickdrawShot && !w.canAttack()) return;
+        attackPulseTimer = 0.16;
 
         if (w.usesMana()) {
             boolean inf = utilities.PlaytestCheats.isInfiniteResources();
@@ -2154,6 +2157,9 @@ public final class Player extends Entity {
     public double getSpecialCooldownProgress() { return getSignatureCooldownProgress(); }
     public double getMana() { return mana; }
     public int getMaxMana() { return maxMana; }
+    public void restoreMana(double amount) {
+        if (amount > 0) mana = Math.min(maxMana, mana + amount);
+    }
     public double getManaRatio() { return maxMana > 0 ? Math.max(0.0, Math.min(1.0, mana / maxMana)) : 0.0; }
     public int getHolyShieldHits() { return (holyShieldTimer > 0) ? holyShieldHits : 0; }
     public double getHolyShieldTimer() { return holyShieldTimer; }
@@ -2181,6 +2187,15 @@ public final class Player extends Entity {
     public double getScaldingTimer() { return scaldingTimer; }
     public double getAimAngle() { return aimAngle; }
     public boolean isScholarChanneling() { return scholarSigCharging; }
+    public boolean isAttackPulseActive() { return attackPulseTimer > 0; }
+    public boolean consumeAttackPulseNear(double wx, double wy, double radius) {
+        if (attackPulseTimer <= 0) return false;
+        if (Math.hypot(getCenterX() - wx, getCenterY() - wy) <= radius) {
+            attackPulseTimer = 0.0;
+            return true;
+        }
+        return false;
+    }
     public boolean isDashing() { return dashing || grappling; }
     public void grantPostCutsceneGrace(double seconds) {
         this.iFrameTimer = Math.max(this.iFrameTimer, seconds);

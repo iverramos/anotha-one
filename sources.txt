@@ -57,7 +57,10 @@ src\rendering\FontManager.java
 src\rendering\Renderer.java
 src\rendering\SpriteManager.java
 src\tools\AssetGenerator.java
+src\tools\BossArt.java
+src\tools\PixelCanvas.java
 src\tools\RoomDump.java
+src\tools\WinstonArt.java
 src\tools\WorldAssetGenerator.java
 src\ui\DialogueBox.java
 src\ui\GothicUI.java
@@ -67,6 +70,7 @@ src\ui\LoadingScreenPanel.java
 src\ui\LoreJournalOverlay.java
 src\ui\PauseMenuOverlay.java
 src\ui\PlaytestMenuOverlay.java
+src\ui\SwingPlaytestDialog.java
 src\ui\TutorialManager.java
 src\ui\WeaponShop.java
 src\utilities\Constants.java

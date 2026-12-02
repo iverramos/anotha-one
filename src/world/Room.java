@@ -207,7 +207,37 @@ public final class Room {
     private final List<Rectangle> bouncePads = new ArrayList<>();
     private final List<SteamVent> steamVents = new ArrayList<>();
     private final List<int[]> boilingPoolColSpans = new ArrayList<>();
+    private final List<StageProp> stageProps = new ArrayList<>();
     private final List<NPC> npcs = new ArrayList<>();
+
+    /** Stage-specific interactive environmental prop or Lore Plaque (Stages 1..8). */
+    public static final class StageProp {
+        public enum Kind {
+            LORE_PLAQUE,
+            SUPPLY_BARRICADE,
+            AETHYR_SPORE_BULB,
+            MEMORIAL_LANTERN,
+            AURELIAN_CONDUIT,
+            FOUNDRY_VALVE,
+            CISTERN_BELL,
+            SUNDIAL_OBELISK,
+            HEARTBEAT_CONDUIT
+        }
+        public final Kind kind;
+        public final double x, y;
+        public final String dialogueId;
+        public int hp = 2;
+        public boolean consumed = false;
+        public double cooldown = 0.0;
+        public double activeGlow = 0.0;
+
+        StageProp(Kind kind, double x, double y, String dialogueId) {
+            this.kind = kind;
+            this.x = x;
+            this.y = y;
+            this.dialogueId = dialogueId;
+        }
+    }
     private final List<Animation> torches = new ArrayList<>();
     private final List<int[]> torchCoords = new ArrayList<>();
     private final List<AmbientDot> ambientDots = new ArrayList<>();
@@ -940,6 +970,48 @@ public final class Room {
             observatoryWinstonNpc = NPC.createWinstonScholar(sprites, 18 * t, floorY - 28);
             npcs.add(observatoryWinstonNpc);
         }
+        populateStageInteractiveProps(cols, floorRow, t, floorY);
+    }
+
+    private void populateStageInteractiveProps(int cols, int floorRow, int t, int floorY) {
+        if (stageNumber < 1 || stageNumber > 8 || type == Type.STAGE_2_OBSERVATORY) return;
+        // 1. Place one non-blocking Lore Plaque on Room 1 (safe spot away from portals/NPCs)
+        if (roomNumber == 1) {
+            double plaqueX = (stageNumber == 8) ? (10 * t) : (9 * t);
+            stageProps.add(new StageProp(StageProp.Kind.LORE_PLAQUE, plaqueX, floorY, "PLAQUE_STAGE" + stageNumber));
+        }
+        // 2. Stage-appropriate interactive combat/world props on exploration/combat rooms (1..4)
+        if (roomNumber >= 1 && roomNumber <= 4) {
+            double px = (cols / 2.0 + 3) * t;
+            switch (stageNumber) {
+                case 1:
+                    stageProps.add(new StageProp(StageProp.Kind.SUPPLY_BARRICADE, (cols / 2.0 - 4) * t, floorY, null));
+                    break;
+                case 2:
+                    stageProps.add(new StageProp(StageProp.Kind.AETHYR_SPORE_BULB, px, floorY, null));
+                    break;
+                case 3:
+                    stageProps.add(new StageProp(StageProp.Kind.MEMORIAL_LANTERN, px, floorY, null));
+                    break;
+                case 4:
+                    stageProps.add(new StageProp(StageProp.Kind.AURELIAN_CONDUIT, px, floorY, null));
+                    break;
+                case 5:
+                    stageProps.add(new StageProp(StageProp.Kind.FOUNDRY_VALVE, 16 * t, floorY, null));
+                    break;
+                case 6:
+                    stageProps.add(new StageProp(StageProp.Kind.CISTERN_BELL, 18 * t, floorY, null));
+                    break;
+                case 7:
+                    stageProps.add(new StageProp(StageProp.Kind.SUNDIAL_OBELISK, 22 * t, floorY, null));
+                    break;
+                case 8:
+                    stageProps.add(new StageProp(StageProp.Kind.HEARTBEAT_CONDUIT, 26 * t, floorY, null));
+                    break;
+                default:
+                    break;
+            }
+        }
     }
 
     private void buildTerrace(int startCol, int endCol, int floorRow, int height) {
@@ -1261,6 +1333,144 @@ public final class Room {
         }
     }
 
+    private void updateStageProps(double dt, Player player, List<Particle> particles, List<DamageNumber> damageNumbers) {
+        if (stageProps.isEmpty()) return;
+        for (int i = 0; i < stageProps.size(); i++) {
+            StageProp sp = stageProps.get(i);
+            if (sp.cooldown > 0) sp.cooldown = Math.max(0, sp.cooldown - dt);
+            if (sp.activeGlow > 0) sp.activeGlow = Math.max(0, sp.activeGlow - dt);
+            if (sp.consumed || sp.kind == StageProp.Kind.LORE_PLAQUE || sp.cooldown > 0 || player == null) continue;
+            if (player.consumeAttackPulseNear(sp.x, sp.y - 16, 62.0)) {
+                activateStageProp(sp, player, particles, damageNumbers);
+            }
+        }
+    }
+
+    public String tryInteractStageProp(Player player, List<Particle> particles, List<DamageNumber> damageNumbers) {
+        if (player == null || stageProps.isEmpty()) return null;
+        double px = player.getCenterX();
+        double py = player.getCenterY();
+        for (int i = 0; i < stageProps.size(); i++) {
+            StageProp sp = stageProps.get(i);
+            if (sp.consumed) continue;
+            if (Math.abs(px - sp.x) <= 44.0 && Math.abs(py - (sp.y - 16)) <= 56.0) {
+                if (sp.kind == StageProp.Kind.LORE_PLAQUE) {
+                    return sp.dialogueId;
+                }
+                if (sp.cooldown <= 0) {
+                    activateStageProp(sp, player, particles, damageNumbers);
+                    return ""; // Handled non-dialogue interactive prop cleanly
+                }
+            }
+        }
+        return null;
+    }
+
+    private void activateStageProp(StageProp sp, Player player, List<Particle> particles, List<DamageNumber> damageNumbers) {
+        switch (sp.kind) {
+            case SUPPLY_BARRICADE:
+                sp.hp--;
+                SoundManager.play(SoundManager.Sound.PARRY_CLANG);
+                if (sprites != null && particles != null) {
+                    particles.add(Particle.createImpact(sprites, sp.x, sp.y - 14, Particle.Type.SPARK));
+                }
+                if (sp.hp <= 0) {
+                    sp.consumed = true;
+                    player.addGold(5);
+                    if (damageNumbers != null) {
+                        damageNumbers.add(new DamageNumber(sp.x, sp.y - 24, "+5G SUPPLY", COL_GOLD, false));
+                    }
+                }
+                break;
+            case AETHYR_SPORE_BULB:
+                sp.consumed = true;
+                SoundManager.play(SoundManager.Sound.EXPLOSION);
+                if (sprites != null && particles != null) {
+                    particles.add(Particle.createImpact(sprites, sp.x, sp.y - 16, Particle.Type.SLIME));
+                }
+                for (int i = 0; i < enemies.size(); i++) {
+                    Enemy e = enemies.get(i);
+                    if (!e.isDead() && Math.hypot(e.getCenterX() - sp.x, e.getCenterY() - sp.y) <= 135.0) {
+                        e.takeDamage(32);
+                    }
+                }
+                if (damageNumbers != null) {
+                    damageNumbers.add(new DamageNumber(sp.x, sp.y - 28, "SPORE BURST!", COL_GREEN, true));
+                }
+                break;
+            case MEMORIAL_LANTERN:
+                sp.consumed = true;
+                sp.activeGlow = 8.0;
+                player.heal(8);
+                SoundManager.play(SoundManager.Sound.HOLY_SHIELD);
+                if (damageNumbers != null) {
+                    damageNumbers.add(new DamageNumber(sp.x, sp.y - 28, "+8 HP LANTERN LIT", COL_GOLD, false));
+                }
+                break;
+            case AURELIAN_CONDUIT:
+                sp.cooldown = 4.5;
+                sp.activeGlow = 1.1;
+                SoundManager.play(SoundManager.Sound.ARCANE_ZAP);
+                for (int i = 0; i < enemies.size(); i++) {
+                    Enemy e = enemies.get(i);
+                    if (!e.isDead() && Math.hypot(e.getCenterX() - sp.x, e.getCenterY() - sp.y) <= 170.0) {
+                        e.takeDamage(28);
+                    }
+                }
+                if (damageNumbers != null) {
+                    damageNumbers.add(new DamageNumber(sp.x, sp.y - 28, "AURELIAN ARC!", COL_CYAN, true));
+                }
+                break;
+            case FOUNDRY_VALVE:
+                sp.cooldown = 5.5;
+                sp.activeGlow = 5.0;
+                SoundManager.play(SoundManager.Sound.STEAM_BURST);
+                for (int i = 0; i < steamVents.size(); i++) {
+                    steamVents.get(i).silenceFor(5.0);
+                }
+                if (damageNumbers != null) {
+                    damageNumbers.add(new DamageNumber(sp.x, sp.y - 28, "VENTS SILENCED (5s)", COL_CYAN, false));
+                }
+                break;
+            case CISTERN_BELL:
+                sp.cooldown = 6.0;
+                sp.activeGlow = 1.5;
+                SoundManager.play(SoundManager.Sound.PARRY_CLANG);
+                for (int i = 0; i < enemies.size(); i++) {
+                    Enemy e = enemies.get(i);
+                    if (!e.isDead() && Math.hypot(e.getCenterX() - sp.x, e.getCenterY() - sp.y) <= 210.0) {
+                        e.setVelocity((e.getCenterX() >= sp.x ? 1 : -1) * 260.0, -240.0);
+                    }
+                }
+                spawnBossArenaPlatform(sp.x + 120, sp.y - 32, 96, 1);
+                if (damageNumbers != null) {
+                    damageNumbers.add(new DamageNumber(sp.x, sp.y - 28, "BELL RESONANCE!", COL_CYAN, true));
+                }
+                break;
+            case SUNDIAL_OBELISK:
+                sp.cooldown = 5.5;
+                sp.activeGlow = 4.0;
+                SoundManager.play(SoundManager.Sound.ARCANE_CHARGE_MID);
+                if (damageNumbers != null) {
+                    damageNumbers.add(new DamageNumber(sp.x, sp.y - 28, "TRUE STONE REVEALED", COL_GOLD, false));
+                }
+                break;
+            case HEARTBEAT_CONDUIT:
+                sp.cooldown = 5.0;
+                sp.activeGlow = 2.0;
+                player.restoreMana(15);
+                SoundManager.play(SoundManager.Sound.ARCANE_BURST);
+                if (damageNumbers != null) {
+                    damageNumbers.add(new DamageNumber(sp.x, sp.y - 28, "+15 MP HEART PULSE", COL_TRIM_ARC, true));
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    public List<StageProp> getStageProps() { return stageProps; }
+
     public boolean isTouchingBoilingWater(Rectangle playerBounds) {
         for (int[] pool : boilingPoolColSpans) {
             waterBoxCache.setBounds(pool[0], pool[2] + 8, pool[1] - pool[0], 48);
@@ -1274,6 +1484,7 @@ public final class Room {
             v.update(dt);
             v.affectPlayer(player, sprites, particles, damageNumbers);
         }
+        updateStageProps(dt, player, particles, damageNumbers);
         if (player != null && !player.isDead()) {
             Rectangle pBox = player.getBounds();
             // Dynamic temporary boss walls block player horizontal movement cleanly
@@ -1795,6 +2006,7 @@ public final class Room {
             renderForestBrambles(g, camX, camY);
         }
         map.renderDecorations(g, camX, camY);
+        renderStageProps(g, camX, camY, playerX, playerY);
         renderBoilingPools(g, camX, camY);
         renderBossArenaDynamicElements(g, camX, camY);
         for (int i = 0, n = steamVents.size(); i < n; i++) {
@@ -1810,6 +2022,43 @@ public final class Room {
         renderWaveTelegraphs(g, camX, camY);
         renderAtmosphere(g, biomeDef, camX, camY);
         renderExitBeacon(g, camX, camY);
+    }
+
+    private void renderStageProps(Graphics2D g, int camX, int camY, double playerX, double playerY) {
+        if (stageProps.isEmpty()) return;
+        for (int i = 0, n = stageProps.size(); i < n; i++) {
+            StageProp sp = stageProps.get(i);
+            if (sp.consumed && sp.activeGlow <= 0) continue;
+            int sx = (int) Math.round(sp.x - camX);
+            int sy = (int) Math.round(sp.y - camY);
+            if (sx < -48 || sx > Constants.VIEW_W + 48) continue;
+
+            if (sp.kind == StageProp.Kind.LORE_PLAQUE) {
+                g.setColor(COL_INK_DARK);
+                g.fillRect(sx - 9, sy - 26, 18, 26);
+                g.setColor(COL_WALL_STONE);
+                g.fillRect(sx - 8, sy - 25, 16, 24);
+                g.setColor(COL_GOLD);
+                g.drawRect(sx - 6, sy - 23, 12, 12);
+                if (Math.abs(playerX + 12 - sp.x) <= 44.0 && Math.abs(playerY + 14 - (sp.y - 16)) <= 56.0) {
+                    g.setFont(FONT_TUT);
+                    g.setColor(COL_GOLD);
+                    g.drawString("[E] Inspect", sx - 28, sy - 32);
+                }
+            } else {
+                Color mainCol = (sp.kind == StageProp.Kind.AETHYR_SPORE_BULB) ? COL_GREEN
+                        : ((sp.kind == StageProp.Kind.AURELIAN_CONDUIT || sp.kind == StageProp.Kind.CISTERN_BELL) ? COL_CYAN
+                        : ((sp.kind == StageProp.Kind.HEARTBEAT_CONDUIT) ? COL_TRIM_ARC : COL_GOLD));
+                g.setColor(COL_INK_DARK);
+                g.fillRect(sx - 11, sy - 22, 22, 22);
+                g.setColor(sp.cooldown > 0 ? COL_WALL_STONE : mainCol);
+                g.fillRect(sx - 9, sy - 20, 18, 18);
+                if (sp.activeGlow > 0) {
+                    g.setColor(new Color(mainCol.getRed(), mainCol.getGreen(), mainCol.getBlue(), 80));
+                    g.fillOval(sx - 28, sy - 38, 56, 48);
+                }
+            }
+        }
     }
 
     private void renderBossArenaDynamicElements(Graphics2D g, int camX, int camY) {

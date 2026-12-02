@@ -495,21 +495,52 @@ public final class HUD {
     }
 
     private void renderBossHealthBar(Graphics2D g, String bossName, int hp, int maxHp, String reactionQuote) {
-        int barW = 396, barH = 20;
+        int barW = 412, barH = 20;
         int barX = (Constants.UI_W - barW) / 2 + 24;
-        int barY = 34;
+        int barY = 38;
 
-        GothicUI.drawBeveledPanel(g, barX - 10, barY - 26, barW + 20, barH + 34,
-                GothicUI.PANEL_BG, new Color(0xc72838), true);
+        String mainName = bossName;
+        String subTitle = "";
+        int splitComma = bossName.indexOf(", ");
+        int splitDash = bossName.indexOf(" — ");
+        int splitBracket = bossName.indexOf(" [");
+        if (splitComma > 0) {
+            mainName = bossName.substring(0, splitComma);
+            subTitle = bossName.substring(splitComma + 2);
+        } else if (splitDash > 0) {
+            mainName = bossName.substring(0, splitDash);
+            subTitle = bossName.substring(splitDash + 3);
+        } else if (splitBracket > 0) {
+            mainName = bossName.substring(0, splitBracket);
+            subTitle = bossName.substring(splitBracket + 1);
+        }
+
+        boolean phase2 = hp <= maxHp / 2;
+        Color frameCol = phase2 ? new Color(0xd648f0) : new Color(0xc72838);
+        GothicUI.drawBeveledPanel(g, barX - 12, barY - 30, barW + 24, barH + 38,
+                GothicUI.PANEL_BG, frameCol, true);
 
         g.setFont(FONT_BODY);
-        String label = "~ " + bossName + " ~";
-        int lw = g.getFontMetrics().stringWidth(label);
-        text(g, label, barX + (barW - lw) / 2, barY - 7, GothicUI.GOLD_BRIGHT);
+        String head = "~ " + mainName.toUpperCase() + " ~";
+        int lw = g.getFontMetrics().stringWidth(head);
+        if (!subTitle.isEmpty()) {
+            text(g, head, barX + (barW - lw) / 2, barY - 14, GothicUI.GOLD_BRIGHT);
+            g.setFont(FONT_TINY);
+            int sw = g.getFontMetrics().stringWidth(subTitle);
+            text(g, subTitle, barX + (barW - sw) / 2, barY - 3, phase2 ? new Color(0xffb4a2) : new Color(0xc7d2e8));
+        } else {
+            text(g, head, barX + (barW - lw) / 2, barY - 7, GothicUI.GOLD_BRIGHT);
+        }
 
         double pct = Math.max(0, (double) hp / maxHp);
-        GothicUI.drawBeveledBar(g, barX, barY, barW, barH, pct,
-                new Color(0xc92233), new Color(0xff6b78), new Color(0x630d18));
+        Color fillMain = phase2 ? new Color(0xa8288a) : new Color(0xc92233);
+        Color fillHi   = phase2 ? new Color(0xff7aa8) : new Color(0xff6b78);
+        Color fillDk   = phase2 ? new Color(0x4d0d42) : new Color(0x630d18);
+        GothicUI.drawBeveledBar(g, barX, barY, barW, barH, pct, fillMain, fillHi, fillDk);
+
+        // 50% Phase Notch marker
+        g.setColor(GothicUI.GOLD_HI);
+        g.fillRect(barX + barW / 2 - 1, barY - 1, 2, barH + 2);
 
         g.setFont(FONT_SMALL);
         String hpText = hp + " / " + maxHp;

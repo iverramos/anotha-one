@@ -107,7 +107,7 @@ public final class WorldAssetGenerator {
         write(buildKingAldric(),          root.resolve("sprites/npcs/king_aldric.png"));
         write(buildPortraitsSheet(root),  root.resolve("sprites/npcs/portraits.png"));
         write(buildTrainingDummy(),       root.resolve("sprites/enemies/dummy.png"));
-        write(buildMalakorBoss(),         root.resolve("sprites/bosses/malakor.png"));
+        write(BossArt.buildVeyraStrip(),  root.resolve("sprites/bosses/malakor.png"));
     }
 
     private static void write(BufferedImage img, Path p) throws IOException {
@@ -399,14 +399,22 @@ public final class WorldAssetGenerator {
     }
 
     private static void fillRoundedStone(BufferedImage im, int x, int y, int w, int h, int hi, int mid, int dark) {
+        int hiSpec = adjustBrightness(hi, 1.14);
+        int deep = adjustBrightness(dark, 0.82);
         for (int dy = 0; dy < h; dy++) {
             for (int dx = 0; dx < w; dx++) {
                 boolean corner = (dx == 0 || dx == w - 1) && (dy == 0 || dy == h - 1);
                 if (corner) continue;
                 int c = mid;
-                if (dy == 0 || dx == 0) c = hi;
-                else if (dy == h - 1 || dx == w - 1) c = dark;
-                else if ((dx == 1 && dy == 1) || (dx + dy) % 7 == 0) c = adjustBrightness(hi, 1.06);
+                int bay = PixelCanvas.BAYER[(y + dy) & 3][(x + dx) & 3];
+                if (dy == 0 && dx <= w - 3) c = (dx == 1) ? hiSpec : hi;
+                else if (dx == 0 && dy <= h - 3) c = hi;
+                else if (dy == h - 1 || dx == w - 1) c = (dy == h - 1 && dx >= w - 3) ? deep : dark;
+                else if (dy == 1 && dx == 1) c = hiSpec;
+                else if (dy == 1 && bay < 8) c = hi;
+                else if (dy == h - 2 && bay >= 8) c = dark;
+                else if (bay < 3) c = hi;
+                else if (bay >= 13) c = dark;
                 setPixel(im, x + dx, y + dy, c);
             }
         }
@@ -1711,86 +1719,112 @@ public final class WorldAssetGenerator {
     private static void drawNpcCharacter(BufferedImage im, int ox, int legCol, int bodyDark, int bodyMain,
                                          int scarfCol, int trimCol, int hairCol, int styleIdx) {
         int cx = ox + 16;
+        final int ROYAL_DARK = 0xFF1a3c7a;
         final int ROYAL_BLUE = 0xFF2f72e0;
         final int SKY_AZURE  = 0xFF7dcaff;
+        final int CLOAK_DK   = (styleIdx == 4) ? 0xFF234b8a : ROYAL_DARK;
+        final int CLOAK_MID  = (styleIdx == 4) ? 0xFF3a74c4 : ROYAL_BLUE;
+        final int CLOAK_HI   = SKY_AZURE;
 
-        // Cape / Hood silhouette behind body
-        if (styleIdx == 0 || styleIdx == 3) {
-            fillRect(im, cx - 7, 14, 14, 13, ROYAL_BLUE);
-            fillRect(im, cx - 6, 14, 3, 12, SKY_AZURE);
-        } else if (styleIdx == 1) {
-            fillRect(im, cx - 5, 4, 10, 9, ROYAL_BLUE);
-            fillRect(im, cx - 4, 4, 8, 2, SKY_AZURE);
-            fillRect(im, cx - 7, 14, 14, 12, ROYAL_BLUE);
-            fillRect(im, cx - 6, 14, 3, 11, SKY_AZURE);
-        } else if (styleIdx == 4) {
-            fillRect(im, cx - 6, 13, 12, 9, ROYAL_BLUE);
-            fillRect(im, cx - 5, 13, 5, 3, SKY_AZURE);
-        } else {
-            fillRect(im, cx - 7, 14, 14, 12, ROYAL_BLUE);
-            fillRect(im, cx - 6, 14, 3, 11, SKY_AZURE);
+        // Tapered layered cloak / cape behind torso with diagonal fold shading
+        int capeTop = (styleIdx == 1) ? 12 : 14;
+        int capeBot = (styleIdx == 4) ? 23 : 27;
+        for (int y = capeTop; y <= capeBot; y++) {
+            int half = 5 + (y - capeTop) / 4;
+            for (int dx = -half; dx <= half; dx++) {
+                int c = (dx <= -half + 2) ? CLOAK_HI : ((dx >= half - 1) ? CLOAK_DK : CLOAK_MID);
+                setPixel(im, cx + dx, y, c);
+            }
         }
 
-        // Head / Sallet Helm / Face
+        // Legs & shaded boots with knee highlights (bottom y=30 before outline)
+        fillRect(im, cx - 4, 25, 3, 6, legCol);
+        fillRect(im, cx - 4, 25, 2, 2, adjustBrightness(legCol, 1.25));
+        fillRect(im, cx - 4, 29, 3, 2, LEATHER_DARK);
+        fillRect(im, cx + 1, 25, 3, 6, legCol);
+        fillRect(im, cx + 1, 25, 2, 2, adjustBrightness(legCol, 1.25));
+        fillRect(im, cx + 1, 29, 3, 2, LEATHER_DARK);
+
+        // Tapered torso: breastplate / surcoat / tunic with shoulder pauldrons & belt
+        for (int y = 16; y <= 24; y++) {
+            int half = (y <= 18) ? 5 : ((y <= 22) ? 4 : 5);
+            for (int dx = -half; dx <= half; dx++) {
+                int c;
+                if (dx == 0 && styleIdx != 4) c = trimCol;
+                else if (y == 16 || dx <= -half + 1) c = adjustBrightness(bodyMain, 1.12);
+                else if (dx >= half - 1 || y == 24) c = bodyDark;
+                else c = bodyMain;
+                setPixel(im, cx + dx, y, c);
+            }
+        }
+        // Leather belt & golden buckle
+        fillRect(im, cx - 4, 22, 9, 2, LEATHER_DARK);
+        fillRect(im, cx - 3, 22, 6, 1, LEATHER_MID);
+        fillRect(im, cx - 1, 22, 2, 2, GOLD_HI);
+
+        // Shoulder pauldrons / draped collar scarf
+        fillEllipse(im, cx - 5, 17, 2, 2, (styleIdx == 4) ? CLOAK_HI : STEEL_HI);
+        fillEllipse(im, cx + 5, 17, 2, 2, (styleIdx == 4) ? CLOAK_MID : STEEL_MID);
+        fillRect(im, cx - 4, 15, 9, 2, scarfCol);
+        fillRect(im, cx - 3, 15, 5, 1, adjustBrightness(scarfCol, 1.18));
+
+        // Sleeved arms & hands
+        fillRect(im, cx - 6, 18, 2, 5, bodyDark);
+        setPixel(im, cx - 6, 18, bodyMain);
+        setPixel(im, cx - 6, 23, SKIN_LIGHT);
+        fillRect(im, cx + 5, 18, 2, 5, bodyDark);
+        setPixel(im, cx + 5, 18, bodyMain);
+        setPixel(im, cx + 5, 23, SKIN_LIGHT);
+
+        // Sculpted rounded Head / Hood / Sallet Helm
         if (styleIdx == 3) {
-            // Crested silver sallet helm + royal-blue plume
-            fillRect(im, cx - 4, 2, 7, 2, ROYAL_BLUE);
-            fillRect(im, cx - 3, 2, 4, 1, SKY_AZURE);
-            fillRect(im, cx - 5, 4, 10, 10, STEEL_MID);
-            fillRect(im, cx - 4, 4, 6, 4, PURE_WHITE);
-            fillRect(im, cx - 3, 9, 7, 3, STEEL_DARK);
+            // Royal City Guard: crested silver sallet helm + flowing azure plume
+            fillEllipse(im, cx, 3, 4, 2, ROYAL_BLUE);
+            fillRect(im, cx - 3, 2, 5, 1, SKY_AZURE);
+            fillEllipse(im, cx, 9, 5, 5, STEEL_MID);
+            fillEllipse(im, cx - 1, 7, 3, 3, STEEL_HI);
+            fillRect(im, cx - 3, 12, 7, 2, STEEL_DARK);
         } else {
-            fillRect(im, cx - 4, 6, 8, 8, SKIN_HI);
-            fillRect(im, cx - 4, 6, 8, 2, hairCol);
-            setPixel(im, cx - 2, 10, OUTLINE);
-            setPixel(im, cx + 2, 10, OUTLINE);
-            setPixel(im, cx - 2, 9, PURE_WHITE);
+            // Optional ranger hood framing head (style 1)
+            if (styleIdx == 1) {
+                fillEllipse(im, cx, 9, 6, 6, CLOAK_MID);
+                fillRect(im, cx - 4, 4, 8, 2, CLOAK_HI);
+            }
+            // Natural warm rounded face
+            fillEllipse(im, cx, 10, 4, 4, SKIN_LIGHT);
+            fillRect(im, cx - 2, 7, 4, 2, SKIN_HI);
+            fillRect(im, cx - 2, 12, 5, 2, SKIN_MID);
+            // Hair / bangs
+            if (styleIdx != 1) {
+                fillEllipse(im, cx, 6, 4, 2, hairCol);
+                fillRect(im, cx - 4, 6, 2, 4, adjustBrightness(hairCol, 0.85));
+                fillRect(im, cx + 3, 6, 2, 4, adjustBrightness(hairCol, 0.85));
+            }
+            // Character-specific details: beard / goggles / expression
             if (styleIdx == 0) {
-                fillRect(im, cx - 4, 12, 8, 4, PURE_WHITE);
-                fillRect(im, cx - 3, 15, 6, 2, 0xFFd8e8ff);
+                fillEllipse(im, cx, 14, 4, 2, PURE_WHITE);
+                fillRect(im, cx - 2, 15, 5, 2, 0xFFd8e4f5);
             } else if (styleIdx == 2) {
-                fillRect(im, cx - 5, 7, 10, 3, OUTLINE);
-                fillRect(im, cx - 4, 8, 3, 2, SKY_AZURE);
+                fillRect(im, cx - 4, 7, 9, 3, OUTLINE);
+                fillRect(im, cx - 3, 8, 3, 2, SKY_AZURE);
                 fillRect(im, cx + 1, 8, 3, 2, SKY_AZURE);
-                fillRect(im, cx - 4, 12, 8, 4, hairCol);
+                setPixel(im, cx - 3, 8, PURE_WHITE);
+                setPixel(im, cx + 1, 8, PURE_WHITE);
+                fillEllipse(im, cx, 14, 4, 2, hairCol);
             } else if (styleIdx == 4) {
-                setPixel(im, cx - 1, 12, TERRA_MID); // friendly expression
+                setPixel(im, cx - 1, 12, TERRA_MID);
                 setPixel(im, cx, 12, TERRA_MID);
             }
         }
 
-        // Scarf / Royal Collar
-        fillRect(im, cx - 4, 16, 8, 2, scarfCol);
-
-        // Torso & Luminous Silver/Royal-Blue Armor or Tunic
-        int torsoW = (styleIdx == 2) ? 14 : 12;
-        int tx = cx - torsoW / 2;
-        fillRect(im, tx + 1, 18, torsoW - 2, 7, bodyMain);
-        fillRect(im, tx + 1, 18, torsoW - 2, 2, PURE_WHITE);
-        fillRect(im, cx - 1, 18, 2, 7, trimCol);
-        fillRect(im, tx + 1, 23, torsoW - 2, 2, bodyDark);
-        if (styleIdx == 4) {
-            fillRect(im, tx + 1, 22, torsoW - 2, 2, LEATHER_MID); // belt
-            setPixel(im, cx + 1, 22, GOLD_HI);
-        }
-
-        // Arms
-        fillRect(im, tx - 1, 19, 2, 4, (styleIdx == 4) ? SKIN_HI : PURE_WHITE);
-        fillRect(im, tx + torsoW - 1, 19, 2, 4, (styleIdx == 4) ? SKIN_HI : SKY_AZURE);
-
-        // Legs & boots (bottom y=30 before outline reaches y=31)
-        fillRect(im, cx - 4, 26, 3, 5, legCol);
-        setPixel(im, cx - 4, 26, SKY_AZURE);
-        fillRect(im, cx + 1, 26, 3, 5, legCol);
-        setPixel(im, cx + 1, 26, SKY_AZURE);
-
-        // Guard upright halberd OR Townsfolk glowing street lantern
+        // Guard upright halberd OR Townsfolk glowing brass street lantern
         if (styleIdx == 3) {
             fillRect(im, cx + 7, 5, 2, 25, WOOD_MID);
-            fillRect(im, cx + 6, 1, 4, 6, STEEL_HI);
-            fillRect(im, cx + 9, 4, 3, 4, STEEL_MID);
-            setPixel(im, cx + 11, 5, PURE_WHITE);
+            fillRect(im, cx + 7, 5, 1, 25, WOOD_LIGHT);
+            fillPolygonPoints(im, cx + 8, 1, cx + 12, 5, cx + 8, 9, STEEL_HI);
+            fillRect(im, cx + 7, 2, 2, 6, PURE_WHITE);
         } else if (styleIdx == 4) {
+            setPixel(im, cx + 8, 21, GOLD_DARK);
             fillRect(im, cx + 7, 22, 4, 5, GOLD_MID);
             fillRect(im, cx + 8, 23, 2, 3, FIRE_HI);
         }
@@ -1798,12 +1832,14 @@ public final class WorldAssetGenerator {
         applyLocalOutline(im, ox, 32, 32, OUTLINE);
 
         if (styleIdx == 3) {
-            // Sharp eyes inside helm visor slot after outline
             fillRect(im, cx - 3, 9, 7, 2, OUTLINE);
             setPixel(im, cx - 2, 9, SKY_AZURE);
             setPixel(im, cx + 2, 9, SKY_AZURE);
-        } else if (styleIdx == 4) {
-            setPixel(im, cx + 8, 24, PURE_WHITE);
+        } else {
+            setPixel(im, cx - 2, 10, OUTLINE);
+            setPixel(im, cx + 2, 10, OUTLINE);
+            setPixel(im, cx - 2, 9, PURE_WHITE);
+            if (styleIdx == 4) setPixel(im, cx + 8, 24, PURE_WHITE);
         }
     }
 
@@ -2185,16 +2221,13 @@ public final class WorldAssetGenerator {
         g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
                 java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         for (int i = 0; i < 15; i++) {
-            boolean friendlyNpc = (i == 0 || i == 1 || i == 7 || i == 8 || i == 9 || i == 10);
             Path srcPath = root.resolve(String.format("sprites/npcs/portraits_src/portrait_%02d.png", i));
             boolean loaded = false;
             if (Files.exists(srcPath)) {
                 try {
                     BufferedImage bust = ImageIO.read(srcPath.toFile());
                     if (bust != null) {
-                        if (friendlyNpc) {
-                            bust = applyHeroicRoyalBlueSilverGrade(bust);
-                        }
+                        bust = refinePortraitPixelArt(bust);
                         g.drawImage(bust, i * SZ, 0, SZ, SZ, null);
                         loaded = true;
                     }
@@ -2208,6 +2241,51 @@ public final class WorldAssetGenerator {
         }
         g.dispose();
         return im;
+    }
+
+    /**
+     * Preserves authentic warm dark-gothic skin tones, crowns, and shading on 128x128 pixel-art
+     * portraits while removing semi-transparent edge fringes and enforcing a crisp 1px dark outline.
+     */
+    private static BufferedImage refinePortraitPixelArt(BufferedImage src) {
+        int w = src.getWidth(), h = src.getHeight();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        boolean[][] opaque = new boolean[w][h];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int argb = src.getRGB(x, y);
+                int a = (argb >>> 24) & 0xFF;
+                if (a < 110) {
+                    out.setRGB(x, y, 0);
+                } else {
+                    int r = (argb >> 16) & 0xFF;
+                    int g = (argb >> 8) & 0xFF;
+                    int b = argb & 0xFF;
+                    // Gentle contrast crispness so highlights pop without shifting natural skin hue
+                    r = Math.min(255, Math.max(0, (int) Math.round((r - 128) * 1.08 + 131)));
+                    g = Math.min(255, Math.max(0, (int) Math.round((g - 128) * 1.08 + 130)));
+                    b = Math.min(255, Math.max(0, (int) Math.round((b - 128) * 1.07 + 129)));
+                    out.setRGB(x, y, 0xFF000000 | (r << 16) | (g << 8) | b);
+                    opaque[x][y] = true;
+                }
+            }
+        }
+        // Crisp 1px dark-ink silhouette outline around the bust
+        int[] dxs = {-1, 1, 0, 0};
+        int[] dys = {0, 0, -1, 1};
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (opaque[x][y]) continue;
+                for (int k = 0; k < 4; k++) {
+                    int nx = x + dxs[k], ny = y + dys[k];
+                    if (nx >= 0 && nx < w && ny >= 0 && ny < h && opaque[nx][ny]) {
+                        out.setRGB(x, y, OUTLINE);
+                        break;
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /**

@@ -26,9 +26,20 @@ public final class MossbackGolemEnemy extends Enemy {
     private double slamWindup = 0.0;
     private double parryStunTimer = 0.0;
     private int patrolDir = 1;
+    private int recentHits = 0;
 
     public MossbackGolemEnemy(SpriteManager sprites, double x, double y) {
         super(sprites, x, y, 36, 28, 210, 20, 45);
+    }
+
+    @Override
+    public void takeDamage(int amount) {
+        super.takeDamage(amount);
+        recentHits++;
+        if (recentHits >= 3 && armoredTimer <= 0 && slamWindup <= 0 && parryStunTimer <= 0 && !dead) {
+            recentHits = 0;
+            armoredTimer = 0.85; // Raises turquoise Carapace Guard against sustained long-range fire
+        }
     }
 
     @Override

@@ -1,0 +1,26 @@
+# DUNGEONS DESCENT — ENVIRONMENTAL STORYTELLING PLAQUES
+# Format: EVENT_ID | Speaker Name | portrait_filename.png | Dialogue text
+
+PLAQUE_STAGE1_001 | Carved Milestone | narrator.png | A splintered vanguard signpost bears the royal seal: "HOLD THE WESTERN LINE AT ALL COSTS."
+PLAQUE_STAGE1_002 | Carved Milestone | narrator.png | Deep fissures split its base where violet roots of Aethyr first cracked the border stones.
+
+PLAQUE_STAGE2_001 | Weeping Bough | narrator.png | Pale rings are scarred into the bark—generations of druids measuring the subterranean pulse beneath the roots.
+PLAQUE_STAGE2_002 | Weeping Bough | narrator.png | An old hunter's note pinned beneath states: "Seek the clean iron hatch where no black sap grows."
+
+PLAQUE_STAGE3_001 | Oakhaven Well-Stone | narrator.png | Ash covers a bronze plaque above the village well: "TO OAKHAVEN'S MINERS—WARMTH FOR EVERY HEARTH."
+PLAQUE_STAGE3_002 | Oakhaven Well-Stone | narrator.png | Gouge marks beside the capital gate's seal reveal desperate fingernails from the night the tremor struck.
+
+PLAQUE_STAGE4_001 | Aurelian Boundary Obelisk | narrator.png | "AURELIAN DOMINION SURVEY VII: The vein below does not sleep; it answers song, tremor, and grief alike."
+PLAQUE_STAGE4_002 | Aurelian Boundary Obelisk | narrator.png | Beneath the glyph is a warning chiseled in haste: "Do not cage what breathes beneath the stone."
+
+PLAQUE_STAGE5_001 | Foundry Brass Ledger | narrator.png | "CONDUIT OUTPUT LOG: Cycle 902 — Hearth pressure exceeds Aurelian tolerance. Relief valves welded shut by Crown Decree."
+PLAQUE_STAGE5_002 | Foundry Brass Ledger | narrator.png | Smudged beside the stamp in soot-stained chalk: "Forgive me, old heart. — O."
+
+PLAQUE_STAGE6_001 | Aqueduct Roll-Call Tablet | narrator.png | Brass tallies hang in neat rows above the boiling canal: Elric, Sanna, Tomas, Mirelle, and forty-two more.
+PLAQUE_STAGE6_002 | Aqueduct Roll-Call Tablet | narrator.png | At the bottom rests a cracked bronze chime engraved: "THE WATER REMEMBERS WHO KEPT THE CITY WARM."
+
+PLAQUE_STAGE7_001 | Royal Courtyard Edict | narrator.png | "BY ORDER OF THE FIRST COVENANT: The torches of the High Terrace shall never cool, nor its marble ever dim."
+PLAQUE_STAGE7_002 | Royal Courtyard Edict | narrator.png | Through hairline cracks in the gilding, cold moonlight bleeds up from the Citadel foundations below.
+
+PLAQUE_STAGE8_001 | Covenant Archive Slab | narrator.png | Carved beneath the original silver seal: "AETHYR ASKED FOR PEACE. OUR FEAR DEMANDED CHAINS."
+PLAQUE_STAGE8_002 | Covenant Archive Slab | narrator.png | Fresh footsteps in dust beside the altar belong to Princess Isolde, leading straight toward the Throne Room.

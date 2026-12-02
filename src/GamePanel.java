@@ -95,8 +95,9 @@ public final class GamePanel extends JPanel {
             @Override public void actionPerformed(ActionEvent e) {
                 if (!isShowing() || boundGame == null) return;
                 boundGame.getPauseMenu().close();
-                boundGame.getPlaytestMenu().toggle();
+                boundGame.getPlaytestMenu().close();
                 input.releaseAll();
+                javax.swing.SwingUtilities.invokeLater(() -> Main.openPlaytestDialog(0));
             }
         });
 

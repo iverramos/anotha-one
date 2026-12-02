@@ -153,32 +153,34 @@ public final class AssetGenerator {
         write(buildProjectiles(), root.resolve("effects/magic/projectiles.png"));
         write(buildParticles(), root.resolve("effects/particles/particles.png"));
 
-        write(buildSlime(), root.resolve("sprites/enemies/slime.png"));
-        write(buildBat(), root.resolve("sprites/enemies/bat.png"));
-        write(buildSkeleton(), root.resolve("sprites/enemies/skeleton.png"));
-        write(buildMage(), root.resolve("sprites/enemies/mage.png"));
-        write(buildHusk(), root.resolve("sprites/enemies/husk.png"));
-        write(buildStray(), root.resolve("sprites/enemies/stray.png"));
-        write(buildBlinkStalker(), root.resolve("sprites/enemies/blink_stalker.png"));
-        write(buildBlightDrone(), root.resolve("sprites/enemies/blight_drone.png"));
-        write(buildAegisSentinel(), root.resolve("sprites/enemies/aegis_sentinel.png"));
-        write(buildTrainingTurret(), root.resolve("sprites/enemies/training_turret.png"));
-        write(buildGildedSentinel(), root.resolve("sprites/enemies/gilded_sentinel.png"));
-        write(buildSeraphConstruct(), root.resolve("sprites/enemies/seraph_construct.png"));
-        write(buildMossbackGolem(), root.resolve("sprites/enemies/mossback_golem.png"));
-        write(buildPhantomWisp(), root.resolve("sprites/enemies/phantom_wisp.png"));
-        write(buildDuskRaven(), root.resolve("sprites/enemies/dusk_raven.png"));
-        write(buildVoidReaper(), root.resolve("sprites/enemies/void_reaper.png"));
-        write(buildAbyssalAlchemist(), root.resolve("sprites/enemies/abyssal_alchemist.png"));
-        write(buildClockworkHound(), root.resolve("sprites/enemies/clockwork_hound.png"));
-        write(buildGargoyleBomber(), root.resolve("sprites/enemies/gargoyle_bomber.png"));
-        write(buildCursedWeaver(), root.resolve("sprites/enemies/cursed_weaver.png"));
-        write(buildBoss(), root.resolve("sprites/bosses/belial.png"));
-        write(buildJuggernaut(), root.resolve("sprites/bosses/juggernaut.png"));
-        write(buildCisternBoss(), root.resolve("sprites/bosses/cistern_boss.png"));
-        write(buildCourtyardBoss(), root.resolve("sprites/bosses/courtyard_boss.png"));
-        write(buildSovereignBoss(), root.resolve("sprites/bosses/sovereign.png"));
+        write(applyPixelArtVolumePolish(buildSlime(), 32, 32), root.resolve("sprites/enemies/slime.png"));
+        write(applyPixelArtVolumePolish(buildBat(), 32, 32), root.resolve("sprites/enemies/bat.png"));
+        write(applyPixelArtVolumePolish(buildSkeleton(), 32, 32), root.resolve("sprites/enemies/skeleton.png"));
+        write(applyPixelArtVolumePolish(buildMage(), 32, 32), root.resolve("sprites/enemies/mage.png"));
+        write(applyPixelArtVolumePolish(buildHusk(), 32, 32), root.resolve("sprites/enemies/husk.png"));
+        write(applyPixelArtVolumePolish(buildStray(), 32, 32), root.resolve("sprites/enemies/stray.png"));
+        write(applyPixelArtVolumePolish(buildBlinkStalker(), 32, 32), root.resolve("sprites/enemies/blink_stalker.png"));
+        write(applyPixelArtVolumePolish(buildBlightDrone(), 32, 32), root.resolve("sprites/enemies/blight_drone.png"));
+        write(applyPixelArtVolumePolish(buildAegisSentinel(), 32, 32), root.resolve("sprites/enemies/aegis_sentinel.png"));
+        write(applyPixelArtVolumePolish(buildTrainingTurret(), 32, 32), root.resolve("sprites/enemies/training_turret.png"));
+        write(applyPixelArtVolumePolish(buildGildedSentinel(), 32, 32), root.resolve("sprites/enemies/gilded_sentinel.png"));
+        write(applyPixelArtVolumePolish(buildSeraphConstruct(), 32, 32), root.resolve("sprites/enemies/seraph_construct.png"));
+        write(applyPixelArtVolumePolish(buildMossbackGolem(), 40, 32), root.resolve("sprites/enemies/mossback_golem.png"));
+        write(applyPixelArtVolumePolish(buildPhantomWisp(), 32, 32), root.resolve("sprites/enemies/phantom_wisp.png"));
+        write(applyPixelArtVolumePolish(buildDuskRaven(), 32, 32), root.resolve("sprites/enemies/dusk_raven.png"));
+        write(applyPixelArtVolumePolish(buildVoidReaper(), 36, 36), root.resolve("sprites/enemies/void_reaper.png"));
+        write(applyPixelArtVolumePolish(buildAbyssalAlchemist(), 32, 32), root.resolve("sprites/enemies/abyssal_alchemist.png"));
+        write(applyPixelArtVolumePolish(buildClockworkHound(), 36, 32), root.resolve("sprites/enemies/clockwork_hound.png"));
+        write(applyPixelArtVolumePolish(buildGargoyleBomber(), 36, 32), root.resolve("sprites/enemies/gargoyle_bomber.png"));
+        write(applyPixelArtVolumePolish(buildCursedWeaver(), 32, 32), root.resolve("sprites/enemies/cursed_weaver.png"));
+        write(BossArt.buildGarranStrip(), root.resolve("sprites/bosses/belial.png"));
+        write(BossArt.buildOrdrikStrip(), root.resolve("sprites/bosses/juggernaut.png"));
+        write(BossArt.buildNymaraStrip(), root.resolve("sprites/bosses/cistern_boss.png"));
+        write(BossArt.buildAureonStrip(), root.resolve("sprites/bosses/courtyard_boss.png"));
+        write(BossArt.buildSeraphelStrip(), root.resolve("sprites/bosses/sovereign.png"));
         write(buildWinstonBoss(), root.resolve("sprites/bosses/winston.png"));
+        write(BossArt.buildVeyraPortrait(), root.resolve("sprites/npcs/veyra_portrait.png"));
+        write(BossArt.buildNymaraPortrait(), root.resolve("sprites/npcs/nymara_portrait.png"));
         write(buildWinstonPortrait(), root.resolve("sprites/npcs/winston_portrait.png"));
         write(buildArchiveRecordingPortrait(), root.resolve("sprites/npcs/archive_recording.png"));
         write(buildMoonArchiveItem(), root.resolve("sprites/items/moon_archive.png"));
@@ -2417,32 +2419,61 @@ public final class AssetGenerator {
 
     static BufferedImage buildPrincessIsolde() {
         BufferedImage im = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
-        final int ROYAL_BLUE = 0xFF3378e8;
+        final int ROYAL_DARK = 0xFF1a3c7a;
+        final int ROYAL_BLUE = 0xFF2f66c8;
         final int SKY_AZURE  = 0xFF7ac6ff;
-        final int SILVER_HI  = 0xFFe8f3ff;
+        final int SILVER_MID = 0xFFc6d4e8;
+        final int SILVER_HI  = 0xFFeef5ff;
+        final int HAIR_DARK  = 0xFFb5a593;
+        final int HAIR_MID   = 0xFFdfd4c4;
+        final int HAIR_HI    = 0xFFfaf4e8;
         for (int f = 0; f < 2; f++) {
             int ox = f * 32;
             int dy = (f == 1) ? -1 : 0;
-            // Radiant Royal-Blue, Sky-Azure & Silver Gown with warm gold trim
-            fillRect(im, ox + 10, 16 + dy, 12, 14, ROYAL_BLUE);
-            fillRect(im, ox + 11, 16 + dy, 3, 13, SKY_AZURE);
-            fillRect(im, ox + 13, 17 + dy, 6, 13, SILVER_HI);
-            fillRect(im, ox + 14, 18 + dy, 4, 11, PURE_WHITE);
-            fillRect(im, ox + 10, 28 + dy, 12, 2, GOLD_HI);
-            // Luminous silver-ivory cape shoulders
-            fillRect(im, ox + 9, 15 + dy, 14, 3, SKY_AZURE);
-            fillRect(im, ox + 10, 15 + dy, 12, 1, PURE_WHITE);
-            // Head, silver-blonde hair & radiant gold/sapphire circlet
-            fillRect(im, ox + 12, 7 + dy, 8, 8, SKIN_LIGHT);
-            fillRect(im, ox + 11, 5 + dy, 10, 4, BONE_HI);
-            fillRect(im, ox + 10, 8 + dy, 3, 8, SILVER_HI);
-            fillRect(im, ox + 19, 8 + dy, 3, 8, BONE_HI);
-            fillRect(im, ox + 13, 4 + dy, 6, 2, GOLD_HI);
-            setPixel(im, ox + 16, 3 + dy, SKY_AZURE);
+            // Flowing tapered royal gown with layered folds & golden hem
+            for (int y = 16; y <= 30; y++) {
+                int half = 4 + (y - 16) / 3;
+                for (int dx = -half; dx <= half; dx++) {
+                    int px = ox + 16 + dx;
+                    int py = y + dy;
+                    int c;
+                    if (y >= 29) c = (Math.abs(dx) % 2 == 0) ? GOLD_HI : GOLD_MID;
+                    else if (Math.abs(dx) <= 2) c = (dx <= 0) ? SILVER_HI : SILVER_MID;
+                    else if (dx < 0) c = (dx == -half + 1) ? SKY_AZURE : ROYAL_BLUE;
+                    else c = (dx == half) ? ROYAL_DARK : ROYAL_BLUE;
+                    setPixel(im, px, py, c);
+                }
+            }
+            // Sculpted mantle & shoulder cape
+            fillEllipse(im, ox + 16, 16 + dy, 6, 2, ROYAL_BLUE);
+            fillRect(im, ox + 11, 15 + dy, 10, 1, SKY_AZURE);
+            setPixel(im, ox + 16, 16 + dy, GOLD_HI);
+            // Back cascading silver-blonde hair locks
+            fillEllipse(im, ox + 16, 11 + dy, 6, 5, HAIR_MID);
+            fillRect(im, ox + 10, 11 + dy, 2, 7, HAIR_DARK);
+            fillRect(im, ox + 20, 11 + dy, 2, 7, HAIR_DARK);
+            // Rounded face with natural warm skin shading
+            fillEllipse(im, ox + 16, 10 + dy, 4, 4, SKIN_LIGHT);
+            fillRect(im, ox + 14, 12 + dy, 4, 2, SKIN_MID);
+            fillRect(im, ox + 13, 8 + dy, 3, 2, SKIN_HI);
+            // Bangs & silver-gold crown with sapphire gem
+            fillRect(im, ox + 12, 6 + dy, 8, 2, HAIR_HI);
+            setPixel(im, ox + 12, 8 + dy, HAIR_MID);
+            setPixel(im, ox + 19, 8 + dy, HAIR_MID);
+            fillRect(im, ox + 13, 4 + dy, 6, 2, GOLD_MID);
+            setPixel(im, ox + 13, 3 + dy, GOLD_HI);
+            setPixel(im, ox + 16, 3 + dy, GOLD_HI);
+            setPixel(im, ox + 18, 3 + dy, GOLD_HI);
             setPixel(im, ox + 16, 4 + dy, CYAN_HI);
-            setPixel(im, ox + 14, 11 + dy, ROYAL_BLUE);
-            setPixel(im, ox + 17, 11 + dy, ROYAL_BLUE);
+            // Gentle hands folded at waist
+            setPixel(im, ox + 14, 20 + dy, SKIN_LIGHT);
+            setPixel(im, ox + 17, 20 + dy, SKIN_LIGHT);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            // Expressive eyes
+            setPixel(im, ox + 14, 10 + dy, OUTLINE);
+            setPixel(im, ox + 18, 10 + dy, OUTLINE);
+            setPixel(im, ox + 14, 11 + dy, ROYAL_BLUE);
+            setPixel(im, ox + 18, 11 + dy, ROYAL_BLUE);
         }
         return im;
     }
@@ -2764,213 +2795,20 @@ public final class AssetGenerator {
 
     /**
      * Original pixel-art sprite strip for Winston, The Last Lunar Scholar (256x64, 4 frames x 64x64):
-     * 0: Idle knuckle-stance, 1: Knuckle stride, 2: Primal Impact jetpack leap, 3: Tesla discharge / kneeling tending console.
+     * 0: Idle knuckle-stance, 1: Knuckle stride, 2: Primal Impact jetpack leap, 3: Tesla discharge.
      */
     static BufferedImage buildWinstonBoss() {
-        BufferedImage im = new BufferedImage(256, 64, BufferedImage.TYPE_INT_ARGB);
-        final int FUR_DK   = 0xFF282230;
-        final int FUR_MID  = 0xFF3c3347;
-        final int FUR_HI   = 0xFF564a66;
-        final int SNOUT    = 0xFF4b4058;
-        final int SNOUT_HI = 0xFF685a78;
-        final int ARM_WH   = 0xFFdce3ec;
-        final int ARM_LT   = 0xFFb0bccb;
-        final int ARM_DK   = 0xFF7d8fa6;
-        final int SUIT_DK  = 0xFF222229;
-        final int CABLE_YL = 0xFFe6b822;
-        final int COIL_OLV = 0xFF948228;
-        final int EYE_AMB  = 0xFFc4682b;
-
-        int[] bodyBob = {0, -1, -5, 3};
-        for (int f = 0; f < 4; f++) {
-            int ox = f * 64;
-            int dy = bodyBob[f];
-            boolean leap = (f == 2);
-            boolean kneel = (f == 3);
-
-            // Jetpack thruster flames during Primal Impact leap
-            if (leap) {
-                fillPolygonPoints(im, ox + 10, 26 + dy, ox + 4, 42, ox + 17, 38, CYAN_LIGHT);
-                fillPolygonPoints(im, ox + 11, 28 + dy, ox + 7, 38, ox + 15, 35, PURE_WHITE);
-            }
-
-            // Twin angled back lunar thruster fins + yellow cables
-            fillPolygonPoints(im, ox + 10, 14 + dy, ox + 24, 16 + dy, ox + 16, 28 + dy, ARM_DK);
-            fillPolygonPoints(im, ox + 12, 16 + dy, ox + 22, 17 + dy, ox + 16, 25 + dy, ARM_LT);
-            fillRect(im, ox + 20, 14 + dy, 8, 12, SUIT_DK);
-            drawLine(im, ox + 22, 12 + dy, ox + 30, 16 + dy, CABLE_YL);
-
-            // Broad armored gorilla torso (dark tactical undersuit + white/slate breastplate)
-            fillEllipse(im, ox + 28, 33 + dy, 14, 12, SUIT_DK);
-            fillEllipse(im, ox + 31, 35 + dy, 11, 9, ARM_DK);
-            fillEllipse(im, ox + 32, 33 + dy, 9, 7, ARM_WH);
-            fillRect(im, ox + 27, 41 + dy, 10, 3, COIL_OLV);
-
-            // Back leg + knuckle-support front legs
-            int step = (f == 1) ? 3 : 0;
-            fillEllipse(im, ox + 22 - step, 49 + (leap ? -4 : 0), 5, 7, FUR_DK);
-            fillEllipse(im, ox + 35 + step, 49 + (leap ? -4 : 0), 5, 7, ARM_DK);
-            fillRect(im, ox + 19 - step, 55 + (leap ? -4 : 0), 7, 3, ARM_LT);
-            fillRect(im, ox + 32 + step, 55 + (leap ? -4 : 0), 7, 3, ARM_WH);
-
-            // Knuckle-walking left support arm (or raised slam fist in frame 2)
-            if (leap) {
-                fillEllipse(im, ox + 45, 19 + dy, 5, 9, ARM_WH);
-                fillCircle(im, ox + 46, 12 + dy, 5, FUR_MID);
-            } else {
-                int armY = kneel ? 38 : 37;
-                fillRect(im, ox + 44, armY + dy, 7, 15 - (kneel ? 2 : 0), ARM_LT);
-                fillRect(im, ox + 45, armY + 2 + dy, 5, 9, ARM_WH);
-                fillEllipse(im, ox + 47, 54, 6, 4, FUR_DK);
-                drawLine(im, ox + 46, 52, ox + 46, 55, CABLE_YL);
-                drawLine(im, ox + 49, 52, ox + 49, 55, CABLE_YL);
-            }
-
-            // Head silhouette: proud cranial silver crest + dark charcoal-violet gorilla fur & muzzle
-            fillEllipse(im, ox + 37, 19 + dy, 10, 10, FUR_DK);
-            fillEllipse(im, ox + 38, 18 + dy, 8, 8, FUR_MID);
-            fillEllipse(im, ox + 38, 11 + dy, 6, 3, ARM_LT);
-            fillRect(im, ox + 35, 9 + dy, 6, 2, ARM_WH);
-            fillEllipse(im, ox + 43, 24 + dy, 6, 5, SNOUT);
-            fillEllipse(im, ox + 44, 23 + dy, 4, 3, SNOUT_HI);
-
-            // Right armored shoulder pauldron with glowing cyan circular emitter
-            fillEllipse(im, ox + 21, 27 + dy, 8, 8, ARM_DK);
-            fillEllipse(im, ox + 21, 25 + dy, 6, 6, ARM_WH);
-            fillCircle(im, ox + 19, 25 + dy, 3, CYAN_LIGHT);
-            setPixel(im, ox + 19, 25 + dy, PURE_WHITE);
-
-            // Right forearm bracing oversized white & charcoal Tesla cannon
-            fillRect(im, ox + 14, 34 + dy, 8, 11, ARM_WH);
-            fillRect(im, ox + 15, 36 + dy, 5, 7, ARM_LT);
-
-            // Oversized Technological Tesla Energy Cannon along bottom-front
-            int gunY = 42 + dy + (kneel ? 1 : 0);
-            fillRect(im, ox + 10, gunY, 34, 11, SUIT_DK);
-            fillRect(im, ox + 12, gunY + 1, 10, 8, ARM_DK);
-            fillRect(im, ox + 22, gunY, 22, 8, ARM_WH);
-            fillRect(im, ox + 23, gunY + 4, 13, 4, COIL_OLV); // olive-gold plasma coil window
-            fillRect(im, ox + 38, gunY + 2, 6, 3, OUTLINE);
-            drawLine(im, ox + 12, gunY + 10, ox + 24, gunY + 11, CABLE_YL);
-            if (kneel) {
-                // Active cyan Tesla prongs crackling at barrel front
-                setPixel(im, ox + 46, gunY + 1, CYAN_HI);
-                setPixel(im, ox + 49, gunY + 3, CYAN_LIGHT);
-                setPixel(im, ox + 47, gunY + 5, PURE_WHITE);
-            }
-
-            applyLocalOutline(im, ox, 64, 64, OUTLINE);
-
-            // Signature rectangular glasses & warm intelligent amber eyes + smile
-            fillRect(im, ox + 37, 17 + dy, 11, 4, OUTLINE);
-            fillRect(im, ox + 38, 18 + dy, 3, 2, EYE_AMB);
-            fillRect(im, ox + 44, 18 + dy, 3, 2, EYE_AMB);
-            setPixel(im, ox + 39, 18 + dy, PURE_WHITE);
-            setPixel(im, ox + 45, 18 + dy, PURE_WHITE);
-            setPixel(im, ox + 42, 22 + dy, OUTLINE);
-            setPixel(im, ox + 44, 22 + dy, OUTLINE);
-            drawLine(im, ox + 41, 26 + dy, ox + 46, 26 + dy, OUTLINE);
-        }
-        return im;
+        return WinstonArt.buildBossStrip();
     }
 
     /** Original 128x128 transparent dark-gothic bust portrait for Winston, The Last Lunar Scholar. */
     static BufferedImage buildWinstonPortrait() {
-        BufferedImage im = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
-        final int FUR_DK   = 0xFF282230;
-        final int FUR_MID  = 0xFF3c3347;
-        final int FUR_HI   = 0xFF5b4e6b;
-        final int SNOUT    = 0xFF4b4058;
-        final int SNOUT_HI = 0xFF6e5f80;
-        final int ARM_WH   = 0xFFdce3ec;
-        final int ARM_LT   = 0xFFb0bccb;
-        final int ARM_DK   = 0xFF7d8fa6;
-        final int SUIT_DK  = 0xFF202028;
-        final int CABLE_YL = 0xFFe6b822;
-        final int EYE_AMB  = 0xFFc4682b;
-
-        // Back thruster pack & yellow telemetry cabling framing shoulders
-        fillRect(im, 20, 62, 16, 46, ARM_DK);
-        fillRect(im, 22, 64, 10, 38, ARM_LT);
-        fillRect(im, 92, 62, 16, 46, ARM_DK);
-        fillRect(im, 96, 64, 10, 38, ARM_LT);
-        drawLine(im, 28, 66, 44, 78, CABLE_YL);
-        drawLine(im, 100, 66, 84, 78, CABLE_YL);
-
-        // Broad lunar armored bust & breastplate
-        fillEllipse(im, 64, 104, 46, 26, SUIT_DK);
-        fillEllipse(im, 64, 108, 36, 20, ARM_DK);
-        fillEllipse(im, 64, 104, 30, 16, ARM_WH);
-        fillCircle(im, 64, 106, 7, CYAN_DARK);
-        fillCircle(im, 64, 106, 4, CYAN_LIGHT);
-        fillCircle(im, 64, 105, 2, PURE_WHITE);
-
-        // Pauldrons + glowing cyan emitter on left shoulder
-        fillEllipse(im, 32, 92, 16, 16, ARM_DK);
-        fillEllipse(im, 32, 90, 12, 12, ARM_WH);
-        fillCircle(im, 30, 90, 5, CYAN_LIGHT);
-        fillCircle(im, 30, 89, 2, PURE_WHITE);
-        fillEllipse(im, 96, 92, 16, 16, ARM_DK);
-        fillEllipse(im, 96, 90, 12, 12, ARM_WH);
-
-        // Gorilla neck, mane & sculpted head
-        fillEllipse(im, 64, 76, 24, 14, FUR_DK);
-        fillEllipse(im, 64, 52, 26, 28, FUR_DK);
-        fillEllipse(im, 64, 50, 22, 24, FUR_MID);
-        fillEllipse(im, 64, 34, 16, 10, FUR_HI);
-        // Ears
-        fillCircle(im, 38, 52, 6, FUR_DK);
-        fillCircle(im, 39, 52, 3, SNOUT);
-        fillCircle(im, 90, 52, 6, FUR_DK);
-        fillCircle(im, 89, 52, 3, SNOUT);
-        // Lunar sensor brow plate
-        fillEllipse(im, 64, 27, 14, 5, ARM_LT);
-        fillRect(im, 54, 24, 20, 4, ARM_WH);
-        // Snout & gentle thoughtful expression
-        fillEllipse(im, 64, 61, 16, 12, SNOUT);
-        fillEllipse(im, 64, 58, 12, 7, SNOUT_HI);
-
-        applyLocalOutline(im, 0, 128, 128, OUTLINE);
-
-        // Prominent rectangular black-framed scientist glasses with subtle lens sheen & warm eyes
-        fillRect(im, 43, 41, 19, 10, OUTLINE);
-        fillRect(im, 66, 41, 19, 10, OUTLINE);
-        fillRect(im, 62, 44, 4, 3, OUTLINE);
-        fillRect(im, 45, 43, 15, 6, 0xFF1b2230);
-        fillRect(im, 68, 43, 15, 6, 0xFF1b2230);
-        fillRect(im, 49, 44, 7, 4, EYE_AMB);
-        fillRect(im, 72, 44, 7, 4, EYE_AMB);
-        fillRect(im, 51, 45, 2, 2, PURE_WHITE);
-        fillRect(im, 74, 45, 2, 2, PURE_WHITE);
-        setPixel(im, 46, 43, CYAN_HI);
-        setPixel(im, 69, 43, CYAN_HI);
-
-        // Nostrils & gentle mouth
-        fillRect(im, 59, 55, 3, 2, OUTLINE);
-        fillRect(im, 66, 55, 3, 2, OUTLINE);
-        drawLine(im, 55, 64, 73, 64, OUTLINE);
-        setPixel(im, 54, 63, OUTLINE);
-        setPixel(im, 74, 63, OUTLINE);
-        return im;
+        return WinstonArt.buildPortrait();
     }
 
     /** Original 128x128 portrait for the Moon Archive holographic recording / Observatory terminal. */
     static BufferedImage buildArchiveRecordingPortrait() {
-        BufferedImage im = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
-        fillRect(im, 32, 92, 64, 24, STEEL_DARK);
-        fillRect(im, 36, 94, 56, 18, STEEL_MID);
-        fillRect(im, 48, 84, 32, 10, GOLD_MID);
-        fillCircle(im, 64, 54, 34, CYAN_DARK);
-        fillCircle(im, 64, 54, 28, 0xFF0e2136);
-        // Glowing crescent moon + 5 stars inside holo-projection
-        fillCircle(im, 60, 52, 13, GOLD_HI);
-        fillCircle(im, 66, 50, 11, 0xFF0e2136);
-        int[][] stars = {{74, 38}, {82, 48}, {78, 62}, {44, 40}, {46, 66}};
-        for (int[] s : stars) {
-            drawSparkle(im, s[0], s[1], PURE_WHITE, CYAN_HI);
-        }
-        applyLocalOutline(im, 0, 128, 128, OUTLINE);
-        return im;
+        return WinstonArt.buildArchivePortrait();
     }
 
     /** Original 32x32 cosmic key item icon for MOON ARCHIVE (crescent moon + starry obsidian sky). */
@@ -3020,7 +2858,7 @@ public final class AssetGenerator {
         return im;
     }
 
-    private static void fillPolygonPoints(BufferedImage im, int x0, int y0, int x1, int y1, int x2, int y2, int col) {
+    static void fillPolygonPoints(BufferedImage im, int x0, int y0, int x1, int y1, int x2, int y2, int col) {
         int minY = Math.min(y0, Math.min(y1, y2));
         int maxY = Math.max(y0, Math.max(y1, y2));
         for (int y = minY; y <= maxY; y++) {
@@ -3397,6 +3235,56 @@ public final class AssetGenerator {
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
         }
         return im;
+    }
+
+    /**
+     * Directional top-left rim lighting, bottom-right core shadow, and subtle Bayer 4x4 dithering
+     * across interior fills of every enemy/boss frame while keeping outlines & emissive highlights crisp.
+     */
+    static BufferedImage applyPixelArtVolumePolish(BufferedImage src, int fw, int fh) {
+        int w = src.getWidth(), h = src.getHeight();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        int frames = Math.max(1, w / fw);
+        for (int f = 0; f < frames; f++) {
+            int ox = f * fw;
+            for (int y = 0; y < fh && y < h; y++) {
+                for (int x = 0; x < fw && (ox + x) < w; x++) {
+                    int argb = src.getRGB(ox + x, y);
+                    int a = (argb >>> 24) & 0xFF;
+                    if (a == 0) {
+                        out.setRGB(ox + x, y, 0);
+                        continue;
+                    }
+                    if (argb == OUTLINE || argb == PURE_WHITE || argb == CYAN_HI || argb == FIRE_HI
+                            || argb == RED_HEART || argb == GOLD_HI || argb == SLIME_HI || argb == PURPLE_HI) {
+                        out.setRGB(ox + x, y, argb);
+                        continue;
+                    }
+                    boolean upOutline = (y == 0) || src.getRGB(ox + x, y - 1) == OUTLINE || ((src.getRGB(ox + x, y - 1) >>> 24) == 0);
+                    boolean leftOutline = (x == 0) || src.getRGB(ox + x - 1, y) == OUTLINE || ((src.getRGB(ox + x - 1, y) >>> 24) == 0);
+                    boolean downOutline = (y == fh - 1) || src.getRGB(ox + x, y + 1) == OUTLINE || ((src.getRGB(ox + x, y + 1) >>> 24) == 0);
+                    boolean rightOutline = (x == fw - 1) || src.getRGB(ox + x + 1, y) == OUTLINE || ((src.getRGB(ox + x + 1, y) >>> 24) == 0);
+
+                    double mult = 1.0;
+                    if (upOutline && !downOutline) mult += 0.16;
+                    else if (leftOutline && !rightOutline) mult += 0.08;
+                    if (downOutline && !upOutline) mult -= 0.18;
+                    else if (rightOutline && !leftOutline) mult -= 0.10;
+
+                    int bay = PixelCanvas.BAYER[y & 3][x & 3];
+                    if (mult == 1.0) {
+                        if (bay < 4) mult = 1.06;
+                        else if (bay >= 12) mult = 0.93;
+                    }
+
+                    int r = Math.min(255, Math.max(0, (int) Math.round(((argb >> 16) & 0xFF) * mult)));
+                    int g = Math.min(255, Math.max(0, (int) Math.round(((argb >> 8) & 0xFF) * mult)));
+                    int b = Math.min(255, Math.max(0, (int) Math.round((argb & 0xFF) * mult)));
+                    out.setRGB(ox + x, y, (a << 24) | (r << 16) | (g << 8) | b);
+                }
+            }
+        }
+        return out;
     }
 
     static void applyLocalOutline(BufferedImage im, int ox, int fw, int fh, int outlineCol) {

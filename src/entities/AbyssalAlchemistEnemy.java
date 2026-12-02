@@ -50,9 +50,9 @@ public final class AbyssalAlchemistEnemy extends Enemy {
             return;
         }
 
-        // Wall-safe mid-range spacing
-        if (dist < 135) {
-            vx = (facingRight ? -1 : 1) * 105.0;
+        // Agile skirmisher spacing: kite swiftly away when approached in close quarters
+        if (dist < 145) {
+            vx = (facingRight ? -1 : 1) * 145.0;
         } else if (dist > 310 && dist < 520) {
             vx = (facingRight ? 1 : -1) * 95.0;
         } else {

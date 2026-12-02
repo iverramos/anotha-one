@@ -91,6 +91,7 @@ public abstract class Enemy extends Entity {
 
     public String getIntroDialogueEventId() { return null; }
     public String getEnrageDialogueEventId() { return null; }
+    public String getDefeatDialogueEventId() { return null; }
     protected void onEnrageThresholdCrossed() {}
 
     public boolean tryConsumeIntroDialogue() {

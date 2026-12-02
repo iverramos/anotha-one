@@ -52,11 +52,11 @@ public final class StrayEnemy extends Enemy {
             telegraphTimer = 0.30; // clear visual parry telegraph before firing
         }
 
-        // Maintain elevated firing distance
-        if (dist < 110) {
-            vx = (facingRight ? -1 : 1) * 85.0;
+        // Active skirmisher spacing: briskly backstep when hero closes inside 115px
+        if (dist < 115) {
+            vx = (facingRight ? -1 : 1) * 142.0;
         } else if (dist > 340) {
-            vx = (facingRight ? 1 : -1) * 65.0;
+            vx = (facingRight ? 1 : -1) * 70.0;
         } else {
             vx *= 0.8;
         }

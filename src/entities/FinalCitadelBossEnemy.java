@@ -21,9 +21,9 @@ import java.util.List;
 
 /**
  * Stage 8-4 Throne Room 2-Phase Final Boss:
- * - Phase 1 (> 50% HP): "Seraphel, the First Warden"
- * - Phase 2 (<= 50% HP): "Seraphel, the Bound Sovereign" (continuous single 3800 HP pool, no HP reset!)
- * Features class-reactive final tests & exact dialogue beats from Part 3.6.
+ * - Phase 1 (> 50% HP): "Seraphel, the First Warden" (Pure silver-blade duel: Silver Feint + Covenant Binding Tethers + Judgement Lances)
+ * - Phase 2 (<= 50% HP): "Seraphel, the Bound Sovereign" (Continuous 3800 HP pool! Aethyr Heartbeat Pillars + Broken-Seal Safe Lane +
+ *   Sovereign Eclipse Convergence where 2 Sanctuary Dais rise solely during his aerial cast)
  */
 public final class FinalCitadelBossEnemy extends Enemy {
     public static final String PHASE1_NAME = "Seraphel, the First Warden";
@@ -55,12 +55,11 @@ public final class FinalCitadelBossEnemy extends Enemy {
     private final Renderer renderer;
     private boolean seatedInCutscene = true;
     private double stateTimer = 1.05;
-    private int attackPattern = 0; // 0: Stalk, 1: Parriable Sword Rush, 2: Throne Leap Slam, 3: Magic Volley, 4: Seal Pulse Pillars & Spiral
+    private int attackPattern = 0; // 0: Duel Stalk, 1: Feinted Runeblade Rush (Parriable), 2: Judgement Volley, 3: Covenant Tethers (P1) / Aethyr Pillars (P2), 4: Sovereign Eclipse Spiral (P2)
+    private int nextPatternCycle = 1;
     private int currentAnimFrame = 0;
-    private boolean summon75Triggered = false;
     private boolean phase2Triggered = false;
     private boolean phase2TransitionPending = false;
-    private double arenaShapeCooldown = 3.8;
     private double feintTellTimer = 0.0;
     private double safeSealLaneX = 640.0;
     private double sealPreviewTimer = 0.0;
@@ -99,12 +98,10 @@ public final class FinalCitadelBossEnemy extends Enemy {
             renderer.addShake(0.68, 9);
         }
         if (roomRef != null) {
-            roomRef.spawnBossSummonWave(getCenterX(), 2);
-            roomRef.spawnBossArenaWall(getCenterX() - 120, 2);
-            roomRef.spawnBossArenaPlatform(getCenterX() - 160, y - 72, 128, 2);
-            roomRef.spawnBossArenaPlatform(getCenterX() + 120, y - 72, 128, 2);
+            // Unleash Heart Beneath Creation pillars + twin Sanctuary Dais for Sovereign form
             roomRef.spawnBossFloorHazard(getCenterX() - 90, 220, 0.55, 0.50, 24);
         }
+        spawnArenaPillarWave(getCenterX() - 140, 4);
     }
 
     public boolean isSeatedInCutscene() { return seatedInCutscene; }
@@ -205,7 +202,7 @@ public final class FinalCitadelBossEnemy extends Enemy {
         if (parryStunTimer > 0) {
             parryStunTimer -= dt;
             vx *= 0.88;
-            currentAnimFrame = 1;
+            currentAnimFrame = 7;
             return;
         }
 
@@ -219,48 +216,31 @@ public final class FinalCitadelBossEnemy extends Enemy {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.RANGER));
         }
 
-        if (!summon75Triggered && health <= (maxHealth * 3) / 4) {
-            summon75Triggered = true;
-            if (roomRef != null) {
-                roomRef.spawnBossSummonWave(getCenterX(), 2);
-                roomRef.spawnBossArenaPlatform(player.getCenterX(), y - 68, 130, 2);
-            }
-        }
-
-        arenaShapeCooldown -= dt;
-        if (arenaShapeCooldown <= 0 && roomRef != null) {
-            arenaShapeCooldown = phase2Triggered ? 4.2 : 5.8;
-            roomRef.spawnBossArenaWall(player.getCenterX() + (facingRight ? 105 : -105), 2);
-            roomRef.spawnBossArenaPlatform((getCenterX() + player.getCenterX()) * 0.5, y - 74, 126, 2);
-        }
-
         double cd = phase2Triggered ? 0.50 : 0.78;
         if (attackPattern == 0) {
-            currentAnimFrame = phase2Triggered ? 3 : 1;
+            currentAnimFrame = phase2Triggered ? 4 : 1;
             vx = (facingRight ? 1 : -1) * (phase2Triggered ? 175.0 : 126.0);
             if (classPunishWindow && hitFlashTimer > 0 && observedClass == PlayerClass.MERCENARY) {
                 triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.MERCENARY));
             }
             if (stateTimer <= 0) {
                 classPunishWindow = false;
-                attackPattern = (int) (Math.random() * 4) + 1;
+                attackPattern = nextPatternCycle;
+                int maxCycle = phase2Triggered ? 4 : 3;
+                nextPatternCycle = (nextPatternCycle % maxCycle) + 1;
+
                 if (attackPattern == 1) {
+                    // Feinted Silver Runeblade Rush (1 hit in P1, 3 teleporting slashes in P2)
                     comboLeft = phase2Triggered ? 3 : 1;
                     comboTimer = 0.34;
-                    feintTellTimer = 0.28; // deliberate silver feint before cleave
+                    feintTellTimer = 0.28;
                     stateTimer = phase2Triggered ? 1.55 : 1.05;
-                    currentAnimFrame = 2;
+                    currentAnimFrame = phase2Triggered ? 5 : 2;
                     SoundManager.play(SoundManager.Sound.SLASH);
                 } else if (attackPattern == 2) {
-                    stateTimer = 1.55;
-                    vy = -530;
-                    vx = (facingRight ? 1 : -1) * 205;
-                    onGround = false;
-                    currentAnimFrame = 2;
-                    SoundManager.play(SoundManager.Sound.JUMP);
-                } else if (attackPattern == 3) {
-                    stateTimer = 1.25;
-                    currentAnimFrame = phase2Triggered ? 3 : 1;
+                    // Judgement Lance Volley
+                    stateTimer = 1.20;
+                    currentAnimFrame = phase2Triggered ? 5 : 3;
                     comboLeft = phase2Triggered ? 3 : 2;
                     comboTimer = 0.14;
                     if (phase2Triggered && roomMap != null) {
@@ -269,16 +249,28 @@ public final class FinalCitadelBossEnemy extends Enemy {
                         setPosition(safe.x, safe.y);
                         SoundManager.play(SoundManager.Sound.DASH);
                     }
-                } else {
-                    stateTimer = 1.35;
-                    currentAnimFrame = 3;
+                } else if (attackPattern == 3) {
+                    // P1: Covenant Binding Tethers (2 localized anchors) | P2: Aethyr Heartbeat Pillars (6 pillars + Safe Lane)
+                    stateTimer = 1.28;
+                    currentAnimFrame = phase2Triggered ? 6 : 3;
                     SoundManager.play(SoundManager.Sound.BOSS_ROAR);
                     sealPreviewTimer = (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) ? 1.20 : 0.75;
                     safeSealLaneX = (getCenterX() + player.getCenterX()) * 0.5;
                     if (observedClass == PlayerClass.SCHOLAR) {
                         triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.SCHOLAR));
                     }
-                    spawnArenaPillarWave(player.getCenterX(), phase2Triggered ? 6 : 4);
+                    spawnArenaPillarWave(player.getCenterX(), phase2Triggered ? 6 : 2);
+                } else {
+                    // Phase 2 Signature: Sovereign Eclipse Convergence (dual spiral + 2 Sanctuary Dais so melee can ascend)
+                    stateTimer = 1.45;
+                    currentAnimFrame = 6;
+                    vy = -280;
+                    onGround = false;
+                    SoundManager.play(SoundManager.Sound.ARCANE_CHARGE_HIGH);
+                    if (roomRef != null) {
+                        roomRef.spawnBossArenaPlatform(getCenterX() - 150, y - 72, 128, 2);
+                        roomRef.spawnBossArenaPlatform(getCenterX() + 150, y - 72, 128, 2);
+                    }
                 }
             }
         } else if (attackPattern == 1) {
@@ -287,7 +279,7 @@ public final class FinalCitadelBossEnemy extends Enemy {
                 comboLeft--;
                 comboTimer = 0.34;
                 facingRight = player.getCenterX() >= getCenterX();
-                currentAnimFrame = phase2Triggered ? 3 : 2;
+                currentAnimFrame = phase2Triggered ? 5 : 2;
                 vx = (facingRight ? 1 : -1) * (phase2Triggered ? 375.0 : 315.0);
                 SoundManager.play(SoundManager.Sound.SLASH);
                 particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 50 : -50),
@@ -299,26 +291,6 @@ public final class FinalCitadelBossEnemy extends Enemy {
                 stateTimer = cd;
             }
         } else if (attackPattern == 2) {
-            if (onGround && vy >= 0) {
-                currentAnimFrame = phase2Triggered ? 3 : 2;
-                renderer.addShake(0.5, 6);
-                SoundManager.play(SoundManager.Sound.EXPLOSION);
-                particles.add(Particle.createShockwave(sprites, getCenterX() + 34, y + height - 8, 400));
-                particles.add(Particle.createShockwave(sprites, getCenterX() - 34, y + height - 8, -400));
-                if (roomRef != null) {
-                    roomRef.spawnBossFloorHazard(player.getCenterX(), phase2Triggered ? 220 : 165, 0.48, 0.48, 24);
-                }
-                int arcCount = phase2Triggered ? 7 : 5;
-                for (int i = 0; i < arcCount; i++) {
-                    double a = -Math.PI * 0.85 + (Math.PI * 0.70) * (i / (double) Math.max(1, arcCount - 1));
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), a, 290.0,
-                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 18));
-                }
-                attackPattern = 0;
-                classPunishWindow = true;
-                stateTimer = cd;
-            }
-        } else if (attackPattern == 3) {
             vx = 0;
             comboTimer -= dt;
             if (comboTimer <= 0 && comboLeft > 0) {
@@ -328,7 +300,7 @@ public final class FinalCitadelBossEnemy extends Enemy {
                 int spread = phase2Triggered ? 2 : 1;
                 for (int i = -spread; i <= spread; i++) {
                     projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), base + i * 0.22,
-                            phase2Triggered ? 310.0 : 275.0, Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 17));
+                            phase2Triggered ? 310.0 : 275.0, Projectile.Type.ARCANE_SIGIL_BOLT, Projectile.Owner.ENEMY, 17, false, 0.0));
                 }
                 SoundManager.play(SoundManager.Sound.MAGIC_CAST);
             }
@@ -337,11 +309,21 @@ public final class FinalCitadelBossEnemy extends Enemy {
                 classPunishWindow = true;
                 stateTimer = cd;
             }
-        } else if (attackPattern == 4) {
+        } else if (attackPattern == 3) {
             vx = 0;
-            if (stateTimer <= 0.72 && stateTimer > 0.50) {
-                spiralOffset += 0.25;
-                int count = phase2Triggered ? 18 : 12;
+            if (stateTimer <= 0) {
+                attackPattern = 0;
+                classPunishWindow = true;
+                stateTimer = cd;
+            }
+        } else {
+            // Sovereign Eclipse Convergence aerial spiral
+            vx = 0;
+            vy *= 0.6;
+            currentAnimFrame = 6;
+            if (stateTimer <= 0.90 && stateTimer > 0.68) {
+                spiralOffset += 0.35;
+                int count = 16;
                 for (int i = 0; i < count; i++) {
                     double ang = spiralOffset + (Math.PI * 2.0 / count) * i;
                     projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), ang, 240.0,
@@ -361,11 +343,15 @@ public final class FinalCitadelBossEnemy extends Enemy {
         double minX = 4 * Constants.TILE;
         double maxX = (roomMap != null) ? (roomMap.getPixelWidth() - 4 * Constants.TILE) : 1400;
         double span = Math.max(240.0, maxX - minX);
-        double start = Math.max(minX, Math.min(maxX - 320, focusX - 240));
-        double warnSec = (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) ? 1.05 : 0.80;
+        double warnSec = (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) ? 1.05 : 0.85;
         for (int i = 0; i < count; i++) {
-            double px = (i == 0) ? focusX : (minX + (span * (i + 0.5) / count));
-            px = Math.max(minX, Math.min(maxX, (i < 2) ? (start + i * 165) : px));
+            double px;
+            if (count <= 2) {
+                px = Math.max(minX, Math.min(maxX, focusX + (i == 0 ? -72 : 72)));
+            } else {
+                px = minX + (span * (i + 0.5) / count);
+                if (Math.abs(px - safeSealLaneX) < 58) px += (px >= safeSealLaneX ? 62 : -62);
+            }
             pillars.add(new AbyssPillar(px, warnSec, 0.45));
         }
     }
@@ -383,7 +369,8 @@ public final class FinalCitadelBossEnemy extends Enemy {
                 }
             } else {
                 p.activeTimer -= dt;
-                if (!p.struckPlayer && !player.isDead() && !player.isInvulnerable()) {
+                if (!p.struckPlayer && !player.isDead() && !player.isInvulnerable()
+                        && !utilities.PlaytestCheats.isGodMode()) {
                     Rectangle colRect = new Rectangle((int) (p.x - 16), 48, 32, floorY - 48);
                     if (player.getBounds().intersects(colRect)) {
                         p.struckPlayer = true;
@@ -435,7 +422,7 @@ public final class FinalCitadelBossEnemy extends Enemy {
 
         int rx = (int) Math.round(x - camX);
         int ry = (int) Math.round(y - camY);
-        if (sealPreviewTimer > 0 && (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER)) {
+        if (sealPreviewTimer > 0 && phase2Triggered && (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER)) {
             int sx = (int) Math.round(safeSealLaneX - camX);
             g.setColor(COL_SAFE_SEAL);
             g.fillRect(sx - 56, floorY - 10, 112, 10);

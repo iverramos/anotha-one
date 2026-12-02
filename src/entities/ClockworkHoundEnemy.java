@@ -22,6 +22,7 @@ public final class ClockworkHoundEnemy extends Enemy {
     private double lungeTimer = 0.0;
     private double anchorX, anchorY;
     private double parryStunTimer = 0.0;
+    private double gearVentRecovery = 0.0;
 
     public ClockworkHoundEnemy(SpriteManager sprites, double x, double y) {
         super(sprites, x, y, 28, 24, 145, 20, 38);
@@ -55,6 +56,11 @@ public final class ClockworkHoundEnemy extends Enemy {
             vx *= 0.86;
             return;
         }
+        if (gearVentRecovery > 0) {
+            gearVentRecovery -= dt;
+            vx *= 0.80;
+            return;
+        }
 
         double dx = player.getCenterX() - getCenterX();
         double dy = player.getCenterY() - getCenterY();
@@ -67,7 +73,8 @@ public final class ClockworkHoundEnemy extends Enemy {
             double ldist = Math.hypot(ldx, ldy);
             if (lungeTimer <= 0 || ldist < 22) {
                 lunging = false;
-                vx *= 0.45;
+                vx *= 0.35;
+                gearVentRecovery = 0.50; // brief steam-vent punish window after pounce
                 tetherCooldown = 1.85 + Math.random() * 0.45;
             } else {
                 vx = (ldx / ldist) * 440.0;

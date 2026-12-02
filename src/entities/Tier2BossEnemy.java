@@ -16,53 +16,63 @@ import java.util.List;
 
 /**
  * Stage 3-5 Boss: "Mother Veyra, the Ashen Matriarch"
- * Identity: Ashen Veil, Protective Circle, and non-damaging villager Memory Echoes.
- * Responds to player class & restraint without mandating any build.
+ * Archetype: Grief-Mist Mystic & Spirit Summoner (Zero summoned platforms, zero walls!).
+ * Mechanics:
+ *  1) Ashen Veil & Hearth Sanctuary: Envelops the chamber in swirling ash while lighting a warm
+ *     amber Hearth Lantern Safe Circle; standing outside the lantern circle applies light ash-burn.
+ *  2) Orbiting Cinder-Wisp Choir: 4 spirit flames orbit Veyra and peel off individually on cue.
+ *  3) Spectral Blink Scythe Reap (Parriable) & Oakhaven Spirit Summons at 75% & 50% HP.
  */
 public final class Tier2BossEnemy extends Enemy {
     public static final String BOSS_NAME = "Mother Veyra, the Ashen Matriarch";
 
-    private static final Color COL_ASH_VEIL     = new Color(86, 74, 96, 62);
-    private static final Color COL_VEIL_GAP     = new Color(150, 242, 255, 110);
+    private static final Color COL_ASH_VEIL     = new Color(46, 38, 56, 82);
+    private static final Color COL_HEARTH_SAFE  = new Color(255, 198, 92, 65);
+    private static final Color COL_HEARTH_RIM   = new Color(255, 224, 130, 200);
     private static final Color COL_CIRCLE_WARN  = new Color(255, 128, 56, 175);
-    private static final Color COL_CIRCLE_FILL  = new Color(210, 48, 72, 54);
     private static final Color COL_ECHO_SILH    = new Color(235, 230, 245, 72);
-    private static final Color COL_WIND_STREAK  = new Color(210, 240, 255, 120);
+    private static final Color COL_WISP_OUTER   = new Color(173, 71, 240, 180);
+    private static final Color COL_WISP_CORE    = new Color(255, 232, 165, 235);
     private static final BasicStroke STROKE_2   = new BasicStroke(2f);
 
-    private double stateTimer;
-    private int attackPattern = 0;
+    private double stateTimer = 1.1;
+    private int attackPattern = 0; // 0: Mist Float, 1: Spectral Blink Scythe Reap (Parriable), 2: Cinder-Wisp Choir, 3: Ashen Veil Sanctuary, 4: Sorrow Fan
+    private int nextCycle = 1;
     private boolean summon75Triggered;
     private boolean phase2Triggered;
-    private double arenaShapeCooldown = 4.0;
+
     private double ashVeilTimer = 0.0;
+    private double ashBurnGrace = 0.0;
+    private double ashBurnTick = 0.0;
     private double veilSafeWorldX = 640.0;
-    private double protectiveCircleTimer = 0.0;
-    private double circleWorldX = 520.0;
+
+    private int orbitingWisps = 0;
+    private double wispLaunchTimer = 0.0;
+    private double wispOrbitPhase = 0.0;
+
     private double memoryEchoPhase = 0.0;
     private PlayerClass observedClass = PlayerClass.KNIGHT;
     private final Renderer renderer;
     private int currentAnimFrame = 0;
-    private double burstTimer = 0;
-    private int burstCount = 0;
     private double parryStunTimer = 0;
 
     public Tier2BossEnemy(SpriteManager sprites, Renderer renderer, double x, double y) {
         super(sprites, x, y, 50, 58, 1550, 26, 150);
         this.renderer = renderer;
-        this.stateTimer = 1.1;
-        this.veilSafeWorldX = x - 120.0;
-        this.circleWorldX = x;
+        this.veilSafeWorldX = x - 110.0;
     }
 
     @Override
-    public String getBossBarTitle() { return BOSS_NAME + (phase2Triggered ? " [ENRAGED]" : ""); }
+    public String getBossBarTitle() { return BOSS_NAME + (phase2Triggered ? " [VEIL OF SORROW]" : ""); }
 
     @Override
     public String getIntroDialogueEventId() { return "S3_BOSS_INTRO"; }
 
     @Override
     public String getEnrageDialogueEventId() { return "S3_BOSS_ENRAGE"; }
+
+    @Override
+    public String getDefeatDialogueEventId() { return "S3_BOSS_DEFEATED"; }
 
     @Override
     public boolean isParryableAttack() { return attackPattern == 1; }
@@ -73,7 +83,7 @@ public final class Tier2BossEnemy extends Enemy {
         attackPattern = 0;
         classPunishWindow = true;
         stateTimer = knightHesitate ? 2.00 : 1.65;
-        parryStunTimer = knightHesitate ? 1.45 : 1.10;
+        parryStunTimer = knightHesitate ? 1.50 : 1.15;
         vx = (facingRight ? -1 : 1) * 190.0;
         hitFlashTimer = 0.25;
         if (knightHesitate) {
@@ -103,9 +113,8 @@ public final class Tier2BossEnemy extends Enemy {
     public void updateAI(double dt, Player player, List<Projectile> projectiles, List<Particle> particles) {
         animTimer += dt * 4.5;
         memoryEchoPhase += dt;
+        wispOrbitPhase += dt * 3.8;
         stateTimer -= dt;
-        if (ashVeilTimer > 0) ashVeilTimer = Math.max(0, ashVeilTimer - dt);
-        if (protectiveCircleTimer > 0) protectiveCircleTimer = Math.max(0, protectiveCircleTimer - dt);
 
         if (player != null) {
             observedClass = player.getPlayerClass();
@@ -120,61 +129,90 @@ public final class Tier2BossEnemy extends Enemy {
             vy += 1250 * dt;
         }
 
+        // Active Ashen Veil & Hearth Sanctuary environmental mechanic
+        if (ashVeilTimer > 0) {
+            ashVeilTimer = Math.max(0, ashVeilTimer - dt);
+            if (ashBurnGrace > 0) ashBurnGrace -= dt;
+            if (ashBurnTick > 0) ashBurnTick -= dt;
+            if (ashBurnGrace <= 0 && ashBurnTick <= 0 && player != null && !player.isDead()
+                    && !player.isInvulnerable() && !utilities.PlaytestCheats.isGodMode()) {
+                double distToHearth = Math.abs(player.getCenterX() - veilSafeWorldX);
+                if (distToHearth > 106.0) {
+                    ashBurnTick = 0.78;
+                    player.takeDamage(5);
+                    particles.add(Particle.createImpact(sprites, player.getCenterX(), player.getCenterY(), Particle.Type.FIRE));
+                }
+            }
+        }
+
+        // Orbiting Cinder-Wisp Choir staggered launches
+        if (orbitingWisps > 0) {
+            wispLaunchTimer -= dt;
+            if (wispLaunchTimer <= 0 && player != null) {
+                orbitingWisps--;
+                wispLaunchTimer = phase2Triggered ? 0.34 : 0.48;
+                double ang = wispOrbitPhase + orbitingWisps * (Math.PI * 0.5);
+                double sx = getCenterX() + Math.cos(ang) * 38.0;
+                double sy = getCenterY() - 6 + Math.sin(ang) * 28.0;
+                double aim = Math.atan2(player.getCenterY() - sy, player.getCenterX() - sx);
+                projectiles.add(new Projectile(sprites, sx, sy, aim, 255.0,
+                        Projectile.Type.ARCANE_SIGIL_BOLT, Projectile.Owner.ENEMY, 14, false, 0.0));
+                SoundManager.play(SoundManager.Sound.MAGIC_CAST);
+            }
+        }
+
         if (parryStunTimer > 0) {
             parryStunTimer -= dt;
             vx *= 0.88;
-            currentAnimFrame = 0;
+            currentAnimFrame = 7;
             return;
         }
 
-        if (observedClass == PlayerClass.KNIGHT && player.getHolyShieldHits() > 0 && protectiveCircleTimer > 0) {
+        if (observedClass == PlayerClass.KNIGHT && player.getHolyShieldHits() > 0 && ashVeilTimer > 0) {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.KNIGHT));
         }
-        if (observedClass == PlayerClass.ROGUE && protectiveCircleTimer > 0 && player.isDashing()) {
+        if (observedClass == PlayerClass.ROGUE && ashVeilTimer > 0 && player.isDashing()) {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.ROGUE));
         }
         if (observedClass == PlayerClass.RANGER && ashVeilTimer > 0) {
             triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.RANGER));
         }
 
+        // Summoner Boss Identity: calls Oakhaven villager echoes/spirits at 75% & 50% (0 walls, 0 platforms!)
         if (!summon75Triggered && health <= (maxHealth * 3) / 4) {
             summon75Triggered = true;
-            ashVeilTimer = 4.0;
+            ashVeilTimer = 5.0;
+            ashBurnGrace = 1.15;
             veilSafeWorldX = (getCenterX() + player.getCenterX()) * 0.5;
+            orbitingWisps = 4;
+            wispLaunchTimer = 0.60;
             if (roomRef != null) {
                 roomRef.spawnBossSummonWave(getCenterX(), 2);
-                roomRef.spawnBossArenaPlatform(getCenterX(), y - 64, 120, 2);
             }
         }
 
         if (!phase2Triggered && health <= maxHealth / 2) {
             phase2Triggered = true;
-            ashVeilTimer = 5.2;
+            ashVeilTimer = 6.2;
+            ashBurnGrace = 1.15;
             veilSafeWorldX = player.getCenterX();
+            orbitingWisps = 4;
+            wispLaunchTimer = 0.45;
             SoundManager.play(SoundManager.Sound.BOSS_ROAR);
             renderer.addShake(0.6, 7);
             for (int i = 0; i < 12; i++) {
-                particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
+                particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
             }
             if (roomRef != null) {
-                roomRef.spawnBossSummonWave(getCenterX(), 2);
-                roomRef.spawnBossArenaWall((getCenterX() + player.getCenterX()) * 0.5, 2);
-                roomRef.spawnBossFloorHazard(player.getCenterX(), 180, 0.55, 0.45, 20);
+                roomRef.spawnBossSummonWave(getCenterX(), 3);
             }
         }
 
-        arenaShapeCooldown -= dt;
-        if (arenaShapeCooldown <= 0 && roomRef != null) {
-            arenaShapeCooldown = phase2Triggered ? 4.8 : 6.6;
-            roomRef.spawnBossArenaWall(player.getCenterX() + (facingRight ? 110 : -110), 2);
-            roomRef.spawnBossArenaPlatform(player.getCenterX(), y - 66, 118, 2);
-        }
-
-        double patternCooldown = phase2Triggered ? 0.60 : 0.90;
+        double patternCooldown = phase2Triggered ? 0.62 : 0.92;
 
         if (attackPattern == 0) {
             currentAnimFrame = ((int) animTimer) % 2;
-            double speed = phase2Triggered ? 156.0 : 118.0;
+            double speed = phase2Triggered ? 148.0 : 112.0;
             vx = (facingRight ? 1 : -1) * speed;
 
             if (classPunishWindow && hitFlashTimer > 0 && observedClass == PlayerClass.MERCENARY) {
@@ -183,116 +221,74 @@ public final class Tier2BossEnemy extends Enemy {
 
             if (stateTimer <= 0) {
                 classPunishWindow = false;
-                attackPattern = (int) (Math.random() * 4) + 1;
-
-                if (phase2Triggered && Math.random() < 0.35) {
-                    particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
-                    double desiredX = player.getCenterX() + (player.getVx() >= 0 ? -110 : 110);
-                    if (roomMap != null) {
-                        java.awt.geom.Point2D.Double safe = roomMap.findSafeTeleportPos(
-                                desiredX, y, width, height, x, y, roomExtraPlatforms, roomOutdoor);
-                        setPosition(safe.x, safe.y);
-                    }
-                    particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
-                    SoundManager.play(SoundManager.Sound.DASH);
-                }
+                attackPattern = nextCycle;
+                nextCycle = (nextCycle % 4) + 1;
 
                 if (attackPattern == 1) {
-                    stateTimer = 1.0;
-                    currentAnimFrame = 2;
-                    SoundManager.play(SoundManager.Sound.SLASH);
-                    particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
+                    // Spectral Ash-Blink + Parriable Scythe Reap
+                    if (roomMap != null) {
+                        double desiredX = player.getCenterX() + (player.getVx() >= 0 ? -96 : 96);
+                        java.awt.geom.Point2D.Double safe = roomMap.findSafeTeleportPos(
+                                desiredX, y, width, height, x, y, roomExtraPlatforms, roomOutdoor);
+                        particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
+                        setPosition(safe.x, safe.y);
+                        particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
+                        SoundManager.play(SoundManager.Sound.DASH);
+                    }
+                    stateTimer = 0.96;
+                    currentAnimFrame = 4;
                 } else if (attackPattern == 2) {
-                    stateTimer = 1.6;
-                    vy = -520;
-                    vx = (facingRight ? 1 : -1) * 200;
-                    onGround = false;
-                    currentAnimFrame = 2;
-                    SoundManager.play(SoundManager.Sound.JUMP);
-                } else if (attackPattern == 3) {
-                    stateTimer = 1.2;
-                    currentAnimFrame = 3;
-                    burstCount = 0;
-                    burstTimer = 0.15;
-                    protectiveCircleTimer = 2.1;
-                    circleWorldX = getCenterX();
+                    // Summon Orbiting Cinder-Wisp Choir
+                    orbitingWisps = phase2Triggered ? 5 : 4;
+                    wispLaunchTimer = 0.55;
+                    stateTimer = 1.10;
+                    currentAnimFrame = 4;
                     SoundManager.play(SoundManager.Sound.MAGIC_CAST);
-                } else if (attackPattern == 4) {
-                    stateTimer = 1.4;
-                    currentAnimFrame = 3;
-                    ashVeilTimer = 3.2;
+                } else if (attackPattern == 3) {
+                    // Signature Ashen Veil + Hearth Sanctuary zone
+                    ashVeilTimer = 5.5;
+                    ashBurnGrace = (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) ? 1.45 : 1.15;
                     veilSafeWorldX = (getCenterX() + player.getCenterX()) * 0.5;
+                    stateTimer = 1.05;
+                    currentAnimFrame = 6;
                     if (observedClass == PlayerClass.SCHOLAR) {
                         triggerClassReactionOnce(getClassReactionQuoteFor(PlayerClass.SCHOLAR));
                     }
                     SoundManager.play(SoundManager.Sound.BOSS_ROAR);
+                } else {
+                    // Aimed Lament Orb Fan
+                    stateTimer = 0.95;
+                    currentAnimFrame = 5;
+                    double baseAngle = Math.atan2(dy, dx);
+                    int count = phase2Triggered ? 7 : 5;
+                    double spread = Math.toRadians(48);
+                    for (int i = 0; i < count; i++) {
+                        double angle = baseAngle - spread / 2 + (spread / (count - 1)) * i;
+                        projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 245.0,
+                                Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
+                    }
+                    SoundManager.play(SoundManager.Sound.MAGIC_CAST);
                 }
             }
         } else if (attackPattern == 1) {
-            currentAnimFrame = 2;
-            vx = (facingRight ? 1 : -1) * 335.0;
-            if (stateTimer <= 0.35 && stateTimer > 0.1) {
-                currentAnimFrame = 3;
-                particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 54 : -54),
-                        getCenterY(), facingRight ? 0 : Math.PI));
+            currentAnimFrame = (stateTimer > 0.48) ? 4 : 5;
+            if (stateTimer > 0.48) {
+                vx *= 0.65;
+            } else {
+                vx = (facingRight ? 1 : -1) * 320.0;
+                if (stateTimer <= 0.34 && stateTimer > 0.14) {
+                    particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 48 : -48),
+                            getCenterY(), facingRight ? 0 : Math.PI, 1.35));
+                }
             }
             if (stateTimer <= 0) {
                 attackPattern = 0;
                 classPunishWindow = true;
                 stateTimer = patternCooldown;
             }
-        } else if (attackPattern == 2) {
-            if (onGround && vy >= 0) {
-                currentAnimFrame = 3;
-                renderer.addShake(0.5, 6);
-                SoundManager.play(SoundManager.Sound.EXPLOSION);
-                particles.add(Particle.createShockwave(sprites, getCenterX() + 32, y + height - 6, 370));
-                particles.add(Particle.createShockwave(sprites, getCenterX() - 32, y + height - 6, -370));
-                if (roomRef != null) {
-                    roomRef.spawnBossFloorHazard(player.getCenterX(), phase2Triggered ? 185 : 140, 0.55, 0.45, 20);
-                }
-                for (int i = 0; i < 6; i++) {
-                    double angle = -Math.PI / 6 - (Math.PI * 2 / 3) * (i / 5.0);
-                    projectiles.add(new Projectile(sprites, getCenterX(), y + height - 12, angle, 280.0,
-                            Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 16));
-                }
-                attackPattern = 0;
-                classPunishWindow = true;
-                stateTimer = patternCooldown;
-            }
-        } else if (attackPattern == 3) {
-            vx = 0;
-            currentAnimFrame = 3;
-            burstTimer -= dt;
-            if (burstTimer <= 0 && burstCount < (phase2Triggered ? 2 : 1)) {
-                burstTimer = 0.25;
-                burstCount++;
-                double baseAngle = Math.atan2(dy, dx);
-                int count = 5;
-                double spread = Math.toRadians(40);
-                for (int i = 0; i < count; i++) {
-                    double angle = baseAngle - spread / 2 + (spread / (count - 1)) * i;
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 250.0,
-                            Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
-                }
-                SoundManager.play(SoundManager.Sound.MAGIC_CAST);
-            }
-            if (stateTimer <= 0) {
-                attackPattern = 0;
-                classPunishWindow = true;
-                stateTimer = patternCooldown;
-            }
-        } else if (attackPattern == 4) {
-            vx = 0;
-            currentAnimFrame = 3;
-            if (stateTimer <= 0.8 && stateTimer > 0.6) {
-                int bullets = phase2Triggered ? 20 : 16;
-                for (int i = 0; i < bullets; i++) {
-                    double angle = (Math.PI * 2 / bullets) * i;
-                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 210.0,
-                            Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 16));
-                }
-            }
+        } else {
+            vx *= 0.78;
+            currentAnimFrame = (attackPattern == 3) ? 6 : 4;
             if (stateTimer <= 0) {
                 attackPattern = 0;
                 classPunishWindow = true;
@@ -325,7 +321,7 @@ public final class Tier2BossEnemy extends Enemy {
         int rx = (int) Math.round(x - camX);
         int ry = (int) Math.round(y - camY);
 
-        // Harmless villager Memory Echo silhouettes gently drifting in background atmosphere
+        // Villager Memory Echoes drifting peacefully around Oakhaven
         int floorEchoY = ry + height - 26;
         g.setColor(COL_ECHO_SILH);
         for (int idx = 0; idx < 2; idx++) {
@@ -334,28 +330,31 @@ public final class Tier2BossEnemy extends Enemy {
             g.fillRect(ex + 1, floorEchoY + 10, 14, 16);
         }
 
-        // Ashen Veil atmospheric mist with street-plan safe gap indicator
+        // Ashen Veil haze + clear warm Hearth Sanctuary Safe Circle
         if (ashVeilTimer > 0) {
             int safeScreenX = (int) Math.round(veilSafeWorldX - camX);
             g.setColor(COL_ASH_VEIL);
-            g.fillRect(0, ry - 48, Math.max(0, safeScreenX - 66), 96);
-            g.fillRect(safeScreenX + 66, ry - 48, 480, 96);
-            if (observedClass == PlayerClass.SCHOLAR || observedClass == PlayerClass.RANGER) {
-                g.setColor(observedClass == PlayerClass.SCHOLAR ? COL_VEIL_GAP : COL_WIND_STREAK);
-                g.drawRect(safeScreenX - 66, ry - 44, 132, 90);
-            }
-        }
+            g.fillRect(0, ry - 90, Math.max(0, safeScreenX - 106), 190);
+            g.fillRect(safeScreenX + 106, ry - 90, 960, 190);
 
-        // Protective Circle marker
-        if (protectiveCircleTimer > 0) {
-            int cx = (int) Math.round(circleWorldX - camX);
             Stroke oldS = g.getStroke();
             g.setStroke(STROKE_2);
-            g.setColor(COL_CIRCLE_FILL);
-            g.fillOval(cx - 72, ry - 20, 144, 82);
-            g.setColor(COL_CIRCLE_WARN);
-            g.drawOval(cx - 72, ry - 20, 144, 82);
+            g.setColor(COL_HEARTH_SAFE);
+            g.fillOval(safeScreenX - 106, ry - 26, 212, 92);
+            g.setColor(ashBurnGrace > 0 ? COL_CIRCLE_WARN : COL_HEARTH_RIM);
+            g.drawOval(safeScreenX - 106, ry - 26, 212, 92);
             g.setStroke(oldS);
+        }
+
+        // Orbiting Cinder Wisps
+        for (int w = 0; w < orbitingWisps; w++) {
+            double ang = wispOrbitPhase + w * (Math.PI * 0.5);
+            int wx = rx + width / 2 + (int) Math.round(Math.cos(ang) * 38.0);
+            int wy = ry + height / 2 - 6 + (int) Math.round(Math.sin(ang) * 28.0);
+            g.setColor(COL_WISP_OUTER);
+            g.fillOval(wx - 7, wy - 7, 14, 14);
+            g.setColor(COL_WISP_CORE);
+            g.fillOval(wx - 3, wy - 3, 6, 6);
         }
 
         if (phase2Triggered) {
