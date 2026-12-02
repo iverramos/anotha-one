@@ -9,6 +9,7 @@ src\audio\SoundManager.java
 src\combat\Consumable.java
 src\combat\DamageNumber.java
 src\combat\PlayerClass.java
+src\combat\SkillBalance.java
 src\combat\Weapon.java
 src\config\CampaignSaveState.java
 src\config\DialogueRegistry.java
@@ -42,6 +43,7 @@ src\entities\Pickup.java
 src\entities\Player.java
 src\entities\Projectile.java
 src\entities\SeraphConstructEnemy.java
+src\entities\SkillEffect.java
 src\entities\SlimeEnemy.java
 src\entities\StrayEnemy.java
 src\entities\Tier2BossEnemy.java

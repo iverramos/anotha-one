@@ -32,12 +32,21 @@ public final class Particle {
     private final double scale;
     private final BufferedImage customImage;
     private final SpriteManager sprites;
+    private final int drawW;
+    private final int drawH;
+    private final boolean flipH;
+    private final boolean enemyDefeat;
 
     public Particle(SpriteManager sprites, double x, double y, double vx, double vy, double life, Type type, double angle, BufferedImage customImage) {
-        this(sprites, x, y, vx, vy, life, type, angle, 1.0, customImage);
+        this(sprites, x, y, vx, vy, life, type, angle, 1.0, customImage, 0, 0, false, false);
     }
 
     public Particle(SpriteManager sprites, double x, double y, double vx, double vy, double life, Type type, double angle, double scale, BufferedImage customImage) {
+        this(sprites, x, y, vx, vy, life, type, angle, scale, customImage, 0, 0, false, false);
+    }
+
+    public Particle(SpriteManager sprites, double x, double y, double vx, double vy, double life, Type type, double angle,
+                    double scale, BufferedImage customImage, int drawW, int drawH, boolean flipH, boolean enemyDefeat) {
         this.sprites = sprites;
         this.x = x;
         this.y = y;
@@ -49,6 +58,10 @@ public final class Particle {
         this.angle = angle;
         this.scale = scale;
         this.customImage = customImage;
+        this.drawW = drawW;
+        this.drawH = drawH;
+        this.flipH = flipH;
+        this.enemyDefeat = enemyDefeat;
     }
 
     public static Particle createSlash(SpriteManager sm, double x, double y, double angle) {
@@ -61,6 +74,16 @@ public final class Particle {
 
     public static Particle createDashGhost(SpriteManager sm, double x, double y, BufferedImage heroFrame) {
         return new Particle(sm, x, y, 0, 0, 0.18, Type.DASH_GHOST, 0, heroFrame);
+    }
+
+    public static Particle createDashGhost(SpriteManager sm, double x, double y, BufferedImage heroFrame,
+                                           int drawW, int drawH, boolean flipH) {
+        return new Particle(sm, x, y, 0, 0, 0.20, Type.DASH_GHOST, 0, 1.0, heroFrame, drawW, drawH, flipH, false);
+    }
+
+    public static Particle createEnemyDefeat(SpriteManager sm, double x, double y, int drawW, int drawH,
+                                             BufferedImage defeatFrame, boolean flipH) {
+        return new Particle(sm, x, y, 0, 14.0, 0.38, Type.DASH_GHOST, 0, 1.0, defeatFrame, drawW, drawH, flipH, true);
     }
 
     public static Particle createImpact(SpriteManager sm, double x, double y, Type type) {
@@ -114,7 +137,14 @@ public final class Particle {
             Composite oldComp = g.getComposite();
             int step = Math.max(0, Math.min(16, (int) Math.round((1.0 - progress) * 16.0)));
             g.setComposite(ALPHA_STEPS[step]);
-            g.drawImage(customImage, rx, ry, null);
+            int dw = (drawW > 0) ? drawW : customImage.getWidth();
+            int dh = (drawH > 0) ? drawH : customImage.getHeight();
+            int ySink = enemyDefeat ? (int) Math.round(progress * 5.0) : 0;
+            if (flipH) {
+                g.drawImage(customImage, rx + dw, ry + ySink, -dw, dh, null);
+            } else {
+                g.drawImage(customImage, rx, ry + ySink, dw, dh, null);
+            }
             g.setComposite(oldComp);
             return;
         }

@@ -14,7 +14,7 @@ import java.awt.event.MouseWheelEvent;
 public final class InputHandler extends MouseAdapter {
     public enum Action {
         LEFT, RIGHT, UP, DOWN, JUMP, ATTACK, DASH, INTERACT, INSPECT,
-        PARRY, SIGNATURE, RELOAD, TOSS_COIN, SPECIAL, SKIP_CUTSCENE,
+        PARRY, SIGNATURE, ULTIMATE, RELOAD, TOSS_COIN, SPECIAL, SKIP_CUTSCENE,
         SWITCH_WEAPON, SLOT_1, SLOT_2, SLOT_3, SLOT_4, PAUSE, RESTART, SHOP
     }
 
@@ -80,7 +80,8 @@ public final class InputHandler extends MouseAdapter {
             case KeyEvent.VK_E:                         return Action.INTERACT;
             case KeyEvent.VK_I:                         return Action.INSPECT;
             case KeyEvent.VK_F:                         return Action.PARRY;
-            case KeyEvent.VK_C: case KeyEvent.VK_X:     return Action.SIGNATURE;
+            case KeyEvent.VK_C:                         return Action.SIGNATURE;
+            case KeyEvent.VK_V: case KeyEvent.VK_X:     return Action.ULTIMATE;
             case KeyEvent.VK_G:                         return Action.TOSS_COIN;
             case KeyEvent.VK_R:                         return Action.RELOAD;
             case KeyEvent.VK_Q:                         return Action.SWITCH_WEAPON;
@@ -191,6 +192,7 @@ public final class InputHandler extends MouseAdapter {
     public boolean wasRightPressed() { return mouseRightPressed || pressed[Action.DASH.ordinal()]; }
     public boolean isSignatureDown() { return down[Action.SIGNATURE.ordinal()] || mouseMiddleDown; }
     public boolean wasSignaturePressed() { return pressed[Action.SIGNATURE.ordinal()] || mouseMiddlePressed; }
+    public boolean wasUltimatePressed() { return pressed[Action.ULTIMATE.ordinal()]; }
     public boolean wasReloadPressed() { return pressed[Action.RELOAD.ordinal()]; }
     public boolean wasCoinTossPressed() { return pressed[Action.TOSS_COIN.ordinal()] || wasSignaturePressed(); }
 

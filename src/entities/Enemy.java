@@ -40,6 +40,9 @@ public abstract class Enemy extends Entity {
     protected boolean classReactionTriggered = false;
     protected boolean classPunishWindow = false;
     protected combat.PlayerClass lastAttackerClass = combat.PlayerClass.KNIGHT;
+    protected double skillStaggerTimer = 0.0;
+    protected double snareSlowTimer = 0.0;
+    protected double snareSlowMult = 1.0;
 
     public Enemy(SpriteManager sprites, double x, double y, int width, int height, int maxHealth, int contactDamage, int goldReward) {
         super(x, y, width, height, maxHealth);
@@ -134,6 +137,40 @@ public abstract class Enemy extends Entity {
     public boolean blocksFrontalHit(double attackerX, double attackerY) { return false; }
     public String getBossBarTitle() { return null; }
 
+    public void applySkillStagger(double duration) {
+        if (isParryableAttack()) {
+            stunFromParry();
+        }
+        hitFlashTimer = Math.max(hitFlashTimer, 0.22);
+        if (getBossBarTitle() == null) {
+            skillStaggerTimer = Math.max(skillStaggerTimer, duration);
+            vx *= 0.2;
+        }
+    }
+
+    public double getSkillStaggerTimer() { return skillStaggerTimer; }
+
+    public void applyNatureSnare(double duration, double slowMult) {
+        snareSlowTimer = Math.max(snareSlowTimer, duration);
+        snareSlowMult = Math.min(snareSlowMult, Math.max(0.10, slowMult));
+    }
+
+    public boolean isNatureSnared() { return snareSlowTimer > 0; }
+
+    public void applySnareMotionDamping() {
+        if (snareSlowTimer > 0) {
+            vx *= snareSlowMult;
+        }
+    }
+
+    protected BufferedImage selectEnemyFrame(BufferedImage[] frames, int normalIdx) {
+        if (frames == null || frames.length == 0) return null;
+        if (hitFlashTimer > 0.01 && frames.length >= 5 && getBossBarTitle() == null) {
+            return frames[4];
+        }
+        return frames[Math.min(frames.length - 1, Math.max(0, normalIdx))];
+    }
+
     public abstract void updateAI(double dt, Player player, List<Projectile> projectiles, List<Particle> particles);
 
     @Override
@@ -141,6 +178,11 @@ public abstract class Enemy extends Entity {
         if (hitFlashTimer > 0) hitFlashTimer -= dt;
         if (allyShieldTimer > 0) allyShieldTimer = Math.max(0, allyShieldTimer - dt);
         if (classReactionQuoteTimer > 0) classReactionQuoteTimer = Math.max(0, classReactionQuoteTimer - dt);
+        if (skillStaggerTimer > 0) skillStaggerTimer = Math.max(0, skillStaggerTimer - dt);
+        if (snareSlowTimer > 0) {
+            snareSlowTimer = Math.max(0, snareSlowTimer - dt);
+            if (snareSlowTimer <= 0) snareSlowMult = 1.0;
+        }
         vx *= 0.88; // horizontal friction
     }
 
@@ -213,6 +255,14 @@ public abstract class Enemy extends Entity {
             g.drawImage(img, drawX + w, drawY, -w, h, null);
         } else {
             g.drawImage(img, drawX, drawY, w, h, null);
+        }
+        if (snareSlowTimer > 0) {
+            int baseY = drawY + h - 8;
+            g.setColor(new Color(45, 168, 72, 200));
+            g.drawOval(drawX + 2, baseY - 3, Math.max(8, w - 4), 8);
+            g.setColor(new Color(140, 240, 120, 210));
+            g.drawLine(drawX + 4, baseY + 4, drawX + w / 2, baseY - 3);
+            g.drawLine(drawX + w / 2, baseY - 3, drawX + w - 4, baseY + 4);
         }
     }
 
