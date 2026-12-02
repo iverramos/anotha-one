@@ -1,6 +1,7 @@
 import input.InputHandler;
 import rendering.Renderer;
 import ui.PauseMenuOverlay;
+import ui.PlaytestMenuOverlay;
 import utilities.Constants;
 
 import javax.swing.AbstractAction;
@@ -89,11 +90,27 @@ public final class GamePanel extends JPanel {
         InputMap im = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = getActionMap();
 
+        im.put(KeyStroke.getKeyStroke("F1"), "playtest.f1");
+        am.put("playtest.f1", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                boundGame.getPauseMenu().close();
+                boundGame.getPlaytestMenu().toggle();
+                input.releaseAll();
+            }
+        });
+
         im.put(KeyStroke.getKeyStroke("ESCAPE"), "pause.esc");
         am.put("pause.esc", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
                 if (!isShowing() || boundGame == null) return;
-                if (boundGame.isWeaponShopOpen()) {
+                if (boundGame.getPlaytestMenu().isOpen()) {
+                    boundGame.getPlaytestMenu().close();
+                    input.releaseAll();
+                } else if (boundGame.getLoreJournalOverlay().isOpen()) {
+                    boundGame.getLoreJournalOverlay().close();
+                    input.releaseAll();
+                } else if (boundGame.isWeaponShopOpen()) {
                     boundGame.closeWeaponShop();
                 } else if (boundGame.isNonCutsceneDialogueOpen()) {
                     boundGame.closeDialogue();
@@ -104,10 +121,24 @@ public final class GamePanel extends JPanel {
             }
         });
 
+        im.put(KeyStroke.getKeyStroke("L"), "lore.journal");
+        am.put("lore.journal", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || boundGame == null) return;
+                if (boundGame.isWeaponShopOpen() || boundGame.isNonCutsceneDialogueOpen()) return;
+                boundGame.getPauseMenu().close();
+                boundGame.getPlaytestMenu().close();
+                boundGame.getLoreJournalOverlay().toggle();
+                input.releaseAll();
+            }
+        });
+
         im.put(KeyStroke.getKeyStroke("UP"), "pause.up");
         am.put("pause.up", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
                 if (!isShowing() || boundGame == null) return;
+                PlaytestMenuOverlay pt = boundGame.getPlaytestMenu();
+                if (pt.isOpen()) { pt.moveUp(); return; }
                 PauseMenuOverlay pm = boundGame.getPauseMenu();
                 if (pm.isOpen()) pm.moveUp();
             }
@@ -117,6 +148,8 @@ public final class GamePanel extends JPanel {
         am.put("pause.down", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
                 if (!isShowing() || boundGame == null) return;
+                PlaytestMenuOverlay pt = boundGame.getPlaytestMenu();
+                if (pt.isOpen()) { pt.moveDown(); return; }
                 PauseMenuOverlay pm = boundGame.getPauseMenu();
                 if (pm.isOpen()) pm.moveDown();
             }
@@ -126,6 +159,8 @@ public final class GamePanel extends JPanel {
         am.put("pause.left", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
                 if (!isShowing() || boundGame == null) return;
+                PlaytestMenuOverlay pt = boundGame.getPlaytestMenu();
+                if (pt.isOpen()) { pt.adjustLeft(); return; }
                 PauseMenuOverlay pm = boundGame.getPauseMenu();
                 if (pm.isOpen()) pm.adjustLeft();
             }
@@ -135,6 +170,8 @@ public final class GamePanel extends JPanel {
         am.put("pause.right", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
                 if (!isShowing() || boundGame == null) return;
+                PlaytestMenuOverlay pt = boundGame.getPlaytestMenu();
+                if (pt.isOpen()) { pt.adjustRight(); return; }
                 PauseMenuOverlay pm = boundGame.getPauseMenu();
                 if (pm.isOpen()) pm.adjustRight();
             }
@@ -144,9 +181,18 @@ public final class GamePanel extends JPanel {
         am.put("pause.enter", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
                 if (!isShowing() || boundGame == null) return;
+                PlaytestMenuOverlay pt = boundGame.getPlaytestMenu();
+                if (pt.isOpen()) {
+                    pt.confirm(boundGame::requestGrantGold, boundGame::requestFullRestore,
+                            boundGame::requestSpawnItem, boundGame::requestSkipRoom,
+                            boundGame::requestWarpToStage, boundGame::requestWarpToBoss);
+                    input.releaseAll();
+                    return;
+                }
                 PauseMenuOverlay pm = boundGame.getPauseMenu();
                 if (pm.isOpen()) {
                     pm.confirm(boundGame::requestSkipRoom, boundGame::requestWarpToStage,
+                            () -> { boundGame.getPlaytestMenu().open(); },
                             boundGame::requestReturnToTitle, boundGame::requestQuit);
                     input.releaseAll();
                 }

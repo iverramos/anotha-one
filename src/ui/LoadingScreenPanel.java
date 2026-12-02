@@ -165,6 +165,20 @@ public final class LoadingScreenPanel extends JPanel {
         g.setPaint(new GradientPaint(0, 0, new Color(0x0c0a14), 0, h, new Color(0x1f1422)));
         g.fillRect(0, 0, w, h);
 
+        // Distant Eldoria Citadel skyline silhouette along lower backdrop
+        g.setColor(new Color(0x141020));
+        int skyY = h - 76;
+        g.fillRect(0, skyY + 26, w, 50);
+        for (int tx = 36; tx < w - 36; tx += 112) {
+            int th = 28 + ((tx * 17) % 34);
+            g.fillRect(tx, skyY + 26 - th, 26, th);
+            g.fillPolygon(new int[]{tx - 4, tx + 13, tx + 30},
+                    new int[]{skyY + 26 - th, skyY + 6 - th, skyY + 26 - th}, 3);
+        }
+
+        // Crisp dark-gothic corner flourishes
+        GothicUI.drawBeveledPanel(g, 18, 18, w - 36, h - 36, new Color(0, 0, 0, 0), new Color(0x523c1b), true);
+
         // Drifting Ember Particles
         for (Ember em : embers) {
             int ex = (int) (em.x * w);

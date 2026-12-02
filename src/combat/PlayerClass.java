@@ -21,20 +21,20 @@ public enum PlayerClass {
     MERCENARY(
             "Mercenary",
             "Gilded Gunslinger",
-            100, 285.0, 3, 0.52, 4, 1.0, 60, 10.0, 1.1,
+            100, 285.0, 3, 0.52, 4, 1.0, 60, 10.0, 0.0,
             "Coin Toss",
             new Color(0xe33042),
             "Heavy Cutlass + Marksman Revolver",
-            "[C/MMB] Coin Toss (Exclusive Coin Shop) | Fast Dash Recharge | Slow Heavy Cutlass"
+            "[C/MMB] Zero-CD Coin Toss Chaining | Fast Dash Recharge | Heavy Cutlass"
     ),
     SCHOLAR(
             "Scholar",
             "Abyssal Arcanist",
-            95, 260.0, 2, 1.45, 0, 1.0, 180, 21.0, 3.2,
+            95, 260.0, 2, 1.45, 0, 1.0, 180, 21.0, 3.0,
             "Arcane Magic Burst",
             new Color(0xad47f0),
             "Broken Staff (Parry) + Void Grimoire",
-            "[C/MMB] Tap: Quick Burst | Hold: Giant Arcane Beam + Swarm | 21 MP/s Regen"
+            "[C/MMB] Levitate-Channel 3-Tier Beam + Full-Charge Radial Shockwave | 21 MP/s"
     ),
     ROGUE(
             "Rogue",

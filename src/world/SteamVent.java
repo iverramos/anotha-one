@@ -78,7 +78,8 @@ public final class SteamVent {
 
         if (kind == Kind.SAFE_UPDRAFT) {
             player.applySteamUpdraft(-540.0);
-        } else if (isActiveJet() && damageCooldown <= 0 && !player.isInvulnerable()) {
+        } else if (isActiveJet() && damageCooldown <= 0 && !player.isInvulnerable()
+                && !utilities.PlaytestCheats.isGodMode()) {
             damageCooldown = 0.65;
             player.takeDamage(15);
             player.inflictScalding(2.0);

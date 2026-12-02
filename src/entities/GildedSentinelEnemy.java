@@ -20,7 +20,7 @@ public final class GildedSentinelEnemy extends Enemy {
     private double parryStunTimer = 0;
 
     public GildedSentinelEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 26, 30, 195, 20, 35);
+        super(sprites, x, y, 26, 30, 235, 22, 40);
     }
 
     @Override
@@ -59,21 +59,21 @@ public final class GildedSentinelEnemy extends Enemy {
         if (state == 0) {
             facingRight = dx >= 0;
             animFrame = ((int) animTimer) % 2;
-            vx = (facingRight ? 1 : -1) * (dist > 60 ? 115.0 : 55.0);
+            vx = (facingRight ? 1 : -1) * (dist > 60 ? 128.0 : 62.0);
             if (dist <= 165 && stateTimer <= 0) {
                 state = 1;
-                stateTimer = 0.48; // brief golden telegraph
+                stateTimer = 0.44; // brief golden telegraph
                 animFrame = 2;
                 particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY() - 8, Particle.Type.SPARK));
-            } else if (dist > 165 && dist < 440 && stateTimer <= 0) {
+            } else if (dist > 165 && dist < 460 && stateTimer <= 0) {
                 state = 3;
-                stateTimer = 0.72;
+                stateTimer = 0.58;
                 animFrame = 3;
                 double ang = Math.atan2(dy, dx);
-                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), ang - 0.16, 310.0,
-                        Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 15));
-                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), ang + 0.16, 310.0,
-                        Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 15));
+                for (int i = -1; i <= 1; i++) {
+                    projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), ang + i * 0.16, 325.0,
+                            Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 16));
+                }
                 SoundManager.play(SoundManager.Sound.SLASH);
             }
         } else if (state == 1) {
@@ -92,7 +92,7 @@ public final class GildedSentinelEnemy extends Enemy {
                 comboStepTimer = 0.24;
                 facingRight = dx >= 0;
                 animFrame = 3;
-                vx = (facingRight ? 1 : -1) * 295.0;
+                vx = (facingRight ? 1 : -1) * 330.0;
                 SoundManager.play(SoundManager.Sound.SLASH);
                 particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 28 : -28),
                         getCenterY(), facingRight ? 0 : Math.PI, 1.15));

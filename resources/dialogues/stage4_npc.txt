@@ -1,0 +1,12 @@
+S4_NPC_INTRO | Archivist Caelan | archivist_caelan.png | Remarkable... Absolutely remarkable. These inscriptions predate the founding of Eldoria by several centuries.
+S4_NPC_PLAYER | Archivist Caelan | archivist_caelan.png | {PLAYER_NAME}, correct? Forgive my excitement. We may be standing before the oldest surviving record of our civilization.
+S4_NPC_CLASS_KNIGHT | Archivist Caelan | archivist_caelan.png | A Knight. Interesting. You may find that the oldest royal oaths were written here, long before your order existed.
+S4_NPC_CLASS_MERCENARY | Archivist Caelan | archivist_caelan.png | A Mercenary. I imagine history is not your usual concern. Yet I suspect these discoveries will interest even someone who lives by practical matters.
+S4_NPC_CLASS_SCHOLAR | Archivist Caelan | archivist_caelan.png | A Scholar! At last, someone who understands the significance of this discovery. The inscriptions describe an entire civilization.
+S4_NPC_CLASS_ROGUE | Archivist Caelan | archivist_caelan.png | A Rogue. Your talent for finding hidden passages may prove more valuable than my entire collection of keys.
+S4_NPC_CLASS_RANGER | Archivist Caelan | archivist_caelan.png | A Ranger. I envy your ability to read the natural world. These ruins were swallowed by the earth long before modern maps were drawn.
+S4_NPC_DISCOVERY | Archivist Caelan | archivist_caelan.png | The Aurelian Dominion. That was the name of the civilization that built these structures.
+S4_NPC_MACHINES | Archivist Caelan | archivist_caelan.png | Their machines were powered by aether drawn from something they called the Heart Beneath Creation.
+S4_NPC_SEAL | Archivist Caelan | archivist_caelan.png | They imprisoned it beneath the earth. Their inscriptions describe a living intelligence, not a mineral deposit or an energy source.
+S4_NPC_COVENANT | Archivist Caelan | archivist_caelan.png | Eldoria did not create its Golden Age. It inherited the machinery, the seal, and the terrible bargain that sustained them.
+S4_NPC_FAREWELL | Archivist Caelan | archivist_caelan.png | I will preserve every inscription I can. Go deeper, {PLAYER_NAME}. Someone must learn the whole truth.

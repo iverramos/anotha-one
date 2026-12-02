@@ -13,10 +13,11 @@ import java.util.List;
 public final class SlimeEnemy extends Enemy {
     private double jumpCooldown;
     private int animState = 0; // 0: Idle, 1: Squash, 2: Jump, 3: Land
+    private int leapCount = 0;
 
     public SlimeEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 24, 20, 75, 12, 12);
-        this.jumpCooldown = 0.5 + Math.random() * 0.8;
+        super(sprites, x, y, 24, 20, 95, 16, 15);
+        this.jumpCooldown = 0.45 + Math.random() * 0.5;
     }
 
     @Override
@@ -26,13 +27,19 @@ public final class SlimeEnemy extends Enemy {
         if (onGround) {
             animState = (jumpCooldown < 0.2) ? 1 : 0; // squashing before leap
             if (jumpCooldown <= 0) {
-                jumpCooldown = 1.2 + Math.random() * 0.6;
+                jumpCooldown = 0.85 + Math.random() * 0.35;
                 animState = 2; // leap
-                vy = -340.0;
+                vy = -360.0;
                 double dir = (player.getCenterX() > getCenterX()) ? 1.0 : -1.0;
                 facingRight = dir > 0;
-                vx = dir * 190.0;
+                vx = dir * 235.0;
                 onGround = false;
+                leapCount++;
+                if (leapCount % 2 == 0) {
+                    double aim = Math.atan2(player.getCenterY() - getCenterY(), player.getCenterX() - getCenterX());
+                    projectiles.add(new Projectile(sprites, getCenterX(), y + 4, aim, 230.0,
+                            Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 13));
+                }
                 particles.add(Particle.createImpact(sprites, getCenterX(), y + height, Particle.Type.SLIME));
             }
         } else {

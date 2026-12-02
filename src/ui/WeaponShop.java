@@ -22,7 +22,7 @@ import java.util.List;
  * Mercenary-exclusive Coin Pouch expansions, and Stat Upgrades.
  */
 public final class WeaponShop {
-    private static final Font FONT_HEADER = rendering.FontManager.bold(22f);
+    private static final Font FONT_HEADER = rendering.FontManager.bold(19f);
     private static final Font FONT_TITLE  = rendering.FontManager.bold(16f);
     private static final Font FONT_DESC   = rendering.FontManager.regular(12f);
     private static final Font FONT_BADGE  = rendering.FontManager.bold(13f);
@@ -57,11 +57,22 @@ public final class WeaponShop {
         }
     }
 
-    private boolean open;
+    private volatile boolean open;
     private final SpriteManager sprites;
     private final List<ShopEntry> entries = new ArrayList<>();
     private int selectedIndex = 0;
     private int topRow = 0;
+
+    // Merrick narrative dialogue integration (merchant.txt)
+    private String merrickLine = "";
+    private String lastMerchantEventId = "";
+    private int visitCount = 0;
+    private int buyIdx = 0;
+    private int mercBuyIdx = 0;
+    private int soldIdx = 0;
+    private int poorIdx = 0;
+    private int farewellIdx = 0;
+    private boolean initializedForOpen = false;
 
     public WeaponShop(SpriteManager sprites) {
         this.sprites = sprites;
@@ -76,12 +87,81 @@ public final class WeaponShop {
     }
 
     public boolean isOpen() { return open; }
+
     public void setOpen(boolean open) {
         this.open = open;
         if (open) {
             selectedIndex = 0;
             topRow = 0;
+            initializedForOpen = false;
         }
+    }
+
+    public void openForPlayer(Player player) {
+        setOpen(true);
+        refreshOpenDialogue(player);
+    }
+
+    public String getCurrentMerrickLine() { return merrickLine; }
+    public String getLastMerchantEventId() { return lastMerchantEventId; }
+
+    public String closeWithFarewell(Player player) {
+        setOpen(false);
+        String eventId = "MERCHANT_FAREWELL_00" + ((farewellIdx % 3) + 1);
+        farewellIdx++;
+        lastMerchantEventId = eventId;
+        if (player != null) {
+            merrickLine = config.DialogueRegistry.getFirstText(eventId, player.getHeroName(), player.getPlayerClass(),
+                    "Safe travels, " + player.getHeroName() + ".");
+        }
+        return eventId;
+    }
+
+    private void refreshOpenDialogue(Player player) {
+        if (initializedForOpen || player == null) return;
+        initializedForOpen = true;
+        String eventId;
+        if (visitCount == 0) {
+            eventId = "MERCHANT_CLASS_" + player.getPlayerClass().name();
+        } else if (visitCount == 1) {
+            eventId = "MERCHANT_GREETING_002";
+        } else {
+            int idx = 3 + ((visitCount - 2) % 3);
+            eventId = "MERCHANT_GREETING_00" + idx;
+        }
+        visitCount++;
+        setMerchantDialogue(eventId, player);
+    }
+
+    private void setMerchantDialogue(String eventId, Player player) {
+        lastMerchantEventId = eventId;
+        String hero = (player != null) ? player.getHeroName() : "Vanguard";
+        PlayerClass cls = (player != null) ? player.getPlayerClass() : PlayerClass.KNIGHT;
+        merrickLine = config.DialogueRegistry.getFirstText(eventId, hero, cls, "Care to browse my wares?");
+    }
+
+    private void triggerBuyLine(Player player) {
+        if (player != null && player.getPlayerClass() == PlayerClass.MERCENARY) {
+            String eventId = "MERCHANT_MERCENARY_BUY_00" + ((mercBuyIdx % 3) + 1);
+            mercBuyIdx++;
+            setMerchantDialogue(eventId, player);
+        } else {
+            String eventId = "MERCHANT_BUY_00" + ((buyIdx % 3) + 1);
+            buyIdx++;
+            setMerchantDialogue(eventId, player);
+        }
+    }
+
+    private void triggerSoldOutLine(Player player) {
+        String eventId = "MERCHANT_SOLD_OUT_00" + ((soldIdx % 3) + 1);
+        soldIdx++;
+        setMerchantDialogue(eventId, player);
+    }
+
+    private void triggerPoorLine(Player player) {
+        String eventId = "MERCHANT_POOR_00" + ((poorIdx % 2) + 1);
+        poorIdx++;
+        setMerchantDialogue(eventId, player);
     }
     public void toggle() { setOpen(!open); }
 
@@ -130,7 +210,7 @@ public final class WeaponShop {
             return;
         }
 
-        int menuW = 860, menuH = 472;
+        int menuW = 860, menuH = 508;
         int menuX = (Constants.UI_W - menuW) / 2;
         int menuY = (Constants.UI_H - menuH) / 2;
         int cardW = 406, cardH = 66;
@@ -141,7 +221,7 @@ public final class WeaponShop {
             int col = i % 2;
             int visRow = (i / 2) - topRow;
             int cx = menuX + 18 + col * (cardW + 12);
-            int cy = menuY + 66 + visRow * (cardH + 10);
+            int cy = menuY + 102 + visRow * (cardH + 10);
 
             Rectangle cardRect = new Rectangle(cx, cy, cardW, cardH);
             if (cardRect.contains(mouseX, mouseY)) {
@@ -157,6 +237,7 @@ public final class WeaponShop {
     }
 
     private void interactWithEntry(ShopEntry entry, Player player) {
+        refreshOpenDialogue(player);
         if (entry.kind == EntryKind.WEAPON && entry.weapon != null) {
             interactWithWeapon(entry.weapon, player);
         } else if (entry.kind == EntryKind.CONSUMABLE && entry.consumable != null) {
@@ -171,26 +252,51 @@ public final class WeaponShop {
                     player.swapConsumable(c);
                     SoundManager.play(SoundManager.Sound.PURCHASE);
                 }
+                triggerBuyLine(player);
+            } else {
+                triggerPoorLine(player);
+                SoundManager.play(SoundManager.Sound.UI_CLICK);
             }
         } else if (entry.kind == EntryKind.UPGRADE_HP) {
-            if (player.getGold() >= 45) {
+            if (!player.canBuyHpUpgrade()) {
+                triggerSoldOutLine(player);
+                SoundManager.play(SoundManager.Sound.UI_CLICK);
+            } else if (player.getGold() >= 45) {
                 player.spendGold(45);
                 player.increaseMaxHp(30);
+                player.recordHpUpgradePurchase();
                 SoundManager.play(SoundManager.Sound.PURCHASE);
+                triggerBuyLine(player);
+            } else {
+                triggerPoorLine(player);
+                SoundManager.play(SoundManager.Sound.UI_CLICK);
             }
         } else if (entry.kind == EntryKind.UPGRADE_CLASS) {
-            if (player.getPlayerClass() == PlayerClass.MERCENARY) {
+            if (!player.canBuyClassUpgrade()) {
+                triggerSoldOutLine(player);
+                SoundManager.play(SoundManager.Sound.UI_CLICK);
+            } else if (player.getPlayerClass() == PlayerClass.MERCENARY) {
                 if (player.getGold() >= 40) {
                     player.spendGold(40);
                     player.restockAndExpandCoins(4, 1);
+                    player.recordClassUpgradePurchase();
                     SoundManager.play(SoundManager.Sound.COIN);
+                    triggerBuyLine(player);
+                } else {
+                    triggerPoorLine(player);
+                    SoundManager.play(SoundManager.Sound.UI_CLICK);
                 }
             } else {
                 if (player.getGold() >= 60) {
                     player.spendGold(60);
                     player.addBonusAttack(5);
                     player.increaseMaxMana(20);
+                    player.recordClassUpgradePurchase();
                     SoundManager.play(SoundManager.Sound.PURCHASE);
+                    triggerBuyLine(player);
+                } else {
+                    triggerPoorLine(player);
+                    SoundManager.play(SoundManager.Sound.UI_CLICK);
                 }
             }
         }
@@ -206,11 +312,16 @@ public final class WeaponShop {
         if (player.ownsWeapon(w.getId())) {
             player.equipWeapon(copyFreshWeapon(w));
             SoundManager.play(SoundManager.Sound.UI_CLICK);
+            triggerBuyLine(player);
         } else if (player.getGold() >= w.getPrice()) {
             player.spendGold(w.getPrice());
             player.unlockWeapon(w.getId());
             player.equipWeapon(copyFreshWeapon(w));
             SoundManager.play(SoundManager.Sound.PURCHASE);
+            triggerBuyLine(player);
+        } else {
+            triggerPoorLine(player);
+            SoundManager.play(SoundManager.Sound.UI_CLICK);
         }
     }
 
@@ -223,23 +334,20 @@ public final class WeaponShop {
 
     public void render(Graphics2D g, Player player) {
         if (!open) return;
+        refreshOpenDialogue(player);
 
         g.setColor(new Color(12, 10, 18, 220));
         g.fillRect(0, 0, Constants.UI_W, Constants.UI_H);
 
-        int menuW = 860, menuH = 472;
+        int menuW = 860, menuH = 508;
         int menuX = (Constants.UI_W - menuW) / 2;
         int menuY = (Constants.UI_H - menuH) / 2;
 
-        g.setColor(new Color(0x282333));
-        g.fillRect(menuX, menuY, menuW, menuH);
-        g.setColor(new Color(0xfabc2a));
-        g.drawRect(menuX, menuY, menuW, menuH);
-        g.drawRect(menuX + 3, menuY + 3, menuW - 6, menuH - 6);
+        GothicUI.drawBeveledPanel(g, menuX, menuY, menuW, menuH, new Color(0x1f1b2b), GothicUI.GOLD_BRIGHT, true);
 
         g.setFont(FONT_HEADER);
-        g.setColor(new Color(0xfabc2a));
-        g.drawString("MERCHANT OUTPOST - WEAPONS & CONSUMABLES", menuX + 26, menuY + 38);
+        g.setColor(GothicUI.GOLD_BRIGHT);
+        g.drawString("MERRICK'S OUTPOST - ARMORY & APOTHECARY", menuX + 26, menuY + 34);
 
         int totalRows = (entries.size() + 1) / 2;
         g.setFont(FONT_INFO);
@@ -247,10 +355,20 @@ public final class WeaponShop {
         String goldStr = "Gold: " + player.getGold() + " G   |   Rows " + (topRow + 1) + "-"
                 + Math.min(totalRows, topRow + VISIBLE_ROWS) + "/" + totalRows;
         int gw = g.getFontMetrics().stringWidth(goldStr);
-        g.drawString(goldStr, menuX + menuW - gw - 28, menuY + 38);
+        g.drawString(goldStr, menuX + menuW - gw - 28, menuY + 34);
 
-        g.setColor(new Color(0x434a63));
-        g.drawLine(menuX + 18, menuY + 52, menuX + menuW - 18, menuY + 52);
+        GothicUI.drawDividerRule(g, menuX + 18, menuY + 46, menuW - 36);
+
+        // Merrick live dialogue banner
+        GothicUI.drawBeveledPanel(g, menuX + 18, menuY + 52, menuW - 36, 40, new Color(0x161321), GothicUI.GOLD_TARNISH, false);
+        g.setFont(FONT_BADGE);
+        g.setColor(new Color(0xffa63b));
+        g.drawString("MERRICK:", menuX + 30, menuY + 76);
+        g.setFont(FONT_DESC);
+        g.setColor(new Color(0xf0e9dc));
+        String quote = (merrickLine == null || merrickLine.isEmpty()) ? "Care to browse my wares?" : merrickLine;
+        if (quote.length() > 106) quote = quote.substring(0, 104) + "..";
+        g.drawString("\"" + quote + "\"", menuX + 104, menuY + 76);
 
         BufferedImage[] wImgs = sprites.sprite("weapons");
         BufferedImage[] cImgs = sprites.sprite("consumables");
@@ -263,7 +381,7 @@ public final class WeaponShop {
             int col = i % 2;
             int visRow = (i / 2) - topRow;
             int cx = menuX + 18 + col * (cardW + 12);
-            int cy = menuY + 66 + visRow * (cardH + 10);
+            int cy = menuY + 102 + visRow * (cardH + 10);
             boolean isSelected = (i == selectedIndex);
 
             if (entry.kind == EntryKind.WEAPON && entry.weapon != null) {
@@ -291,13 +409,13 @@ public final class WeaponShop {
         boolean isOwned = player.ownsWeapon(w.getId());
         boolean canAfford = player.getGold() >= w.getPrice();
 
-        g.setColor(isEquipped ? new Color(0x263747) : (isSelected ? new Color(0x383347) : new Color(0x191622)));
-        g.fillRect(cx, cy, cardW, cardH);
-        g.setColor(isEquipped ? new Color(0x38d7f2) : (isSelected ? new Color(0xfabc2a) : new Color(0x434a63)));
-        g.drawRect(cx, cy, cardW, cardH);
+        Color cardBg = isEquipped ? new Color(0x213242) : (isSelected ? new Color(0x342d47) : new Color(0x181522));
+        Color cardTrim = isEquipped ? new Color(0x38d7f2) : (isSelected ? GothicUI.GOLD_BRIGHT : GothicUI.IRON_MID);
+        GothicUI.drawBeveledPanel(g, cx, cy, cardW, cardH, cardBg, cardTrim, false);
 
+        GothicUI.drawBeveledSlot(g, cx + 10, cy + 11, 44, isSelected, w.getRarity().color);
         int imgIdx = w.getId() < wImgs.length ? w.getId() : 0;
-        g.drawImage(wImgs[imgIdx], cx + 8, cy + 9, 48, 48, null);
+        g.drawImage(wImgs[imgIdx], cx + 16, cy + 17, 32, 32, null);
 
         g.setFont(FONT_TITLE);
         g.setColor(w.getRarity().color);
@@ -319,13 +437,13 @@ public final class WeaponShop {
     private void renderConsumableCard(Graphics2D g, Consumable c, Player player, BufferedImage[] cImgs,
                                       int cx, int cy, int cardW, int cardH, boolean isSelected) {
         boolean canAfford = player.getGold() >= c.price;
-        g.setColor(isSelected ? new Color(0x383347) : new Color(0x191622));
-        g.fillRect(cx, cy, cardW, cardH);
-        g.setColor(isSelected ? new Color(0xfabc2a) : new Color(0x434a63));
-        g.drawRect(cx, cy, cardW, cardH);
+        GothicUI.drawBeveledPanel(g, cx, cy, cardW, cardH,
+                isSelected ? new Color(0x342d47) : new Color(0x181522),
+                isSelected ? GothicUI.GOLD_BRIGHT : GothicUI.IRON_MID, false);
 
+        GothicUI.drawBeveledSlot(g, cx + 10, cy + 11, 44, isSelected, c.color);
         int idx = Math.min(cImgs.length - 1, Math.max(0, c.spriteIndex));
-        g.drawImage(cImgs[idx], cx + 10, cy + 11, 44, 44, null);
+        g.drawImage(cImgs[idx], cx + 16, cy + 17, 32, 32, null);
 
         g.setFont(FONT_TITLE);
         g.setColor(c.color);
@@ -344,26 +462,46 @@ public final class WeaponShop {
                                    int cx, int cy, int cardW, int cardH, boolean isSelected) {
         boolean isHp = (kind == EntryKind.UPGRADE_HP);
         boolean isMerc = (player.getPlayerClass() == PlayerClass.MERCENARY);
-        String name = isHp ? "Sun-Forged Cuirass" : (isMerc ? "Gilded Sovereign Pouch" : "Aether Kinetic Core");
-        String desc = isHp ? "+30 Max HP & Full Heal"
-                : (isMerc ? "Restock +4 Coins & +1 Max Pouch (Mercenary)" : "+5 Bonus ATK & +20 Max Mana");
+        int bought = isHp ? player.getHpUpgradesBought() : player.getClassUpgradesBought();
+        boolean soldOut = bought >= Player.MAX_STAT_UPGRADES;
+
+        String baseName = isHp ? "Sun-Forged Cuirass" : (isMerc ? "Gilded Sovereign Pouch" : "Aether Kinetic Core");
+        String name = baseName + " [" + bought + "/" + Player.MAX_STAT_UPGRADES + "]";
+        String desc = soldOut
+                ? "Purchase limit reached (" + bought + "/" + Player.MAX_STAT_UPGRADES + ")"
+                : (isHp ? "+30 Max HP & Full Heal"
+                : (isMerc ? "Restock +4 Coins & +1 Pouch (Mercenary only)" : "+5 Bonus ATK & +20 Max Mana"));
         int price = isHp ? 45 : (isMerc ? 40 : 60);
-        boolean canAfford = player.getGold() >= price;
+        boolean canAfford = !soldOut && player.getGold() >= price;
 
-        g.setColor(isSelected ? new Color(0x383347) : new Color(0x191622));
-        g.fillRect(cx, cy, cardW, cardH);
-        g.setColor(isSelected ? new Color(0xfabc2a) : new Color(0x434a63));
-        g.drawRect(cx, cy, cardW, cardH);
+        GothicUI.drawBeveledPanel(g, cx, cy, cardW, cardH,
+                soldOut ? new Color(0x14121b) : (isSelected ? new Color(0x342d47) : new Color(0x181522)),
+                soldOut ? GothicUI.IRON_DARK : (isSelected ? GothicUI.GOLD_BRIGHT : GothicUI.IRON_MID), false);
 
-        g.setColor(isHp ? new Color(0xe33042) : new Color(0xfabc2a));
-        g.fillOval(cx + 16, cy + 16, 34, 34);
+        GothicUI.drawBeveledSlot(g, cx + 10, cy + 11, 44, isSelected && !soldOut, soldOut ? null : (isHp ? new Color(0xe33042) : GothicUI.GOLD_BRIGHT));
+        g.setColor(soldOut ? new Color(0x4c4a58) : (isHp ? new Color(0xe33042) : new Color(0xfabc2a)));
+        g.fillOval(cx + 18, cy + 19, 28, 28);
         g.setFont(FONT_TITLE);
+        g.setColor(soldOut ? Color.GRAY : (isHp ? new Color(0xff9aa6) : new Color(0xfabc2a)));
         g.drawString(name, cx + 64, cy + 26);
         g.setFont(FONT_DESC);
-        g.setColor(new Color(0xd0dced));
+        g.setColor(soldOut ? new Color(0x707484) : new Color(0xd0dced));
         g.drawString(desc, cx + 64, cy + 48);
 
-        drawPriceBadge(g, cx + cardW - 104, cy + (cardH - 30) / 2, false, false, canAfford, price + " G");
+        if (soldOut) {
+            int bx = cx + cardW - 104, by = cy + (cardH - 30) / 2;
+            g.setColor(new Color(0x25232e));
+            g.fillRect(bx, by, 94, 30);
+            g.setColor(new Color(0x525060));
+            g.drawRect(bx, by, 94, 30);
+            g.setFont(FONT_BADGE);
+            g.setColor(new Color(0x888696));
+            String soldTxt = config.DialogueRegistry.getFirstText("MERCHANT_SOLDOUT",
+                    player.getHeroName(), player.getPlayerClass(), "SOLD OUT");
+            centerText(g, soldTxt, bx, by, 94, 30);
+        } else {
+            drawPriceBadge(g, cx + cardW - 104, cy + (cardH - 30) / 2, false, false, canAfford, price + " G");
+        }
     }
 
     private static void drawPriceBadge(Graphics2D g, int bx, int by, boolean equipped, boolean owned, boolean canAfford, String priceText) {

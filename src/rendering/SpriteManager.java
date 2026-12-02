@@ -1,5 +1,6 @@
 package rendering;
 
+import config.DialogueRegistry;
 import config.GameConfig;
 import tools.AssetGenerator;
 import utilities.Constants;
@@ -7,6 +8,7 @@ import utilities.Constants;
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -17,7 +19,8 @@ import java.util.Map;
 
 /**
  * Loads, caches, and slices PNG sprite sheets and tilesets cleanly without texture bleeding.
- * Backed by JSON customization configs ({@link GameConfig}) with safe missing-texture fallbacks.
+ * Prioritizes unified editable PNGs inside resources/sprites/ via AssetFactory,
+ * backed by JSON customization configs ({@link GameConfig}) with safe missing-texture fallbacks.
  */
 public final class SpriteManager {
     private final Path root;
@@ -25,12 +28,14 @@ public final class SpriteManager {
     private final Map<String, BufferedImage[]> sliceCache = new HashMap<>();
     private final Map<String, BufferedImage> subimageCache = new HashMap<>();
     private final Map<String, BufferedImage[]> tilesetCache = new HashMap<>();
+    private final Map<String, BufferedImage[]> resolvedSpriteCache = new HashMap<>();
     private GameConfig config;
 
     public SpriteManager(Path assetRoot) {
         this.root = assetRoot;
         if (!Files.exists(root.resolve("tilesets/dungeon/tileset.png")) ||
             !Files.exists(root.resolve("sprites/player/player.png")) ||
+            !Files.exists(root.resolve("sprites/bosses/winston.png")) ||
             !Files.exists(root.resolve("config/sprite_config.json"))) {
             try {
                 AssetGenerator.generateAll(root);
@@ -38,6 +43,8 @@ public final class SpriteManager {
                 throw new UncheckedIOException("Could not generate assets in " + root.toAbsolutePath(), e);
             }
         }
+        AssetFactory.ensureUnifiedResourcesExported(root);
+        DialogueRegistry.init();
         this.config = new GameConfig(root);
     }
 
@@ -50,6 +57,10 @@ public final class SpriteManager {
         sliceCache.clear();
         subimageCache.clear();
         tilesetCache.clear();
+        resolvedSpriteCache.clear();
+        AssetFactory.clearCache();
+        AssetFactory.ensureUnifiedResourcesExported(root);
+        DialogueRegistry.init();
         this.config = new GameConfig(root);
     }
 
@@ -108,17 +119,50 @@ public final class SpriteManager {
         });
     }
 
-    /** Load sprite frames using a JSON sprite ID from sprite_config.json. */
+    /** Load sprite frames, checking editable resources/sprites/ first via AssetFactory (cached per ID). */
     public BufferedImage[] sprite(String spriteId) {
+        BufferedImage[] fast = resolvedSpriteCache.get(spriteId);
+        if (fast != null) return fast;
+
+        BufferedImage[] resolved;
+        if ("weapons".equals(spriteId)) {
+            resolved = AssetFactory.loadWeaponsFromUnified(this);
+            if (resolved != null) {
+                resolvedSpriteCache.put(spriteId, resolved);
+                return resolved;
+            }
+        } else if ("consumables".equals(spriteId)) {
+            resolved = AssetFactory.loadConsumablesFromUnified(this);
+            if (resolved != null) {
+                resolvedSpriteCache.put(spriteId, resolved);
+                return resolved;
+            }
+        }
+
         GameConfig.SpriteDef def = config.getSpriteDef(spriteId);
+        int fw = (def != null) ? def.width : 32;
+        int fh = (def != null) ? def.height : 32;
+
+        String unifiedRel = AssetFactory.mapSpriteIdToUnifiedPath(spriteId);
+        if (unifiedRel != null) {
+            BufferedImage[] unified = AssetFactory.loadStripOrNull(unifiedRel, fw, fh);
+            if (unified != null && unified.length > 0) {
+                resolvedSpriteCache.put(spriteId, unified);
+                return unified;
+            }
+        }
+
         if (def == null) {
             System.err.println("[SpriteManager] Unknown sprite ID: " + spriteId);
-            return new BufferedImage[]{createFallbackImage(32, 32)};
+            resolved = new BufferedImage[]{createFallbackImage(32, 32)};
+        } else {
+            resolved = slice(def.file, def.width, def.height);
         }
-        return slice(def.file, def.width, def.height);
+        resolvedSpriteCache.put(spriteId, resolved);
+        return resolved;
     }
 
-    /** Load a tile image from a named JSON tileset (supports 2D grid sheets as well as 1D strips). */
+    /** Load a tile image from a named JSON tileset (checking resources/sprites/tiles/ first). */
     public BufferedImage tile(String tilesetId, int index) {
         BufferedImage[] tiles = tilesetCache.computeIfAbsent(tilesetId, id -> {
             GameConfig.TilesetDef def = config.getTileset(id);
@@ -126,7 +170,14 @@ public final class SpriteManager {
             int tw = (def != null) ? def.tileWidth : Constants.TILE;
             int th = (def != null) ? def.tileHeight : Constants.TILE;
 
-            BufferedImage sheet = get(file);
+            BufferedImage sheet = null;
+            String unifiedTileRel = AssetFactory.mapTilesetIdToUnifiedPath(id);
+            if (unifiedTileRel != null) {
+                sheet = AssetFactory.loadImageOrNull(unifiedTileRel);
+            }
+            if (sheet == null) {
+                sheet = get(file);
+            }
             int cols = Math.max(1, sheet.getWidth() / tw);
             int rows = Math.max(1, sheet.getHeight() / th);
             BufferedImage[] arr = new BufferedImage[cols * rows];
@@ -153,6 +204,7 @@ public final class SpriteManager {
     private static BufferedImage copyRegion(BufferedImage src, int x, int y, int w, int h) {
         BufferedImage copy = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = copy.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         g.drawImage(src, 0, 0, w, h, x, y, x + w, y + h, null);
         g.dispose();
         return copy;

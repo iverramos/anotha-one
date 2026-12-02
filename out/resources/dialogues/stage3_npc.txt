@@ -1,0 +1,12 @@
+S3_NPC_INTRO | Mara Thorn | mara_thorn.png | Another royal messenger? Wonderful. Tell me, does the capital finally remember that people live beyond its walls?
+S3_NPC_PLAYER | Mara Thorn | mara_thorn.png | {PLAYER_NAME}, is it? Remember this place. Remember the names of those who lived here before the kingdom decided we were expendable.
+S3_NPC_CLASS_KNIGHT | Mara Thorn | mara_thorn.png | A Knight. You wear the colors of the same crown that sealed its gates against us. I hope your honor is worth more than its promises.
+S3_NPC_CLASS_MERCENARY | Mara Thorn | mara_thorn.png | A Mercenary. At least you are honest about what you are. Honesty has become rather rare around here.
+S3_NPC_CLASS_SCHOLAR | Mara Thorn | mara_thorn.png | A Scholar? Then perhaps you can explain why the royal mines were built directly above something that was never meant to be disturbed.
+S3_NPC_CLASS_ROGUE | Mara Thorn | mara_thorn.png | A Rogue. Good. Perhaps you understand what happens when people in power hide things from everyone else.
+S3_NPC_CLASS_RANGER | Mara Thorn | mara_thorn.png | A Ranger. You know how to survive in places others abandon. That is more than the capital ever did for us.
+S3_NPC_TRUTH | Mara Thorn | mara_thorn.png | The tremor came from the mines. We heard the bells and ran toward the city gates. They were already closed.
+S3_NPC_ANGER | Mara Thorn | mara_thorn.png | The royal guards watched us from the walls. They had orders to protect the capital. Apparently, we were not part of it.
+S3_NPC_HEALER | Mara Thorn | mara_thorn.png | I spent my life treating miners, children, and travelers. I never asked whether their blood was royal. Why should the king?
+S3_NPC_ISOLDE | Mara Thorn | mara_thorn.png | The princess visited Oakhaven once. She listened when people spoke. I remember that. Perhaps she was the only one in that palace who did.
+S3_NPC_FAREWELL | Mara Thorn | mara_thorn.png | Find her, {PLAYER_NAME}. And if she still believes this kingdom can be saved, tell her Oakhaven deserves a place in its future.

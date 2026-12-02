@@ -1,0 +1,12 @@
+S7_NPC_INTRO | Sir Lucien Ashford | lucien_ashford.png | Beautiful, is it not? The gardens, the marble, the golden torches... I thought I would never see them again.
+S7_NPC_PLAYER | Sir Lucien Ashford | lucien_ashford.png | {PLAYER_NAME}. You have traveled far to reach this place. I wonder whether you still remember what you came here to save.
+S7_NPC_CLASS_KNIGHT | Sir Lucien Ashford | lucien_ashford.png | A Knight. Then perhaps you still believe that honor should protect the people, rather than the throne alone.
+S7_NPC_CLASS_MERCENARY | Sir Lucien Ashford | lucien_ashford.png | A Mercenary. You may find little value in memories, but I assure you, the past has a habit of collecting its debts.
+S7_NPC_CLASS_SCHOLAR | Sir Lucien Ashford | lucien_ashford.png | A Scholar. Then you will appreciate the cruelty of this place. Every detail is historically accurate. Every memory is carefully incomplete.
+S7_NPC_CLASS_ROGUE | Sir Lucien Ashford | lucien_ashford.png | A Rogue. You see the imperfections behind the beautiful curtains. Perhaps that is why you have survived this far.
+S7_NPC_CLASS_RANGER | Sir Lucien Ashford | lucien_ashford.png | A Ranger. You know that a garden cannot remain alive by refusing to change with the seasons.
+S7_NPC_GARDEN | Sir Lucien Ashford | lucien_ashford.png | This courtyard was once filled with music and laughter. The king would walk among the people, and the children would chase one another beneath the trees.
+S7_NPC_MEMORY | Sir Lucien Ashford | lucien_ashford.png | But memories can become prisons. The constructs tend these gardens because they have been ordered to preserve a perfect day that ended centuries ago.
+S7_NPC_TRUTH | Sir Lucien Ashford | lucien_ashford.png | A beautiful kingdom is not necessarily a good kingdom. I fear we spent too long confusing the two.
+S7_NPC_DOOR | Sir Lucien Ashford | lucien_ashford.png | Beyond that great door lies the Inner Citadel. No courtier was permitted to enter without the king's command.
+S7_NPC_FAREWELL | Sir Lucien Ashford | lucien_ashford.png | Whatever awaits you beyond those doors, {PLAYER_NAME}, remember that the people are more than the kingdom's history. They are its future.

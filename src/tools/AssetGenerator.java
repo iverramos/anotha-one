@@ -1,6 +1,7 @@
 package tools;
 
 import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,8 +17,8 @@ public final class AssetGenerator {
 
     // ---- Universal Palette ----
     public static final int TRANSPARENT = 0x00000000;
-    public static final int OUTLINE     = 0xFF16131c; // Crisp dark plum/charcoal outline
-    public static final int OUTLINE_SOFT= 0xFF282233; // Selective soft inner shade
+    public static final int OUTLINE     = 0xFF0f1318; // Crisp dark-ink outline matching lush reference art
+    public static final int OUTLINE_SOFT= 0xFF1f232e; // Selective soft inner shade
     public static final int PURE_WHITE  = 0xFFfbf8f3;
 
     // Stone & Dungeon palette
@@ -110,23 +111,40 @@ public final class AssetGenerator {
     public static final String[] DIRS = {
             "sprites/player", "sprites/enemies", "sprites/bosses", "sprites/npcs", "sprites/weapons", "sprites/items",
             "tilesets/village", "tilesets/forest", "tilesets/dungeon", "tilesets/castle", "tilesets/underground", "tilesets/ruins",
-            "buildings/medieval", "buildings/shops", "buildings/houses", "buildings/interiors",
-            "backgrounds/forest", "backgrounds/dungeon", "backgrounds/town",
+            "buildings/medieval", "buildings/interiors",
+            "backgrounds/harbor", "backgrounds/outskirts", "backgrounds/forest", "backgrounds/ruins", "backgrounds/caverns",
+            "backgrounds/foundry", "backgrounds/courtyard", "backgrounds/citadel",
+            "backgrounds/dungeon", "backgrounds/town", "backgrounds/generated",
             "effects/particles", "effects/magic", "effects/combat",
             "config"
     };
 
     public static void generateAll(Path root) throws IOException {
+        generateAll(root, false);
+    }
+
+    public static void generateAll(Path root, boolean forceOverwriteUnified) throws IOException {
         for (String d : DIRS) Files.createDirectories(root.resolve(d));
 
         write(buildTileset(), root.resolve("tilesets/dungeon/legacy_tileset.png"));
         write(buildTorch(), root.resolve("sprites/items/torch.png"));
         write(buildChest(), root.resolve("sprites/items/chest.png"));
-        write(buildFoodCart(), root.resolve("sprites/items/food_cart.png"));
         write(buildPortal(), root.resolve("sprites/items/portal.png"));
 
-        write(buildPlayer(), root.resolve("sprites/player/player.png"));
-        write(buildRoguePlayer(), root.resolve("sprites/player/rogue.png"));
+        BufferedImage knightSheet = buildGothicHeroSheet(HeroArchetype.KNIGHT);
+        BufferedImage mercSheet   = buildGothicHeroSheet(HeroArchetype.MERCENARY);
+        BufferedImage scholSheet  = buildGothicHeroSheet(HeroArchetype.SCHOLAR);
+        BufferedImage rogueSheet  = buildGothicHeroSheet(HeroArchetype.ROGUE);
+        BufferedImage rangerSheet = buildGothicHeroSheet(HeroArchetype.RANGER);
+
+        write(knightSheet, root.resolve("sprites/player/hero_knight.png"));
+        write(mercSheet,   root.resolve("sprites/player/hero_mercenary.png"));
+        write(scholSheet,  root.resolve("sprites/player/hero_scholar.png"));
+        write(rogueSheet,  root.resolve("sprites/player/hero_rogue.png"));
+        write(rangerSheet, root.resolve("sprites/player/hero_ranger.png"));
+        write(knightSheet, root.resolve("sprites/player/player.png"));
+        write(rogueSheet,  root.resolve("sprites/player/rogue.png"));
+
         write(buildWeapons(), root.resolve("sprites/weapons/weapons.png"));
         write(buildSingleDagger(), root.resolve("sprites/weapons/rogue_dagger.png"));
         write(buildConsumables(), root.resolve("sprites/items/consumables.png"));
@@ -147,11 +165,23 @@ public final class AssetGenerator {
         write(buildTrainingTurret(), root.resolve("sprites/enemies/training_turret.png"));
         write(buildGildedSentinel(), root.resolve("sprites/enemies/gilded_sentinel.png"));
         write(buildSeraphConstruct(), root.resolve("sprites/enemies/seraph_construct.png"));
+        write(buildMossbackGolem(), root.resolve("sprites/enemies/mossback_golem.png"));
+        write(buildPhantomWisp(), root.resolve("sprites/enemies/phantom_wisp.png"));
+        write(buildDuskRaven(), root.resolve("sprites/enemies/dusk_raven.png"));
+        write(buildVoidReaper(), root.resolve("sprites/enemies/void_reaper.png"));
+        write(buildAbyssalAlchemist(), root.resolve("sprites/enemies/abyssal_alchemist.png"));
+        write(buildClockworkHound(), root.resolve("sprites/enemies/clockwork_hound.png"));
+        write(buildGargoyleBomber(), root.resolve("sprites/enemies/gargoyle_bomber.png"));
+        write(buildCursedWeaver(), root.resolve("sprites/enemies/cursed_weaver.png"));
         write(buildBoss(), root.resolve("sprites/bosses/belial.png"));
         write(buildJuggernaut(), root.resolve("sprites/bosses/juggernaut.png"));
         write(buildCisternBoss(), root.resolve("sprites/bosses/cistern_boss.png"));
         write(buildCourtyardBoss(), root.resolve("sprites/bosses/courtyard_boss.png"));
         write(buildSovereignBoss(), root.resolve("sprites/bosses/sovereign.png"));
+        write(buildWinstonBoss(), root.resolve("sprites/bosses/winston.png"));
+        write(buildWinstonPortrait(), root.resolve("sprites/npcs/winston_portrait.png"));
+        write(buildArchiveRecordingPortrait(), root.resolve("sprites/npcs/archive_recording.png"));
+        write(buildMoonArchiveItem(), root.resolve("sprites/items/moon_archive.png"));
         BufferedImage isoldeImg = buildPrincessIsolde();
         write(isoldeImg, root.resolve("sprites/npcs/isolde.png"));
         write(isoldeImg, root.resolve("sprites/npcs/lyra.png"));
@@ -160,6 +190,9 @@ public final class AssetGenerator {
         write(buildCrosshair(), root.resolve("sprites/items/crosshair.png"));
 
         WorldAssetGenerator.generateWorldAssets(root);
+
+        config.DialogueRegistry.ensureDefaultFilesOnDisk();
+        rendering.AssetFactory.ensureUnifiedResourcesExported(root, forceOverwriteUnified);
     }
 
     private static void write(BufferedImage img, Path p) throws IOException {
@@ -773,13 +806,302 @@ public final class AssetGenerator {
     }
 
     // =========================================================================
-    // 6. PLAYER HERO (320x32, 10 frames of 32x32)
-    // 0..5: Walk, 6: Idle, 7: Jump, 8: Fall, 9: Dash
-    // Feet touch bottom at y=31.
-    // Original medieval dungeon adventurer: shaded steel sallet/knight helm with
-    // warm rim light & glowing cyan eye slit, billowing royal cobalt cloak,
-    // layered leather/steel pauldrons, belted tunic, buckled leather boots.
     // =========================================================================
+    // 6. UNIFIED DARK-GOTHIC 5-CLASS HERO SHEETS (640x32, 20 frames of 32x32)
+    // 0..9: Run cycle, 10..15: Breathing Idle, 16..18: Jump/Apex/Fall, 19: Dash/Attack Lunge
+    // Feet anchored cleanly at y=30, center x=16; crisp 1px dark-ink OUTLINE & 3-tone shading.
+    // =========================================================================
+    public enum HeroArchetype {
+        KNIGHT, MERCENARY, SCHOLAR, ROGUE, RANGER
+    }
+
+    static BufferedImage buildGothicHeroSheet(HeroArchetype arch) {
+        final int FRAMES = 20;
+        BufferedImage im = new BufferedImage(FRAMES * 32, 32, BufferedImage.TYPE_INT_ARGB);
+
+        // Class 3-tone dark-gothic palettes (cloak, armor/tunic, trim/metal, eye glow)
+        int cloakDk, cloakMid, cloakHi;
+        int armorDk, armorMid, armorHi;
+        int trimCol, eyeCol, bootDk, bootMid;
+        switch (arch) {
+            case MERCENARY:
+                cloakDk  = 0xFF522512; cloakMid = 0xFF8c4520; cloakHi  = 0xFFc46c36;
+                armorDk  = 0xFF28242e; armorMid = 0xFF453f4f; armorHi  = 0xFF6e667a;
+                trimCol  = GOLD_MID;   eyeCol   = 0xFFff9c38; bootDk   = 0xFF2e1a12; bootMid = 0xFF543222;
+                break;
+            case SCHOLAR:
+                cloakDk  = 0xFF281242; cloakMid = 0xFF532885; cloakHi  = 0xFF844ec4;
+                armorDk  = 0xFF1a1429; armorMid = 0xFF332652; armorHi  = 0xFF594385;
+                trimCol  = GOLD_HI;    eyeCol   = 0xFF4df6ff; bootDk   = 0xFF191326; bootMid = 0xFF35284f;
+                break;
+            case ROGUE:
+                cloakDk  = 0xFF102c36; cloakMid = 0xFF1f5566; cloakHi  = 0xFF388ea3;
+                armorDk  = 0xFF1a222b; armorMid = 0xFF313e4d; armorHi  = 0xFF54687d;
+                trimCol  = 0xFF2db86c; eyeCol   = 0xFF42ff88; bootDk   = 0xFF151921; bootMid = 0xFF2b3442;
+                break;
+            case RANGER:
+                cloakDk  = 0xFF143821; cloakMid = 0xFF266b3c; cloakHi  = 0xFF4aa65f;
+                armorDk  = 0xFF3b2518; armorMid = 0xFF66422b; armorHi  = 0xFF946545;
+                trimCol  = GOLD_LIGHT; eyeCol   = 0xFFd8ff58; bootDk   = 0xFF2b1a10; bootMid = 0xFF4f311f;
+                break;
+            case KNIGHT:
+            default:
+                cloakDk  = 0xFF590f1d; cloakMid = 0xFF9c1c30; cloakHi  = 0xFFcf3a4e;
+                armorDk  = 0xFF5c626e; armorMid = 0xFF98a0ad; armorHi  = 0xFFdce2eb;
+                trimCol  = GOLD_HI;    eyeCol   = 0xFFffd84a; bootDk   = 0xFF3b404a; bootMid = 0xFF707887;
+                break;
+        }
+
+        for (int f = 0; f < FRAMES; f++) {
+            int ox = f * 32;
+            int cx = ox + 16;
+
+            boolean isRun   = (f < 10);
+            boolean isIdle  = (f >= 10 && f <= 15);
+            boolean isJump  = (f == 16);
+            boolean isApex  = (f == 17);
+            boolean isFall  = (f == 18);
+            boolean isDash  = (f == 19);
+
+            double runPhase = isRun ? (f * Math.PI * 2.0 / 10.0) : 0.0;
+            int bob = isRun ? (int) Math.round(-Math.abs(Math.sin(runPhase)) * 1.4)
+                    : (isIdle ? ((f == 12 || f == 13) ? -1 : 0)
+                    : (isJump ? -2 : (isApex ? -1 : (isDash ? 1 : 0))));
+            int lean = isDash ? 2 : (isRun ? 1 : 0);
+
+            int stride = isRun ? (int) Math.round(Math.sin(runPhase) * 4.2) : 0;
+            int lFootY = 30;
+            int rFootY = 30;
+            int lLegX, rLegX;
+            if (isRun) {
+                lLegX = stride;
+                rLegX = -stride;
+                if (Math.cos(runPhase) > 0.2) lFootY = 29;
+                if (Math.cos(runPhase) < -0.2) rFootY = 29;
+            } else if (isJump) {
+                lLegX = -2; rLegX = 2; lFootY = 28; rFootY = 27;
+            } else if (isApex) {
+                lLegX = -3; rLegX = 2; lFootY = 29; rFootY = 28;
+            } else if (isFall) {
+                lLegX = -2; rLegX = 3; lFootY = 30; rFootY = 29;
+            } else if (isDash) {
+                lLegX = -5; rLegX = 4; lFootY = 29; rFootY = 30;
+            } else {
+                lLegX = -2; rLegX = 2;
+            }
+
+            int capeWave = isRun ? (int) Math.round(Math.cos(runPhase) * 2.0)
+                    : (isIdle ? ((f % 3 == 0) ? 0 : 1) : (isFall ? 3 : (isDash ? 4 : 1)));
+
+            // 1. Flowing Back Cloak / Duster / Scarf Tails (behind torso & legs)
+            int capeTopY = 12 + bob;
+            int capeBotY = (arch == HeroArchetype.SCHOLAR) ? 29 : (arch == HeroArchetype.ROGUE ? 25 : 27);
+            if (isFall) capeBotY -= 3;
+            for (int y = capeTopY; y <= capeBotY; y++) {
+                double frac = (double) (y - capeTopY) / Math.max(1, capeBotY - capeTopY);
+                int trail = (int) Math.round(frac * (4.0 + capeWave));
+                int w = (arch == HeroArchetype.ROGUE) ? (3 + (int) (frac * 3)) : (4 + (int) (frac * 4));
+                int sx = cx - 4 - trail + lean / 2;
+                if (arch == HeroArchetype.ROGUE && y > 20 && (y % 2 == 0)) {
+                    // Split twin assassin scarf tails
+                    fillRect(im, sx, y, 2, 1, cloakMid);
+                    fillRect(im, sx + 3, y, 2, 1, cloakDk);
+                } else {
+                    fillRect(im, sx, y, w, 1, (frac < 0.35) ? cloakHi : ((frac < 0.72) ? cloakMid : cloakDk));
+                    if (arch == HeroArchetype.SCHOLAR && y == capeBotY) {
+                        fillRect(im, sx, y, w, 1, trimCol); // gold embroidered hem
+                    }
+                }
+            }
+
+            // Ranger's back quiver & fletched arrows peeking over shoulder
+            if (arch == HeroArchetype.RANGER) {
+                drawLine(im, cx - 6 + lean, 10 + bob, cx - 2 + lean, 18 + bob, LEATHER_DARK);
+                drawLine(im, cx - 5 + lean, 10 + bob, cx - 1 + lean, 18 + bob, LEATHER_MID);
+                setPixel(im, cx - 7 + lean, 8 + bob, PURE_WHITE);
+                setPixel(im, cx - 5 + lean, 8 + bob, CYAN_HI);
+                setPixel(im, cx - 6 + lean, 9 + bob, WOOD_HI);
+            }
+
+            // 2. Back Arm (swings opposite front leg)
+            int backArmX = cx - 3 + lean - stride / 2;
+            int backArmY = 15 + bob;
+            fillRect(im, backArmX, backArmY, 3, 6, armorDk);
+            setPixel(im, backArmX + 1, backArmY + 5, LEATHER_MID);
+
+            // 3. Articulated Legs & Boots (hip y=22 -> foot y=29..30)
+            drawHeroLimb(im, cx - 1 + lean, 22 + bob, cx + lLegX, lFootY, armorDk, bootDk, bootMid);
+            drawHeroLimb(im, cx + 1 + lean, 22 + bob, cx + rLegX, rFootY, armorMid, bootMid, armorHi);
+
+            // Scholar lower robe front skirt drape over legs
+            if (arch == HeroArchetype.SCHOLAR) {
+                for (int y = 21 + bob; y <= 28; y++) {
+                    int half = 3 + (y - (21 + bob)) / 3;
+                    fillRect(im, cx - half + lean, y, half * 2, 1, (y % 2 == 0) ? cloakMid : cloakDk);
+                }
+                fillRect(im, cx - 1 + lean, 21 + bob, 2, 7, trimCol);
+            }
+
+            // 4. Sculpted Torso, Armor / Tunic, Belt & Pauldron (3-tone folds + belt holsters/sheaths)
+            int ty = 13 + bob;
+            fillRect(im, cx - 4 + lean, ty, 8, 9, armorDk);
+            fillRect(im, cx - 3 + lean, ty + 1, 6, 7, armorMid);
+            fillRect(im, cx - 3 + lean, ty + 1, 3, 4, armorHi); // crisp chest specular bevel
+            setPixel(im, cx - 3 + lean, ty + 1, PURE_WHITE);    // warm 1px shoulder glint
+            // Waist belt & class clasp + sheath/holster accents
+            fillRect(im, cx - 4 + lean, ty + 7, 8, 2, LEATHER_DARK);
+            fillRect(im, cx - 4 + lean, ty + 7, 3, 1, LEATHER_MID);
+            fillRect(im, cx - 1 + lean, ty + 7, 2, 2, trimCol);
+
+            if (arch == HeroArchetype.KNIGHT) {
+                // Crimson surcoat drape, cross-engraved chestplate & sculpted steel pauldron
+                fillRect(im, cx - 5 + lean, ty, 3, 4, armorHi);
+                setPixel(im, cx - 5 + lean, ty, PURE_WHITE);
+                fillRect(im, cx - 4 + lean, ty + 3, 3, 2, cloakMid);
+                fillRect(im, cx + 2 + lean, ty, 3, 4, armorMid);
+                fillRect(im, cx - 1 + lean, ty + 2, 2, 4, trimCol); // gold chest cross
+                fillRect(im, cx - 2 + lean, ty + 3, 4, 1, trimCol);
+                fillRect(im, cx - 2 + lean, ty + 8, 4, 3, cloakMid); // crimson tasset
+                setPixel(im, cx - 1 + lean, ty + 10, trimCol);
+            } else if (arch == HeroArchetype.MERCENARY) {
+                // Open burnt-copper coat lapels, crimson neck scarf & embossed brass bandolier buckles
+                fillRect(im, cx - 4 + lean, ty, 3, 9, cloakMid);
+                fillRect(im, cx + 2 + lean, ty, 2, 9, cloakDk);
+                drawLine(im, cx - 3 + lean, ty + 1, cx + 2 + lean, ty + 6, LEATHER_MID);
+                setPixel(im, cx - 2 + lean, ty + 2, GOLD_HI); // brass bandolier buckle 1
+                setPixel(im, cx + 1 + lean, ty + 5, GOLD_HI); // brass bandolier buckle 2
+                fillRect(im, cx - 5 + lean, ty + 7, 2, 4, LEATHER_MID); // pistol holster
+                fillRect(im, cx - 4 + lean, ty - 1, 8, 2, RED_HEART); // scarf wrap
+                setPixel(im, cx - 3 + lean, ty - 1, RED_HI);
+            } else if (arch == HeroArchetype.SCHOLAR) {
+                // Gold gothic mantle shoulders, gilded runic chest trim & glowing cyan sigil
+                fillRect(im, cx - 5 + lean, ty, 10, 3, cloakHi);
+                fillRect(im, cx - 4 + lean, ty + 2, 8, 1, trimCol);
+                setPixel(im, cx - 4 + lean, ty, GOLD_HI);
+                setPixel(im, cx + 4 + lean, ty, GOLD_HI);
+                setPixel(im, cx + lean, ty + 4, eyeCol);
+                setPixel(im, cx + lean, ty + 5, PURE_WHITE);
+            } else if (arch == HeroArchetype.ROGUE) {
+                // Sleek belted shadow tunic, dark-iron pauldron & twin scabbard hilts at waist!
+                fillRect(im, cx - 5 + lean, ty, 4, 3, armorHi);
+                setPixel(im, cx - 5 + lean, ty, CYAN_HI);
+                drawLine(im, cx - 3 + lean, ty + 1, cx + 3 + lean, ty + 7, cloakHi);
+                setPixel(im, cx + lean, ty + 7, eyeCol);
+                // Twin waist dagger scabbard hilts angled behind & ahead of hip
+                drawLine(im, cx - 6 + lean, ty + 6, cx - 4 + lean, ty + 9, trimCol);
+                drawLine(im, cx + 3 + lean, ty + 7, cx + 5 + lean, ty + 9, GOLD_HI);
+            } else if (arch == HeroArchetype.RANGER) {
+                // Leaf-layered woodland shoulder mantle & diagonal quiver leather strap
+                fillRect(im, cx - 5 + lean, ty, 10, 3, cloakMid);
+                fillRect(im, cx - 4 + lean, ty, 5, 2, cloakHi);
+                setPixel(im, cx - 4 + lean, ty + 3, MOSS_LIGHT);
+                setPixel(im, cx + 3 + lean, ty + 3, cloakDk);
+                drawLine(im, cx - 3 + lean, ty + 2, cx + 2 + lean, ty + 7, LEATHER_LIGHT);
+                setPixel(im, cx - 1 + lean, ty + 4, GOLD_HI);
+            }
+
+            // 5. Head / Helm / Wide-Brim Hat / Gothic Hood (y=4..12)
+            int hy = 5 + bob;
+            int hx = cx + lean;
+            if (arch == HeroArchetype.KNIGHT) {
+                // Horned Dark-Gothic Paladin Helm + plumed crest + top-left rim light
+                fillRect(im, hx - 4, hy + 1, 8, 7, armorMid);
+                fillRect(im, hx - 3, hy, 6, 3, armorHi);
+                setPixel(im, hx - 2, hy, PURE_WHITE);
+                fillRect(im, hx + 1, hy + 2, 3, 5, armorDk);
+                // Flowing crimson crest plume & swept metallic helm horns/wings
+                fillRect(im, hx - 2, hy - 2, 3, 2, cloakMid);
+                setPixel(im, hx - 3, hy - 1, cloakHi);
+                drawLine(im, hx - 4, hy + 2, hx - 6, hy - 2, armorHi);
+                drawLine(im, hx - 3, hy + 2, hx - 5, hy - 1, armorMid);
+                drawLine(im, hx + 3, hy + 2, hx + 5, hy - 2, armorHi);
+                drawLine(im, hx + 2, hy + 2, hx + 4, hy - 1, armorMid);
+                fillRect(im, hx - 4, hy + 7, 8, 2, cloakMid);
+            } else if (arch == HeroArchetype.MERCENARY) {
+                // Wide-brim Gothic Hunter Hat + shadowed face + silver rim highlight
+                fillRect(im, hx - 3, hy + 3, 7, 5, SKIN_MID);
+                fillRect(im, hx - 3, hy + 3, 7, 2, SKIN_DARK);
+                fillRect(im, hx - 6, hy + 2, 13, 2, cloakDk); // wide brim
+                fillRect(im, hx - 5, hy + 2, 11, 1, cloakHi);
+                fillRect(im, hx - 3, hy - 1, 7, 3, cloakMid); // crown
+                fillRect(im, hx - 2, hy - 1, 4, 1, cloakHi);
+                fillRect(im, hx - 3, hy + 1, 7, 1, trimCol); // gold hatband
+            } else if (arch == HeroArchetype.SCHOLAR) {
+                // Pointed Ornate Gothic Arcane Hood + crisp 1px cyan/gold rim light
+                fillRect(im, hx - 4, hy + 1, 8, 7, cloakMid);
+                fillRect(im, hx - 5, hy + 2, 3, 6, cloakDk);
+                fillRect(im, hx - 3, hy - 1, 6, 3, cloakHi);
+                setPixel(im, hx - 2, hy - 2, cloakHi);
+                setPixel(im, hx - 3, hy, PURE_WHITE);
+                fillRect(im, hx + 3, hy + 1, 1, 6, trimCol); // gold hood trim
+            } else if (arch == HeroArchetype.ROGUE) {
+                // Sleek Shadow Assassin Cowl & Mask + sharp emerald rim glint
+                fillRect(im, hx - 4, hy + 1, 8, 7, cloakMid);
+                fillRect(im, hx - 3, hy, 6, 2, cloakHi);
+                setPixel(im, hx - 2, hy, CYAN_HI);
+                setPixel(im, hx - 5, hy + 3, cloakDk);
+                fillRect(im, hx - 2, hy + 6, 6, 2, armorDk); // lower face mask
+            } else {
+                // Ranger Woodland Hood + Sweeping Plume Feather
+                fillRect(im, hx - 4, hy + 1, 8, 7, cloakMid);
+                fillRect(im, hx - 3, hy, 6, 2, cloakHi);
+                setPixel(im, hx - 2, hy, MOSS_LIGHT);
+                drawLine(im, hx - 4, hy + 1, hx - 7, hy - 2, GOLD_HI);
+                setPixel(im, hx - 6, hy - 1, PURE_WHITE);
+            }
+
+            // 6. Front Arm (poised forward near weapon hand pivot)
+            int frontArmX = cx + 1 + lean + (isDash ? 2 : (stride / 3));
+            int frontArmY = 15 + bob + (isJump ? -1 : 0);
+            fillRect(im, frontArmX, frontArmY, 3, 5, armorHi);
+            setPixel(im, frontArmX + 2, frontArmY + 3, LEATHER_MID); // gauntlet/glove
+
+            // 7. Crisp 1px Dark-Ink Outline around the entire 32x32 frame
+            applyLocalOutline(im, ox, 32, 32, OUTLINE);
+
+            // 8. Draw Dark Visor / Shadowed Face Cavity + Luminous Class Eyes AFTER outline so they stay razor-sharp!
+            if (arch == HeroArchetype.KNIGHT) {
+                fillRect(im, hx - 1, hy + 4, 5, 2, OUTLINE);
+                setPixel(im, hx + 1, hy + 4, eyeCol);
+                setPixel(im, hx + 2, hy + 4, (f == 13 || isDash) ? PURE_WHITE : eyeCol);
+            } else if (arch == HeroArchetype.MERCENARY) {
+                fillRect(im, hx - 1, hy + 4, 5, 2, OUTLINE);
+                setPixel(im, hx + 1, hy + 4, eyeCol);
+                setPixel(im, hx + 3, hy + 4, eyeCol);
+            } else {
+                // Hooded face shadow cavity (Scholar, Rogue, Ranger)
+                fillRect(im, hx - 1, hy + 3, 5, 4, OUTLINE);
+                setPixel(im, hx,     hy + 4, eyeCol);
+                setPixel(im, hx + 2, hy + 4, (f == 13 || isDash) ? PURE_WHITE : eyeCol);
+                if (arch == HeroArchetype.SCHOLAR) {
+                    setPixel(im, hx, hy + 5, CYAN_MID);
+                    setPixel(im, hx + 2, hy + 5, CYAN_MID);
+                }
+            }
+
+            // 9. Dash / Attack-Lunge Motion Wisps on Frame 19
+            if (isDash) {
+                for (int y = 10; y <= 24; y += 4) {
+                    for (int x = 1; x <= 6; x++) {
+                        if ((im.getRGB(ox + x, y) >>> 24) == 0) {
+                            im.setRGB(ox + x, y, (eyeCol & 0x00FFFFFF) | ((x * 34) << 24));
+                        }
+                    }
+                }
+            }
+        }
+        return im;
+    }
+
+    private static void drawHeroLimb(BufferedImage im, int x0, int y0, int x1, int y1,
+                                     int legCol, int bootDk, int bootMid) {
+        drawLine(im, x0, y0, x1, y1 - 2, legCol);
+        drawLine(im, x0 + 1, y0, x1 + 1, y1 - 2, legCol);
+        fillRect(im, x1 - 1, y1 - 3, 4, 3, bootDk);
+        fillRect(im, x1, y1 - 3, 3, 2, bootMid);
+        setPixel(im, x1 + 2, y1 - 1, bootDk); // boot toe
+    }
+
     static BufferedImage buildPlayer() {
         BufferedImage im = new BufferedImage(320, 32, BufferedImage.TYPE_INT_ARGB);
 
@@ -919,60 +1241,46 @@ public final class AssetGenerator {
     }
 
     // =========================================================================
-    // 7. WEAPONS (640x32, 20 frames of 32x32)
+    // 7. COHESIVE DARK-GOTHIC WEAPONS (640x32, 20 frames of 32x32)
+    // All weapons horizontally oriented right (grip near x=6..9, y=16) with
+    // unified 1px dark-ink OUTLINE and 3-tone shading matching hero sprites.
     // =========================================================================
     static BufferedImage buildWeapons() {
-        BufferedImage im = new BufferedImage(640, 32, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage im = new BufferedImage(832, 32, BufferedImage.TYPE_INT_ARGB);
 
-        // 0: Iron Shortsword
+        // 0: Iron Shortsword (horizontal right, brass crossguard, tapered steel fuller)
         int ox0 = 0;
-        fillRect(im, ox0 + 5, 24, 3, 3, GOLD_MID);
-        setPixel(im, ox0 + 6, 25, GOLD_HI);
-        drawLine(im, ox0 + 7, 23, ox0 + 10, 20, LEATHER_MID);
-        drawLine(im, ox0 + 8, 24, ox0 + 11, 21, LEATHER_DARK);
-        // Winged gold crossguard
-        drawLine(im, ox0 + 8, 17, ox0 + 14, 23, GOLD_MID);
-        drawLine(im, ox0 + 9, 17, ox0 + 14, 22, GOLD_HI);
-        // Double-edged steel blade with fuller
-        for (int i = 0; i < 14; i++) {
-            int bx = ox0 + 12 + i, by = 19 - i;
-            setPixel(im, bx - 1, by - 1, STEEL_HI);
-            setPixel(im, bx, by - 1, PURE_WHITE);
-            setPixel(im, bx, by, (i < 10) ? STEEL_DARK : STEEL_LIGHT); // fuller
-            setPixel(im, bx + 1, by, STEEL_LIGHT);
-            setPixel(im, bx + 1, by + 1, STEEL_MID);
-        }
-        setPixel(im, ox0 + 26, 4, PURE_WHITE);
+        fillRect(im, ox0 + 3, 14, 3, 4, GOLD_MID);
+        setPixel(im, ox0 + 4, 15, GOLD_HI);
+        fillRect(im, ox0 + 6, 15, 4, 2, LEATHER_MID);
+        fillRect(im, ox0 + 6, 16, 4, 1, LEATHER_DARK);
+        fillRect(im, ox0 + 10, 11, 2, 10, GOLD_MID);
+        fillRect(im, ox0 + 10, 12, 1, 4, GOLD_HI);
+        fillRect(im, ox0 + 12, 14, 13, 4, STEEL_MID);
+        fillRect(im, ox0 + 12, 14, 14, 1, STEEL_HI);
+        fillRect(im, ox0 + 12, 15, 10, 1, STEEL_DARK);
+        fillRect(im, ox0 + 25, 15, 3, 2, STEEL_HI);
+        setPixel(im, ox0 + 28, 15, PURE_WHITE);
         applyLocalOutline(im, ox0, 32, 32, OUTLINE);
 
-        // 1: Titan Greatsword
+        // 1: Titan Greatsword (heavy notched dark-steel cleaver with crimson rune fuller)
         int ox1 = 32;
-        fillRect(im, ox1 + 3, 25, 4, 4, PURPLE_MID);
-        setPixel(im, ox1 + 4, 26, PURPLE_HI);
-        for (int i = 0; i < 4; i++) {
-            setPixel(im, ox1 + 6 + i, 25 - i, LEATHER_DARK);
-            setPixel(im, ox1 + 7 + i, 25 - i, LEATHER_MID);
-        }
-        // Heavy iron & gold crossguard
-        drawLine(im, ox1 + 6, 17, ox1 + 14, 25, STEEL_DARK);
-        drawLine(im, ox1 + 7, 17, ox1 + 14, 24, STEEL_LIGHT);
-        fillRect(im, ox1 + 9, 20, 3, 3, GOLD_HI);
-        // Massive broad notched blade with crimson rune fuller
-        for (int i = 0; i < 16; i++) {
-            int bx = ox1 + 11 + i, by = 20 - i;
-            setPixel(im, bx - 2, by - 1, STEEL_HI);
-            setPixel(im, bx - 1, by - 1, STEEL_LIGHT);
-            setPixel(im, bx - 1, by, (i >= 2 && i <= 11) ? RED_HEART : STEEL_MID);
-            setPixel(im, bx, by, (i >= 3 && i <= 10) ? RED_HI : STEEL_MID);
-            setPixel(im, bx + 1, by, STEEL_DARK);
-            setPixel(im, bx + 1, by + 1, STEEL_DARK);
-        }
-        // Notches & tip
-        setPixel(im, ox1 + 27, 3, PURE_WHITE);
-        setPixel(im, ox1 + 26, 3, STEEL_HI);
+        fillRect(im, ox1 + 2, 14, 3, 4, PURPLE_MID);
+        setPixel(im, ox1 + 3, 15, PURPLE_HI);
+        fillRect(im, ox1 + 5, 15, 4, 2, LEATHER_DARK);
+        fillRect(im, ox1 + 9, 10, 3, 12, STEEL_DARK);
+        fillRect(im, ox1 + 9, 11, 2, 5, STEEL_LIGHT);
+        fillRect(im, ox1 + 10, 15, 2, 2, GOLD_HI);
+        fillRect(im, ox1 + 12, 13, 15, 6, STEEL_MID);
+        fillRect(im, ox1 + 12, 13, 16, 2, STEEL_HI);
+        fillRect(im, ox1 + 12, 17, 14, 2, STEEL_DARK);
+        fillRect(im, ox1 + 14, 15, 9, 2, RED_HEART);
+        fillRect(im, ox1 + 15, 15, 6, 1, RED_HI);
+        fillRect(im, ox1 + 27, 14, 3, 4, STEEL_HI);
+        setPixel(im, ox1 + 30, 15, PURE_WHITE);
         applyLocalOutline(im, ox1, 32, 32, OUTLINE);
 
-        // 2: Royal Bow (curved forward toward right, string on left, arrow pointing right)
+        // 2: Enchanted Longbow (recurve limbs curved right, string left, arrow pointing right)
         int ox2 = 64;
         int[] bowX = {12, 14, 16, 17, 18, 18, 18, 17, 16, 14, 12};
         int[] bowY = {4,  6,  9,  12, 15, 16, 17, 20, 23, 26, 28};
@@ -980,11 +1288,9 @@ public final class AssetGenerator {
             drawLine(im, ox2 + bowX[k], bowY[k], ox2 + bowX[k + 1], bowY[k + 1], WOOD_MID);
             drawLine(im, ox2 + bowX[k] + 1, bowY[k], ox2 + bowX[k + 1] + 1, bowY[k + 1], WOOD_HI);
         }
-        // Gold limb tips & leather grip
         fillRect(im, ox2 + 11, 3, 3, 2, GOLD_HI);
         fillRect(im, ox2 + 11, 27, 3, 2, GOLD_HI);
         fillRect(im, ox2 + 17, 14, 3, 4, LEATHER_DARK);
-        // Bowstring (left) & nocked arrow pointing right
         drawLine(im, ox2 + 12, 4, ox2 + 12, 27, CREAM_HI);
         drawLine(im, ox2 + 11, 16, ox2 + 25, 16, WOOD_LIGHT);
         fillRect(im, ox2 + 24, 15, 3, 3, STEEL_HI);
@@ -995,189 +1301,165 @@ public final class AssetGenerator {
 
         // 3: Flintlock Revolver
         int ox3 = 96;
-        // Carved walnut grip & brass buttcap
         for (int i = 0; i < 7; i++) {
             fillRect(im, ox3 + 6 - i / 2, 16 + i, 4, 1, (i % 2 == 0) ? WOOD_MID : WOOD_LIGHT);
         }
         fillRect(im, ox3 + 3, 22, 4, 2, GOLD_MID);
-        // Rotating steel cylinder
         fillRect(im, ox3 + 9, 12, 6, 6, STEEL_MID);
         fillRect(im, ox3 + 10, 12, 4, 2, STEEL_HI);
         setPixel(im, ox3 + 11, 14, STEEL_DARK);
         setPixel(im, ox3 + 13, 16, STEEL_DARK);
-        // Long octagonal steel barrel & gold front sight
         fillRect(im, ox3 + 15, 12, 13, 4, STEEL_MID);
         fillRect(im, ox3 + 15, 12, 13, 2, STEEL_HI);
         setPixel(im, ox3 + 27, 11, GOLD_HI);
-        // Hammer & trigger guard
         fillRect(im, ox3 + 7, 11, 2, 2, GOLD_MID);
         drawRect(im, ox3 + 9, 17, 4, 3, GOLD_DARK);
         applyLocalOutline(im, ox3, 32, 32, OUTLINE);
 
-        // 4: Staff of Embers
+        // 4: Staff of Embers (horizontal arcane stave with gold prongs & blazing ember orb)
         int ox4 = 128;
-        for (int i = 0; i < 18; i++) {
-            int sx = ox4 + 4 + i, sy = 27 - i;
-            setPixel(im, sx, sy, WOOD_DARK);
-            setPixel(im, sx + 1, sy, WOOD_MID);
-            if (i % 4 == 0) setPixel(im, sx + 1, sy, WOOD_HI);
-        }
-        // Gold socket collar & twin claw prongs
-        fillRect(im, ox4 + 19, 8, 4, 4, GOLD_MID);
-        setPixel(im, ox4 + 20, 9, GOLD_HI);
-        drawLine(im, ox4 + 20, 8, ox4 + 20, 4, GOLD_HI);
-        drawLine(im, ox4 + 23, 11, ox4 + 27, 11, GOLD_HI);
-        // Glowing blazing ember ruby
-        fillCircle(im, ox4 + 24, 7, 3, FIRE_MID);
-        fillCircle(im, ox4 + 24, 7, 2, FIRE_LIGHT);
-        setPixel(im, ox4 + 24, 6, FIRE_HI);
-        setPixel(im, ox4 + 23, 6, PURE_WHITE);
+        fillRect(im, ox4 + 3, 15, 18, 2, WOOD_DARK);
+        fillRect(im, ox4 + 3, 15, 18, 1, WOOD_MID);
+        for (int x = 5; x < 20; x += 4) setPixel(im, ox4 + x, 15, WOOD_HI);
+        fillRect(im, ox4 + 19, 13, 3, 6, GOLD_MID);
+        fillRect(im, ox4 + 20, 14, 1, 4, GOLD_HI);
+        fillRect(im, ox4 + 22, 11, 5, 2, GOLD_HI);
+        fillRect(im, ox4 + 22, 19, 5, 2, GOLD_MID);
+        fillCircle(im, ox4 + 25, 16, 3, FIRE_MID);
+        fillCircle(im, ox4 + 25, 16, 2, FIRE_LIGHT);
+        setPixel(im, ox4 + 24, 15, PURE_WHITE);
         applyLocalOutline(im, ox4, 32, 32, OUTLINE);
-        setPixel(im, ox4 + 26, 3, FIRE_HI);
-        setPixel(im, ox4 + 28, 6, FIRE_LIGHT);
+        setPixel(im, ox4 + 29, 13, FIRE_HI);
+        setPixel(im, ox4 + 29, 18, FIRE_LIGHT);
 
-        // 5: Shadow Daggers (crossed dual obsidian blades with violet runes)
+        // 5: Twin Daggers (paired sleek dark-obsidian & emerald-rune blades)
         int ox5 = 160;
-        // Dagger A (bottom-left to top-right)
-        drawLine(im, ox5 + 5, 25, ox5 + 8, 22, GOLD_MID);
-        drawLine(im, ox5 + 7, 20, ox5 + 10, 23, GOLD_HI);
-        for (int i = 0; i < 13; i++) {
-            int dx = ox5 + 9 + i, dy = 21 - i;
-            setPixel(im, dx, dy, PURPLE_DARK);
-            setPixel(im, dx + 1, dy, PURPLE_MID);
-            setPixel(im, dx, dy - 1, PURPLE_HI);
-            if (i == 4 || i == 8) setPixel(im, dx, dy, CYAN_HI);
-        }
-        setPixel(im, ox5 + 22, 7, PURE_WHITE);
-        // Dagger B (top-left to bottom-right)
-        drawLine(im, ox5 + 6, 8, ox5 + 9, 11, GOLD_MID);
-        for (int i = 0; i < 12; i++) {
-            int dx = ox5 + 9 + i, dy = 11 + i;
-            setPixel(im, dx, dy, PURPLE_DARK);
-            setPixel(im, dx + 1, dy, PURPLE_LIGHT);
-            setPixel(im, dx, dy + 1, PURPLE_MID);
-        }
-        setPixel(im, ox5 + 21, 23, PURE_WHITE);
+        // Upper dagger
+        fillRect(im, ox5 + 4, 11, 4, 2, LEATHER_DARK);
+        fillRect(im, ox5 + 8, 9, 2, 6, GOLD_HI);
+        fillRect(im, ox5 + 10, 10, 14, 3, 0xFF283440);
+        fillRect(im, ox5 + 10, 10, 15, 1, STEEL_HI);
+        fillRect(im, ox5 + 13, 11, 7, 1, 0xFF42ff88);
+        setPixel(im, ox5 + 25, 11, PURE_WHITE);
+        // Lower dagger
+        fillRect(im, ox5 + 6, 19, 4, 2, LEATHER_DARK);
+        fillRect(im, ox5 + 10, 17, 2, 6, GOLD_MID);
+        fillRect(im, ox5 + 12, 18, 14, 3, 0xFF283440);
+        fillRect(im, ox5 + 12, 18, 15, 1, STEEL_HI);
+        fillRect(im, ox5 + 15, 19, 7, 1, CYAN_HI);
+        setPixel(im, ox5 + 27, 19, PURE_WHITE);
         applyLocalOutline(im, ox5, 32, 32, OUTLINE);
 
         // 6: Heavy Crossbow
         int ox6 = 192;
-        // Wooden stock & grip
-        fillRect(im, ox6 + 5, 15, 19, 4, WOOD_MID);
-        fillRect(im, ox6 + 5, 15, 19, 1, WOOD_HI);
-        fillRect(im, ox6 + 6, 19, 4, 4, WOOD_DARK);
-        fillRect(im, ox6 + 10, 15, 4, 4, GOLD_MID); // brass inlay
-        // Steel bow prod & stirrup
+        fillRect(im, ox6 + 4, 15, 20, 4, WOOD_MID);
+        fillRect(im, ox6 + 4, 15, 20, 1, WOOD_HI);
+        fillRect(im, ox6 + 5, 19, 4, 4, WOOD_DARK);
+        fillRect(im, ox6 + 10, 15, 4, 4, GOLD_MID);
         for (int y = 5; y <= 26; y++) {
             int curve = Math.abs(y - 16) / 3;
             setPixel(im, ox6 + 21 - curve, y, STEEL_MID);
             setPixel(im, ox6 + 22 - curve, y, STEEL_HI);
         }
-        drawLine(im, ox6 + 17, 6, ox6 + 17, 25, CREAM_HI); // taut bowstring
-        // Heavy loaded bolt
+        drawLine(im, ox6 + 17, 6, ox6 + 17, 25, CREAM_HI);
         drawLine(im, ox6 + 10, 14, ox6 + 27, 14, STEEL_LIGHT);
         fillRect(im, ox6 + 26, 13, 3, 3, GOLD_HI);
         setPixel(im, ox6 + 29, 14, PURE_WHITE);
         applyLocalOutline(im, ox6, 32, 32, OUTLINE);
 
-        // 7: Glacial Wand
+        // 7: Glacial Wand (horizontal frost crystal rod)
         int ox7 = 224;
-        for (int i = 0; i < 16; i++) {
-            int wx = ox7 + 5 + i, wy = 26 - i;
-            setPixel(im, wx, wy, CYAN_DARK);
-            setPixel(im, wx + 1, wy, (i % 3 == 0) ? STEEL_HI : CYAN_MID);
-        }
-        fillRect(im, ox7 + 19, 9, 3, 3, STEEL_HI);
-        // Faceted ice crystal cluster
-        fillCircle(im, ox7 + 23, 7, 4, CYAN_MID);
-        fillCircle(im, ox7 + 23, 7, 3, CYAN_LIGHT);
-        fillRect(im, ox7 + 22, 4, 2, 5, CYAN_HI);
-        setPixel(im, ox7 + 23, 5, PURE_WHITE);
-        setPixel(im, ox7 + 23, 2, CYAN_HI);
-        setPixel(im, ox7 + 27, 7, CYAN_HI);
+        fillRect(im, ox7 + 4, 15, 16, 2, CYAN_DARK);
+        fillRect(im, ox7 + 4, 15, 16, 1, STEEL_HI);
+        fillRect(im, ox7 + 19, 13, 3, 6, STEEL_HI);
+        fillCircle(im, ox7 + 24, 16, 4, CYAN_MID);
+        fillCircle(im, ox7 + 24, 16, 3, CYAN_LIGHT);
+        fillRect(im, ox7 + 23, 14, 3, 3, CYAN_HI);
+        setPixel(im, ox7 + 24, 15, PURE_WHITE);
+        setPixel(im, ox7 + 29, 16, CYAN_HI);
         applyLocalOutline(im, ox7, 32, 32, OUTLINE);
-        setPixel(im, ox7 + 19, 4, PURE_WHITE);
-        setPixel(im, ox7 + 27, 11, CYAN_HI);
 
-        // 8: Thunder Halberd
+        // 8: Consecrated Halberd (long horizontal gothic polearm + crescent axe + spear tip)
         int ox8 = 256;
-        for (int i = 0; i < 20; i++) {
-            int hx = ox8 + 3 + i, hy = 28 - i;
-            setPixel(im, hx, hy, WOOD_DARK);
-            setPixel(im, hx + 1, hy, WOOD_MID);
-        }
-        // Gold socket collar
-        fillRect(im, ox8 + 19, 8, 4, 4, GOLD_MID);
-        setPixel(im, ox8 + 20, 9, GOLD_HI);
-        // Spear tip
-        drawLine(im, ox8 + 22, 8, ox8 + 27, 3, STEEL_LIGHT);
-        drawLine(im, ox8 + 23, 8, ox8 + 27, 4, STEEL_HI);
-        setPixel(im, ox8 + 28, 3, PURE_WHITE);
-        // Sweeping crescent axe blade
-        for (int y = 4; y <= 14; y++) {
-            int span = (y < 9) ? (y - 3) : (15 - y);
-            for (int dx = 0; dx < span; dx++) {
-                int c = (dx == span - 1) ? STEEL_HI : (dx >= span - 2) ? STEEL_LIGHT : STEEL_MID;
-                setPixel(im, ox8 + 22 + dx, y + 2, c);
+        fillRect(im, ox8 + 2, 15, 22, 2, WOOD_DARK);
+        fillRect(im, ox8 + 2, 15, 22, 1, WOOD_MID);
+        fillRect(im, ox8 + 20, 13, 3, 6, GOLD_MID);
+        setPixel(im, ox8 + 21, 14, GOLD_HI);
+        // Forward spear point
+        fillRect(im, ox8 + 23, 14, 6, 4, STEEL_MID);
+        fillRect(im, ox8 + 23, 14, 7, 2, STEEL_HI);
+        setPixel(im, ox8 + 30, 15, PURE_WHITE);
+        // Lower sweeping crescent axe blade
+        for (int dx = 0; dx < 8; dx++) {
+            int depth = 5 - Math.abs(dx - 3);
+            for (int dy = 0; dy < depth; dy++) {
+                int c = (dy == depth - 1) ? STEEL_HI : ((dy == depth - 2) ? STEEL_LIGHT : STEEL_MID);
+                setPixel(im, ox8 + 18 + dx, 18 + dy, c);
             }
         }
-        // Back spike
-        drawLine(im, ox8 + 18, 8, ox8 + 15, 5, STEEL_LIGHT);
+        // Upper armor-piercing fluke spike
+        drawLine(im, ox8 + 21, 13, ox8 + 19, 9, STEEL_HI);
         applyLocalOutline(im, ox8, 32, 32, OUTLINE);
-        // Crackling cyan lightning spark
-        setPixel(im, ox8 + 27, 10, CYAN_HI);
-        setPixel(im, ox8 + 28, 9, PURE_WHITE);
-        setPixel(im, ox8 + 26, 12, CYAN_LIGHT);
+        setPixel(im, ox8 + 26, 20, GOLD_HI);
 
-        // 9: Sun-Forged Broadsword (golden glowing fuller & winged sun guard)
+        // 9: Sun-Forged Broadsword (horizontal radiant broadsword with winged sun crossguard)
         int ox9 = 9 * 32;
-        fillRect(im, ox9 + 4, 24, 4, 4, GOLD_HI);
-        drawLine(im, ox9 + 6, 23, ox9 + 11, 18, LEATHER_MID);
-        drawLine(im, ox9 + 7, 15, ox9 + 16, 24, GOLD_HI);
-        drawLine(im, ox9 + 8, 15, ox9 + 16, 23, FIRE_LIGHT);
-        for (int i = 0; i < 16; i++) {
-            int bx = ox9 + 11 + i, by = 19 - i;
-            setPixel(im, bx, by, GOLD_HI);
-            setPixel(im, bx + 1, by, STEEL_HI);
-            setPixel(im, bx - 1, by, FIRE_LIGHT);
-            setPixel(im, bx, by + 1, STEEL_MID);
-        }
-        setPixel(im, ox9 + 27, 3, PURE_WHITE);
+        fillRect(im, ox9 + 2, 14, 3, 4, GOLD_MID);
+        setPixel(im, ox9 + 3, 15, GOLD_HI);
+        fillRect(im, ox9 + 5, 15, 4, 2, RED_DARK);
+        // Winged gold crossguard
+        fillRect(im, ox9 + 9, 10, 3, 12, GOLD_MID);
+        fillRect(im, ox9 + 10, 9, 2, 14, GOLD_HI);
+        setPixel(im, ox9 + 10, 15, FIRE_HI);
+        // Broad steel blade with radiant gold fuller
+        fillRect(im, ox9 + 12, 13, 14, 6, STEEL_MID);
+        fillRect(im, ox9 + 12, 13, 15, 2, STEEL_HI);
+        fillRect(im, ox9 + 12, 17, 13, 2, STEEL_DARK);
+        fillRect(im, ox9 + 13, 15, 11, 2, GOLD_HI);
+        fillRect(im, ox9 + 26, 14, 3, 4, STEEL_HI);
+        setPixel(im, ox9 + 29, 15, PURE_WHITE);
         applyLocalOutline(im, ox9, 32, 32, OUTLINE);
 
-        // 10: Trench Flintlock (compact double-banded brass & iron pistol)
+        // 10: Aether Machine-Pistol (compact dark-iron automatic pistol + brass bands + vertical mag)
         int ox10 = 10 * 32;
         fillRect(im, ox10 + 5, 16, 4, 7, WOOD_MID);
         fillRect(im, ox10 + 4, 22, 4, 2, GOLD_MID);
-        fillRect(im, ox10 + 8, 12, 17, 5, STEEL_DARK);
-        fillRect(im, ox10 + 8, 12, 17, 2, STEEL_LIGHT);
+        fillRect(im, ox10 + 14, 17, 3, 7, STEEL_DARK); // extended magazine
+        fillRect(im, ox10 + 8, 12, 18, 5, STEEL_DARK);
+        fillRect(im, ox10 + 8, 12, 18, 2, STEEL_LIGHT);
         fillRect(im, ox10 + 18, 12, 3, 5, GOLD_MID);
-        setPixel(im, ox10 + 25, 13, FIRE_HI);
+        setPixel(im, ox10 + 26, 13, CYAN_HI);
         applyLocalOutline(im, ox10, 32, 32, OUTLINE);
 
-        // 11: Marksman Revolver (silver barrel with gold drum & green laser sight)
+        // 11: Marksman Revolver (silver barrel + ornate gold cylinder + emerald sight)
         int ox11 = 11 * 32;
         fillRect(im, ox11 + 5, 17, 4, 6, LEATHER_MID);
         fillRect(im, ox11 + 9, 12, 6, 6, GOLD_MID);
         fillRect(im, ox11 + 10, 12, 4, 2, GOLD_HI);
         fillRect(im, ox11 + 15, 11, 14, 4, STEEL_HI);
         fillRect(im, ox11 + 15, 14, 14, 2, STEEL_MID);
-        fillRect(im, ox11 + 26, 9, 2, 2, MOSS_LIGHT);
+        fillRect(im, ox11 + 26, 9, 2, 2, 0xFF42ff88);
         setPixel(im, ox11 + 12, 14, PURE_WHITE);
         applyLocalOutline(im, ox11, 32, 32, OUTLINE);
 
-        // 12: Void-Magic Burst (amethyst-crested void wand)
+        // 12: Void Grimoire (ornate gothic leather spellbook with brass clasps & glowing void sigil)
         int ox12 = 12 * 32;
-        for (int i = 0; i < 16; i++) {
-            setPixel(im, ox12 + 5 + i, 26 - i, PURPLE_DARK);
-            setPixel(im, ox12 + 6 + i, 26 - i, PURPLE_MID);
-        }
-        fillCircle(im, ox12 + 23, 8, 4, PURPLE_MID);
-        fillCircle(im, ox12 + 23, 8, 2, PURPLE_HI);
-        setPixel(im, ox12 + 22, 7, PURE_WHITE);
+        fillRect(im, ox12 + 8, 8, 16, 17, PURPLE_DARK);
+        fillRect(im, ox12 + 10, 9, 13, 15, PURPLE_MID);
+        fillRect(im, ox12 + 8, 8, 3, 17, 0xFF1e102e); // spine
+        fillRect(im, ox12 + 22, 10, 2, 13, CREAM_HI); // parchment pages edge
+        // Gold corner clasps
+        fillRect(im, ox12 + 9, 8, 3, 3, GOLD_HI);
+        fillRect(im, ox12 + 20, 8, 3, 3, GOLD_HI);
+        fillRect(im, ox12 + 9, 22, 3, 3, GOLD_HI);
+        fillRect(im, ox12 + 20, 22, 3, 3, GOLD_HI);
+        // Glowing arcane eye / rune sigil on cover
+        fillCircle(im, ox12 + 16, 16, 3, CYAN_MID);
+        fillRect(im, ox12 + 15, 15, 2, 2, CYAN_HI);
+        setPixel(im, ox12 + 16, 16, PURE_WHITE);
         applyLocalOutline(im, ox12, 32, 32, OUTLINE);
 
-        // 13: Rune Energy Pistol (cyan-rune infused obsidian sidearm)
+        // 13: Rune Energy Pistol (obsidian sidearm with glowing cyan rune chamber)
         int ox13 = 13 * 32;
         fillRect(im, ox13 + 5, 16, 4, 7, STEEL_DARK);
         fillRect(im, ox13 + 9, 11, 18, 6, STEEL_MID);
@@ -1186,28 +1468,29 @@ public final class AssetGenerator {
         setPixel(im, ox13 + 27, 13, PURE_WHITE);
         applyLocalOutline(im, ox13, 32, 32, OUTLINE);
 
-        // 14: Sawed-Off Scattergun (twin brass barrels & oak stock)
+        // 14: Sawed-Off Scattergun (twin stacked steel barrels & carved oak stock)
         int ox14 = 14 * 32;
         fillRect(im, ox14 + 3, 17, 6, 6, WOOD_MID);
         fillRect(im, ox14 + 4, 17, 5, 2, WOOD_HI);
-        fillRect(im, ox14 + 9, 12, 15, 3, STEEL_LIGHT);
-        fillRect(im, ox14 + 9, 15, 15, 3, STEEL_DARK);
+        fillRect(im, ox14 + 9, 12, 16, 3, STEEL_LIGHT);
+        fillRect(im, ox14 + 9, 15, 16, 3, STEEL_DARK);
         fillRect(im, ox14 + 13, 12, 3, 6, GOLD_MID);
-        setPixel(im, ox14 + 24, 13, FIRE_LIGHT);
+        setPixel(im, ox14 + 25, 13, FIRE_LIGHT);
         applyLocalOutline(im, ox14, 32, 32, OUTLINE);
 
-        // 15: High-Caliber Rail-Rifle (long turquoise magnetic coils & stock)
+        // 15: Eldorian Enforcer Rifle (M1 Garand-style full walnut stock, blued barrel & brass receiver)
         int ox15 = 15 * 32;
-        fillRect(im, ox15 + 2, 16, 7, 5, WOOD_DARK);
-        fillRect(im, ox15 + 8, 12, 21, 5, STEEL_MID);
-        fillRect(im, ox15 + 11, 11, 4, 7, CYAN_MID);
-        fillRect(im, ox15 + 17, 11, 4, 7, CYAN_MID);
-        fillRect(im, ox15 + 23, 11, 4, 7, CYAN_LIGHT);
-        fillRect(im, ox15 + 10, 14, 19, 1, CYAN_HI);
-        setPixel(im, ox15 + 29, 14, PURE_WHITE);
+        fillRect(im, ox15 + 2, 16, 8, 5, WOOD_MID);
+        fillRect(im, ox15 + 3, 16, 7, 2, WOOD_HI);
+        fillRect(im, ox15 + 9, 14, 13, 4, WOOD_MID);
+        fillRect(im, ox15 + 10, 14, 11, 1, WOOD_HI);
+        fillRect(im, ox15 + 10, 12, 6, 3, GOLD_MID); // brass en-bloc receiver
+        fillRect(im, ox15 + 16, 12, 14, 3, STEEL_DARK);
+        fillRect(im, ox15 + 16, 12, 14, 1, STEEL_HI);
+        setPixel(im, ox15 + 28, 11, GOLD_HI); // front blade sight
         applyLocalOutline(im, ox15, 32, 32, OUTLINE);
 
-        // 16: Abyssal Brass Railcannon (ornate heavy gold/brass coil cannon)
+        // 16: Abyssal Railcannon (ornate heavy brass coil cannon with molten core)
         int ox16 = 16 * 32;
         fillRect(im, ox16 + 3, 16, 6, 6, GOLD_DARK);
         fillRect(im, ox16 + 8, 10, 21, 8, GOLD_MID);
@@ -1218,51 +1501,129 @@ public final class AssetGenerator {
         setPixel(im, ox16 + 29, 14, PURE_WHITE);
         applyLocalOutline(im, ox16, 32, 32, OUTLINE);
 
-        // 17: Heavy Cutlass (broad curved pirate/mercenary blade with ornate gold basket guard)
+        // 17: Heavy Cutlass (horizontal curved dark-steel saber with gold basket knuckle-guard)
         int ox17 = 17 * 32;
-        fillRect(im, ox17 + 4, 24, 3, 4, GOLD_MID);
-        drawLine(im, ox17 + 6, 23, ox17 + 10, 19, LEATHER_DARK);
-        drawLine(im, ox17 + 6, 18, ox17 + 12, 24, GOLD_HI);
-        drawLine(im, ox17 + 5, 22, ox17 + 9, 25, GOLD_LIGHT); // basket knuckle-bow
-        for (int i = 0; i < 16; i++) {
-            int cx = ox17 + 10 + i;
-            int cy = 19 - i + (int) Math.round(Math.sin(i * 0.22) * -1.8);
-            fillRect(im, cx, cy - 1, 2, 3, STEEL_LIGHT);
-            setPixel(im, cx, cy - 1, STEEL_HI);
-            setPixel(im, cx + 1, cy + 1, STEEL_DARK);
+        fillRect(im, ox17 + 4, 15, 5, 2, LEATHER_DARK);
+        drawRect(im, ox17 + 4, 16, 6, 5, GOLD_MID); // basket knuckle-bow
+        fillRect(im, ox17 + 9, 12, 2, 8, GOLD_HI);
+        for (int i = 0; i < 18; i++) {
+            int cx = ox17 + 11 + i;
+            int curve = (i > 9) ? -((i - 9) / 3) : 0;
+            int w = (i > 14) ? 2 : 4;
+            fillRect(im, cx, 14 + curve, 1, w, STEEL_MID);
+            setPixel(im, cx, 14 + curve, STEEL_HI);
+            setPixel(im, cx, 14 + curve + w - 1, STEEL_DARK);
         }
-        setPixel(im, ox17 + 26, 4, PURE_WHITE);
+        setPixel(im, ox17 + 29, 12, PURE_WHITE);
         applyLocalOutline(im, ox17, 32, 32, OUTLINE);
 
-        // 18: Broken Staff (splintered wooden staff with cracked dim crystal shards - Scholar parry stave)
+        // 18: Broken Staff (horizontal splintered oak stave with jagged fork & dim amethyst shard)
         int ox18 = 18 * 32;
-        for (int i = 0; i < 16; i++) {
-            int sx = ox18 + 5 + i, sy = 26 - i;
-            setPixel(im, sx, sy, WOOD_DARK);
-            setPixel(im, sx + 1, sy, WOOD_MID);
-            if (i % 5 == 0) setPixel(im, sx, sy - 1, WOOD_LIGHT);
-        }
-        // Cracked wooden fork & dull amethyst sliver
-        drawLine(im, ox18 + 20, 10, ox18 + 24, 5, WOOD_LIGHT);
-        drawLine(im, ox18 + 21, 11, ox18 + 25, 11, WOOD_DARK);
-        setPixel(im, ox18 + 23, 8, PURPLE_LIGHT);
-        setPixel(im, ox18 + 24, 7, PURPLE_DARK);
-        setPixel(im, ox18 + 27, 4, CYAN_DARK);
+        fillRect(im, ox18 + 3, 15, 17, 2, WOOD_DARK);
+        fillRect(im, ox18 + 4, 15, 15, 1, WOOD_MID);
+        drawLine(im, ox18 + 20, 15, ox18 + 25, 12, WOOD_LIGHT);
+        drawLine(im, ox18 + 20, 16, ox18 + 24, 18, WOOD_DARK);
+        fillRect(im, ox18 + 24, 14, 3, 3, PURPLE_MID);
+        setPixel(im, ox18 + 25, 14, PURPLE_HI);
         applyLocalOutline(im, ox18, 32, 32, OUTLINE);
 
-        // 19: Ranger's Small Dagger (compact steel hunting dirk with emerald wrap & brass crossguard)
+        // 19: Ranger's Small Dagger (compact horizontal hunting dirk with woodland wrap & brass guard)
         int ox19 = 19 * 32;
-        fillRect(im, ox19 + 7, 22, 3, 3, GOLD_MID);
-        drawLine(im, ox19 + 9, 21, ox19 + 12, 18, MOSS_MID);
-        drawLine(im, ox19 + 10, 15, ox19 + 15, 20, GOLD_HI);
-        for (int i = 0; i < 10; i++) {
-            int dx = ox19 + 13 + i, dy = 17 - i;
-            setPixel(im, dx, dy, STEEL_HI);
-            setPixel(im, dx + 1, dy, STEEL_LIGHT);
-            setPixel(im, dx + 1, dy + 1, STEEL_DARK);
-        }
-        setPixel(im, ox19 + 23, 7, PURE_WHITE);
+        fillRect(im, ox19 + 5, 15, 2, 2, GOLD_MID);
+        fillRect(im, ox19 + 7, 15, 4, 2, MOSS_MID);
+        fillRect(im, ox19 + 11, 12, 2, 8, GOLD_HI);
+        fillRect(im, ox19 + 13, 14, 10, 4, STEEL_MID);
+        fillRect(im, ox19 + 13, 14, 11, 1, STEEL_HI);
+        fillRect(im, ox19 + 23, 15, 3, 2, STEEL_HI);
+        setPixel(im, ox19 + 26, 15, PURE_WHITE);
         applyLocalOutline(im, ox19, 32, 32, OUTLINE);
+
+        // 20: Moonlight Greatsword (radiant icy-cyan astral claymore with crescent crossguard)
+        int ox20 = 20 * 32;
+        fillRect(im, ox20 + 2, 14, 3, 4, CYAN_MID);
+        setPixel(im, ox20 + 3, 15, PURE_WHITE);
+        fillRect(im, ox20 + 5, 15, 4, 2, CAPE_DARK);
+        fillRect(im, ox20 + 9, 9, 3, 14, STEEL_HI);
+        fillRect(im, ox20 + 10, 10, 2, 12, CYAN_LIGHT);
+        setPixel(im, ox20 + 10, 15, PURE_WHITE);
+        fillRect(im, ox20 + 12, 13, 15, 6, CYAN_MID);
+        fillRect(im, ox20 + 12, 13, 16, 2, CYAN_HI);
+        fillRect(im, ox20 + 12, 17, 14, 2, CAPE_MID);
+        fillRect(im, ox20 + 14, 15, 12, 2, PURE_WHITE);
+        fillRect(im, ox20 + 27, 14, 3, 4, CYAN_HI);
+        setPixel(im, ox20 + 30, 15, PURE_WHITE);
+        applyLocalOutline(im, ox20, 32, 32, OUTLINE);
+
+        // 21: Crimson Rapier (ornate gold basket-hilt + razor-slim crimson-edged dueling blade)
+        int ox21 = 21 * 32;
+        fillRect(im, ox21 + 2, 15, 3, 2, GOLD_MID);
+        fillRect(im, ox21 + 5, 15, 4, 2, RED_DARK);
+        drawRect(im, ox21 + 8, 11, 5, 10, GOLD_LIGHT);
+        fillRect(im, ox21 + 10, 12, 2, 8, GOLD_HI);
+        setPixel(im, ox21 + 11, 15, RED_HEART);
+        fillRect(im, ox21 + 13, 15, 15, 2, STEEL_HI);
+        fillRect(im, ox21 + 13, 16, 13, 1, RED_HEART);
+        fillRect(im, ox21 + 27, 15, 3, 1, PURE_WHITE);
+        applyLocalOutline(im, ox21, 32, 32, OUTLINE);
+
+        // 22: Thunder War-Hammer (massive iron-and-gold storm warhammer crackling with electric arcs)
+        int ox22 = 22 * 32;
+        fillRect(im, ox22 + 3, 15, 17, 2, WOOD_MID);
+        fillRect(im, ox22 + 3, 15, 17, 1, WOOD_HI);
+        fillRect(im, ox22 + 3, 14, 3, 4, GOLD_MID);
+        fillRect(im, ox22 + 19, 8, 9, 16, STEEL_DARK);
+        fillRect(im, ox22 + 20, 9, 7, 14, STEEL_MID);
+        fillRect(im, ox22 + 20, 9, 7, 3, STEEL_HI);
+        fillRect(im, ox22 + 19, 11, 9, 2, GOLD_LIGHT);
+        fillRect(im, ox22 + 19, 19, 9, 2, GOLD_LIGHT);
+        fillRect(im, ox22 + 22, 14, 4, 4, CYAN_HI);
+        setPixel(im, ox22 + 23, 15, PURE_WHITE);
+        setPixel(im, ox22 + 28, 12, CYAN_HI);
+        setPixel(im, ox22 + 29, 15, PURE_WHITE);
+        setPixel(im, ox22 + 28, 19, CYAN_HI);
+        applyLocalOutline(im, ox22, 32, 32, OUTLINE);
+
+        // 23: Clockwork Crossbow (brass gear crank wheel, recurve steel prod & piercing bolt)
+        int ox23 = 23 * 32;
+        fillRect(im, ox23 + 3, 16, 9, 4, WOOD_MID);
+        fillRect(im, ox23 + 4, 16, 7, 1, WOOD_HI);
+        fillRect(im, ox23 + 11, 14, 13, 4, STEEL_MID);
+        fillRect(im, ox23 + 11, 14, 13, 1, STEEL_HI);
+        // Brass clockwork gear wheel
+        fillCircle(im, ox23 + 13, 19, 3, GOLD_MID);
+        setPixel(im, ox23 + 13, 19, GOLD_HI);
+        // Steel bow prod & loaded piercing bolt
+        fillRect(im, ox23 + 21, 7, 3, 18, GOLD_MID);
+        fillRect(im, ox23 + 22, 8, 1, 16, GOLD_HI);
+        fillRect(im, ox23 + 14, 15, 14, 2, CYAN_LIGHT);
+        fillRect(im, ox23 + 27, 15, 3, 2, PURE_WHITE);
+        applyLocalOutline(im, ox23, 32, 32, OUTLINE);
+
+        // 24: Abyssal Burst-Rifle (obsidian-violet tactical burst carbine with glowing magazine)
+        int ox24 = 24 * 32;
+        fillRect(im, ox24 + 2, 14, 6, 6, BAT_DARK);
+        fillRect(im, ox24 + 3, 14, 5, 2, STEEL_MID);
+        fillRect(im, ox24 + 8, 13, 14, 5, STEEL_DARK);
+        fillRect(im, ox24 + 8, 13, 14, 2, PURPLE_MID);
+        fillRect(im, ox24 + 10, 12, 8, 2, PURPLE_HI); // top optic rail
+        fillRect(im, ox24 + 13, 18, 4, 6, PURPLE_LIGHT); // glowing abyssal mag
+        fillRect(im, ox24 + 14, 19, 2, 4, CYAN_HI);
+        fillRect(im, ox24 + 22, 14, 7, 3, STEEL_MID);
+        fillRect(im, ox24 + 28, 13, 2, 5, GOLD_HI); // muzzle brake
+        applyLocalOutline(im, ox24, 32, 32, OUTLINE);
+
+        // 25: Stormcall Grimoire (royal sapphire & gold leatherbound storm tome + lightning sigil)
+        int ox25 = 25 * 32;
+        fillRect(im, ox25 + 7, 7, 17, 19, CAPE_DARK);
+        fillRect(im, ox25 + 8, 8, 15, 17, CAPE_MID);
+        fillRect(im, ox25 + 9, 8, 13, 3, CAPE_HI);
+        fillRect(im, ox25 + 22, 9, 2, 15, BONE_HI); // parchment pages edge
+        drawRect(im, ox25 + 8, 8, 14, 16, GOLD_LIGHT);
+        // Lightning bolt emblem on cover
+        fillRect(im, ox25 + 15, 10, 3, 4, GOLD_HI);
+        fillRect(im, ox25 + 13, 13, 5, 3, CYAN_HI);
+        fillRect(im, ox25 + 14, 16, 3, 5, PURE_WHITE);
+        applyLocalOutline(im, ox25, 32, 32, OUTLINE);
 
         return im;
     }
@@ -1454,13 +1815,13 @@ public final class AssetGenerator {
                 double dy = (y - baseY) / (ry * 1.5);
                 double d2 = dx * dx + dy * dy;
                 if (y <= baseY && d2 <= 1.0) {
-                    int c = SLIME_MID;
-                    if (d2 > 0.72 || y >= baseY - 1) c = SLIME_DARK;
-                    else if (dy < -0.35 && dx < 0.35) c = SLIME_LIGHT;
+                    int c = 0xFF218a49;
+                    if (d2 > 0.72 || y >= baseY - 1) c = 0xFF10452b;
+                    else if (dy < -0.35 && dx < 0.35) c = 0xFF4be06b;
                     // Subtle dither transition
-                    if (d2 > 0.62 && d2 <= 0.72 && ((x + y) & 1) == 0) c = SLIME_DARK;
-                    // Glowing emerald inner core
-                    if (dx * dx + (dy + 0.35) * (dy + 0.35) < 0.14) c = SLIME_HI;
+                    if (d2 > 0.60 && d2 <= 0.74 && ((x + y) & 1) == 0) c = 0xFF176138;
+                    // Glowing emerald-mint inner core
+                    if (dx * dx + (dy + 0.35) * (dy + 0.35) < 0.16) c = 0xFF9dff96;
                     setPixel(im, ox + x, y, c);
                 }
             }
@@ -1468,11 +1829,12 @@ public final class AssetGenerator {
 
         applyLocalOutline(im, ox, 32, 32, OUTLINE);
 
-        // Glossy specular shine & internal air bubbles
+        // Soft bottom contact shadow & glossy specular shine + internal air bubbles
+        fillRect(im, ox + cx - 6, baseY - 1, 13, 1, 0xFF0c3120);
         fillRect(im, ox + cx - 6, baseY - (int) (ry * 1.25), 3, 2, PURE_WHITE);
-        setPixel(im, ox + cx - 3, baseY - (int) (ry * 1.25) + 1, SLIME_HI);
-        setPixel(im, ox + cx + 5, baseY - 4, SLIME_HI);
-        setPixel(im, ox + cx - 6, baseY - 3, SLIME_LIGHT);
+        setPixel(im, ox + cx - 3, baseY - (int) (ry * 1.25) + 1, 0xFFa4ff9c);
+        setPixel(im, ox + cx + 5, baseY - 4, 0xFF9dff96);
+        setPixel(im, ox + cx - 6, baseY - 3, 0xFF4be06b);
 
         // Angry expressive eyes with furrowed brows
         int ey = baseY - (int) (ry * 0.65) + eyeShiftY;
@@ -1955,21 +2317,30 @@ public final class AssetGenerator {
             int ox = f * 32;
             int st = stride[f];
             int by = (f % 2 == 1) ? -1 : 0;
-            // Mechanical legs
-            fillRect(im, ox + 11 + st, 24, 3, 7, STEEL_DARK);
-            fillRect(im, ox + 18 - st, 24, 3, 7, STEEL_MID);
-            // Flesh-and-brass torso
-            fillRect(im, ox + 10, 14 + by, 12, 10, TERRA_DARK);
-            fillRect(im, ox + 12, 15 + by, 8, 4, GOLD_MID);
-            setPixel(im, ox + 15, 17 + by, CYAN_HI); // glowing core
-            // Horned visor skull
-            fillRect(im, ox + 11, 5 + by, 10, 8, BONE_MID);
-            fillRect(im, ox + 13, 6 + by, 6, 4, STEEL_DARK);
-            setPixel(im, ox + 18, 8 + by, RED_HEART);
-            // Extended cleaver arm
-            fillRect(im, ox + 21, 13 + by, 6, 3, STEEL_LIGHT);
-            fillRect(im, ox + 25, 10 + by, 3, 9, STEEL_HI);
+            // Articulated biomechanical stride legs
+            drawLine(im, ox + 13, 21 + by, ox + 11 + st, 29, STEEL_DARK);
+            drawLine(im, ox + 14, 21 + by, ox + 12 + st, 29, STEEL_MID);
+            drawLine(im, ox + 18, 21 + by, ox + 19 - st, 29, STEEL_DARK);
+            fillRect(im, ox + 10 + st, 29, 4, 2, STEEL_MID);
+            fillRect(im, ox + 18 - st, 29, 4, 2, STEEL_DARK);
+            // Hunched sinew & rusted brass ribcage
+            fillEllipse(im, ox + 15, 17 + by, 6, 6, TERRA_DARK);
+            fillEllipse(im, ox + 14, 15 + by, 5, 4, STEEL_DARK);
+            fillEllipse(im, ox + 16, 15 + by, 3, 2, GOLD_MID);
+            setPixel(im, ox + 17, 15 + by, CYAN_HI);
+            // Asymmetric spiked shoulder & hunched horned skull
+            fillCircle(im, ox + 12, 12 + by, 3, STEEL_MID);
+            drawLine(im, ox + 11, 9 + by, ox + 8, 6 + by, BONE_LIGHT);
+            fillCircle(im, ox + 16, 8 + by, 4, BONE_MID);
+            fillEllipse(im, ox + 15, 7 + by, 3, 2, BONE_LIGHT);
+            drawLine(im, ox + 13, 5 + by, ox + 11, 2 + by, BONE_HI);
+            // Curved notched butcher cleaver
+            fillEllipse(im, ox + 24, 15 + by, 3, 6, STEEL_MID);
+            drawLine(im, ox + 26, 9 + by, ox + 26, 20 + by, STEEL_HI);
+            drawLine(im, ox + 20, 16 + by, ox + 24, 18 + by, WOOD_MID);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            fillRect(im, ox + 17, 8 + by, 2, 2, OUTLINE);
+            setPixel(im, ox + 18, 8 + by, RED_HEART);
         }
         return im;
     }
@@ -1980,18 +2351,23 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 32;
             int b = bob[f];
-            // Thruster tendrils
-            fillRect(im, ox + 12, 22 + b, 2, 6, CYAN_MID);
-            fillRect(im, ox + 18, 22 + b, 2, 6, CYAN_MID);
-            // Armored biomechanical shell
-            fillEllipse(im, ox + 16, 15 + b, 7, 7, PURPLE_DARK);
-            fillRect(im, ox + 11, 11 + b, 10, 8, STEEL_MID);
-            fillRect(im, ox + 13, 13 + b, 6, 4, OUTLINE);
-            fillRect(im, ox + 15, 14 + b, 3, 2, GOLD_HI); // plasma optic
-            // Floating halo prongs
-            fillRect(im, ox + 7, 9 + b, 3, 8, GOLD_MID);
-            fillRect(im, ox + 22, 9 + b, 3, 8, GOLD_MID);
+            // Trailing ethereal wisps
+            drawLine(im, ox + 12, 22 + b, ox + 10 + (f % 2), 28 + b, CYAN_DARK);
+            drawLine(im, ox + 16, 23 + b, ox + 16, 29 + b, CYAN_MID);
+            drawLine(im, ox + 20, 22 + b, ox + 22 - (f % 2), 28 + b, CYAN_DARK);
+            // Tapered bronze-and-obsidian carapace shell + curved crescent wings
+            drawLine(im, ox + 9, 13 + b, ox + 5, 7 + b, GOLD_MID);
+            drawLine(im, ox + 9, 17 + b, ox + 6, 22 + b, GOLD_DARK);
+            drawLine(im, ox + 23, 13 + b, ox + 27, 7 + b, GOLD_MID);
+            drawLine(im, ox + 23, 17 + b, ox + 26, 22 + b, GOLD_DARK);
+            fillEllipse(im, ox + 16, 15 + b, 7, 8, PURPLE_DARK);
+            fillEllipse(im, ox + 16, 13 + b, 5, 5, STEEL_MID);
+            fillRect(im, ox + 14, 7 + b, 4, 2, GOLD_HI);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            // Cyclopean recessed dark visor & blazing amber optic
+            fillEllipse(im, ox + 16, 15 + b, 4, 3, OUTLINE);
+            fillCircle(im, ox + 17, 15 + b, 2, GOLD_MID);
+            setPixel(im, ox + 17, 15 + b, PURE_WHITE);
         }
         return im;
     }
@@ -2002,55 +2378,70 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 64;
             int cy = 10 + bob[f];
-            // Heavy brass-armored legs
-            fillRect(im, ox + 19, cy + 36, 9, 16, STEEL_DARK);
-            fillRect(im, ox + 36, cy + 36, 9, 16, STEEL_DARK);
-            fillRect(im, ox + 20, cy + 38, 6, 4, GOLD_MID);
-            fillRect(im, ox + 38, cy + 38, 6, 4, GOLD_MID);
-            // Massive furnace chest
-            fillRect(im, ox + 16, cy + 14, 32, 24, STEEL_MID);
-            fillRect(im, ox + 18, cy + 16, 28, 20, GOLD_DARK);
-            // Glowing magma/arcane core
-            fillCircle(im, ox + 32, cy + 25, 6, FIRE_MID);
+            // Tapered dreadnought legs & piston knees
+            fillEllipse(im, ox + 23, cy + 43, 6, 9, STEEL_DARK);
+            fillEllipse(im, ox + 41, cy + 43, 6, 9, STEEL_DARK);
+            fillRect(im, ox + 18, cy + 48, 10, 4, STEEL_MID);
+            fillRect(im, ox + 36, cy + 48, 10, 4, STEEL_MID);
+            // Domed furnace carapace & riveted brass rib plates
+            fillEllipse(im, ox + 32, cy + 25, 17, 14, STEEL_MID);
+            fillEllipse(im, ox + 32, cy + 25, 14, 11, GOLD_DARK);
+            fillEllipse(im, ox + 32, cy + 22, 11, 7, GOLD_MID);
+            // Molten magma core
+            fillCircle(im, ox + 32, cy + 25, 6, OUTLINE);
+            fillCircle(im, ox + 32, cy + 25, 5, FIRE_MID);
             fillCircle(im, ox + 32, cy + 25, 3, FIRE_HI);
-            setPixel(im, ox + 32, cy + 25, PURE_WHITE);
-            // Spiked boiler pauldrons
-            fillRect(im, ox + 8, cy + 11, 10, 12, GOLD_MID);
-            fillRect(im, ox + 46, cy + 11, 10, 12, GOLD_MID);
-            fillRect(im, ox + 11, cy + 6, 4, 5, STEEL_HI);
-            fillRect(im, ox + 49, cy + 6, 4, 5, STEEL_HI);
-            // Domed war-helm with glowing visor
-            fillRect(im, ox + 23, cy + 2, 18, 12, STEEL_DARK);
-            fillRect(im, ox + 26, cy + 6, 12, 3, RED_HEART);
-            setPixel(im, ox + 29, cy + 7, FIRE_HI);
-            setPixel(im, ox + 34, cy + 7, FIRE_HI);
-            // Hydraulic hammer fist
-            int armY = (f >= 2) ? cy + 4 : cy + 20;
-            fillRect(im, ox + 48, armY, 11, 20, STEEL_HI);
-            fillRect(im, ox + 50, armY + 2, 7, 16, GOLD_MID);
+            setPixel(im, ox + 32, cy + 24, PURE_WHITE);
+            // Swept horned boiler pauldrons
+            fillEllipse(im, ox + 13, cy + 16, 7, 7, STEEL_DARK);
+            fillEllipse(im, ox + 13, cy + 14, 5, 4, GOLD_MID);
+            fillEllipse(im, ox + 51, cy + 16, 7, 7, STEEL_DARK);
+            fillEllipse(im, ox + 51, cy + 14, 5, 4, GOLD_MID);
+            drawLine(im, ox + 11, cy + 10, ox + 8, cy + 4, BONE_HI);
+            drawLine(im, ox + 53, cy + 10, ox + 56, cy + 4, BONE_HI);
+            // Curved pressure-dome helm
+            fillEllipse(im, ox + 32, cy + 8, 9, 7, STEEL_DARK);
+            fillEllipse(im, ox + 32, cy + 6, 6, 4, STEEL_LIGHT);
+            // Massive articulated siege-maul arm
+            int armY = (f >= 2) ? cy + 4 : cy + 22;
+            fillEllipse(im, ox + 53, armY + 8, 7, 10, STEEL_HI);
+            fillEllipse(im, ox + 53, armY + 8, 4, 7, GOLD_MID);
             applyLocalOutline(im, ox, 64, 64, OUTLINE);
+            fillRect(im, ox + 26, cy + 7, 12, 3, OUTLINE);
+            fillRect(im, ox + 27, cy + 8, 10, 2, RED_HEART);
+            setPixel(im, ox + 29, cy + 8, FIRE_HI);
+            setPixel(im, ox + 34, cy + 8, FIRE_HI);
         }
         return im;
     }
 
     static BufferedImage buildPrincessIsolde() {
         BufferedImage im = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
+        final int ROYAL_BLUE = 0xFF3378e8;
+        final int SKY_AZURE  = 0xFF7ac6ff;
+        final int SILVER_HI  = 0xFFe8f3ff;
         for (int f = 0; f < 2; f++) {
             int ox = f * 32;
             int dy = (f == 1) ? -1 : 0;
-            // Royal gown
-            fillRect(im, ox + 11, 16 + dy, 10, 14, CAPE_LIGHT);
-            fillRect(im, ox + 13, 17 + dy, 6, 13, PURE_WHITE);
-            fillRect(im, ox + 11, 28 + dy, 10, 2, GOLD_HI);
-            // Head & golden hair + tiara
-            fillRect(im, ox + 12, 7 + dy, 8, 8, SKIN_MID);
-            fillRect(im, ox + 11, 5 + dy, 10, 4, GOLD_MID);
-            fillRect(im, ox + 11, 8 + dy, 2, 7, GOLD_LIGHT);
-            fillRect(im, ox + 19, 8 + dy, 2, 7, GOLD_LIGHT);
-            fillRect(im, ox + 13, 4 + dy, 6, 2, GOLD_HI); // crown tiara
+            // Radiant Royal-Blue, Sky-Azure & Silver Gown with warm gold trim
+            fillRect(im, ox + 10, 16 + dy, 12, 14, ROYAL_BLUE);
+            fillRect(im, ox + 11, 16 + dy, 3, 13, SKY_AZURE);
+            fillRect(im, ox + 13, 17 + dy, 6, 13, SILVER_HI);
+            fillRect(im, ox + 14, 18 + dy, 4, 11, PURE_WHITE);
+            fillRect(im, ox + 10, 28 + dy, 12, 2, GOLD_HI);
+            // Luminous silver-ivory cape shoulders
+            fillRect(im, ox + 9, 15 + dy, 14, 3, SKY_AZURE);
+            fillRect(im, ox + 10, 15 + dy, 12, 1, PURE_WHITE);
+            // Head, silver-blonde hair & radiant gold/sapphire circlet
+            fillRect(im, ox + 12, 7 + dy, 8, 8, SKIN_LIGHT);
+            fillRect(im, ox + 11, 5 + dy, 10, 4, BONE_HI);
+            fillRect(im, ox + 10, 8 + dy, 3, 8, SILVER_HI);
+            fillRect(im, ox + 19, 8 + dy, 3, 8, BONE_HI);
+            fillRect(im, ox + 13, 4 + dy, 6, 2, GOLD_HI);
+            setPixel(im, ox + 16, 3 + dy, SKY_AZURE);
             setPixel(im, ox + 16, 4 + dy, CYAN_HI);
-            setPixel(im, ox + 14, 11 + dy, OUTLINE);
-            setPixel(im, ox + 17, 11 + dy, OUTLINE);
+            setPixel(im, ox + 14, 11 + dy, ROYAL_BLUE);
+            setPixel(im, ox + 17, 11 + dy, ROYAL_BLUE);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
         }
         return im;
@@ -2140,17 +2531,17 @@ public final class AssetGenerator {
     static BufferedImage buildSingleDagger() {
         BufferedImage im = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
         int ox = 0;
-        // Crisp single obsidian-and-gold dagger pointing right (pivot near x=8, y=16)
-        fillRect(im, ox + 6, 15, 3, 3, GOLD_MID);
-        fillRect(im, ox + 9, 14, 3, 5, LEATHER_DARK);
-        fillRect(im, ox + 12, 12, 2, 9, GOLD_HI); // crossguard
-        for (int i = 0; i < 12; i++) {
-            int bx = 14 + i;
-            setPixel(im, bx, 15, (i < 9) ? STEEL_HI : PURE_WHITE);
-            setPixel(im, bx, 16, (i % 3 == 0) ? PURPLE_HI : CYAN_LIGHT);
-            if (i < 10) setPixel(im, bx, 17, PURPLE_DARK);
+        // Crisp single dark-obsidian & emerald-rune assassin dagger pointing right (grip near x=7..10, y=16)
+        fillRect(im, ox + 5, 15, 2, 2, GOLD_MID);
+        fillRect(im, ox + 7, 15, 4, 2, LEATHER_DARK);
+        fillRect(im, ox + 11, 12, 2, 8, GOLD_HI); // crossguard
+        for (int i = 0; i < 14; i++) {
+            int bx = 13 + i;
+            setPixel(im, bx, 15, (i < 11) ? STEEL_HI : PURE_WHITE);
+            setPixel(im, bx, 16, (i >= 2 && i <= 9) ? 0xFF42ff88 : STEEL_MID);
+            if (i < 12) setPixel(im, bx, 17, 0xFF283440);
         }
-        setPixel(im, 26, 16, PURE_WHITE);
+        setPixel(im, 27, 16, PURE_WHITE);
         applyLocalOutline(im, 0, 32, 32, OUTLINE);
         return im;
     }
@@ -2207,22 +2598,23 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 32;
             int st = step[f];
-            // White marble & gold armor greaves
-            fillRect(im, ox + 10 + st, 24, 4, 7, CREAM_DARK);
-            fillRect(im, ox + 17 - st, 24, 4, 7, CREAM_MID);
-            // Ornate cream-marble & gold cuirass
-            fillRect(im, ox + 9, 13, 13, 11, CREAM_MID);
-            fillRect(im, ox + 11, 14, 9, 5, GOLD_LIGHT);
-            // Crested alabaster helm with lavender plume
-            fillRect(im, ox + 10, 5, 11, 8, CREAM_HI);
-            fillRect(im, ox + 13, 2, 5, 3, PURPLE_HI);
-            fillRect(im, ox + 13, 8, 6, 2, OUTLINE);
-            setPixel(im, ox + 17, 8, GOLD_HI);
-            // Ornate sun-halberd
-            int tipY = (f >= 2) ? 6 : 3;
-            drawLine(im, ox + 24, 29, ox + 24, tipY, GOLD_MID);
-            fillRect(im, ox + 22, tipY, 6, 6, GOLD_HI);
+            drawLine(im, ox + 13, 22, ox + 11 + st, 30, CREAM_DARK);
+            drawLine(im, ox + 18, 22, ox + 19 - st, 30, CREAM_MID);
+            // Sculpted alabaster cuirass + crimson sash & pauldrons
+            fillEllipse(im, ox + 15, 17, 6, 6, CREAM_MID);
+            fillEllipse(im, ox + 15, 16, 4, 3, GOLD_LIGHT);
+            fillCircle(im, ox + 10, 13, 3, CREAM_HI);
+            fillCircle(im, ox + 20, 13, 3, CREAM_HI);
+            // Crested ivory helm + flowing violet plume
+            fillCircle(im, ox + 15, 8, 5, CREAM_HI);
+            fillEllipse(im, ox + 12, 3, 4, 2, PURPLE_HI);
+            // Curved gilded halberd
+            int tipY = (f >= 2) ? 5 : 2;
+            drawLine(im, ox + 25, 29, ox + 25, tipY, GOLD_MID);
+            fillPolygonPoints(im, ox + 25, tipY, ox + 29, tipY + 4, ox + 25, tipY + 9, GOLD_HI);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            fillRect(im, ox + 13, 8, 5, 2, OUTLINE);
+            setPixel(im, ox + 17, 8, GOLD_HI);
         }
         return im;
     }
@@ -2233,18 +2625,18 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 32;
             int wy = wingY[f];
-            // Twin golden feather wings + floral lavender accents
-            drawLine(im, ox + 12, 15, ox + 4, wy, GOLD_HI);
-            drawLine(im, ox + 12, 17, ox + 5, wy + 5, CREAM_HI);
-            drawLine(im, ox + 20, 15, ox + 28, wy, GOLD_HI);
-            drawLine(im, ox + 20, 17, ox + 27, wy + 5, CREAM_HI);
-            // Halo ring
-            fillRect(im, ox + 12, 4, 8, 2, GOLD_HI);
-            // Marble construct body + floral purple core
-            fillEllipse(im, ox + 16, 15, 5, 7, CREAM_HI);
-            fillRect(im, ox + 13, 12, 6, 5, GOLD_MID);
+            // Layered scalloped alabaster-gold angel wings
+            for (int w = 0; w < 3; w++) {
+                drawLine(im, ox + 13, 15 + w * 2, ox + 4 + w, wy + w * 3, w == 0 ? GOLD_HI : CREAM_HI);
+                drawLine(im, ox + 19, 15 + w * 2, ox + 28 - w, wy + w * 3, w == 0 ? GOLD_HI : CREAM_HI);
+            }
+            // Golden filigree ring halo & tapered construct hull
+            fillEllipse(im, ox + 16, 5, 5, 2, GOLD_HI);
+            fillPolygonPoints(im, ox + 16, 27, ox + 11, 13, ox + 21, 13, CREAM_MID);
+            fillEllipse(im, ox + 16, 13, 5, 5, CREAM_HI);
+            fillCircle(im, ox + 16, 15, 3, GOLD_MID);
             fillCircle(im, ox + 16, 18, 2, PURPLE_HI);
-            setPixel(im, ox + 16, 10, CYAN_HI);
+            setPixel(im, ox + 16, 11, CYAN_HI);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
         }
         return im;
@@ -2256,26 +2648,30 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 64;
             int cy = 8 + bob[f];
-            // Heavy hydro-boiler brass legs & bronze torso
-            fillRect(im, ox + 18, cy + 38, 10, 16, CYAN_DARK);
-            fillRect(im, ox + 36, cy + 38, 10, 16, CYAN_DARK);
-            fillRect(im, ox + 14, cy + 16, 36, 24, CYAN_MID); // verdigris hull
-            fillRect(im, ox + 18, cy + 18, 28, 20, GOLD_MID); // riveted brass plating
-            // Glowing scalding pressure gauge core
-            fillCircle(im, ox + 32, cy + 28, 7, FIRE_DARK);
-            fillCircle(im, ox + 32, cy + 28, 4, FIRE_HI);
-            // Twin steam smokestacks on shoulders
-            fillRect(im, ox + 10, cy + 6, 6, 16, STEEL_MID);
-            fillRect(im, ox + 48, cy + 6, 6, 16, STEEL_MID);
-            fillCircle(im, ox + 13, cy + 4, 3, CREAM_HI);
-            fillCircle(im, ox + 51, cy + 4, 3, CREAM_HI);
-            // Leviathan diver helm with glowing cyan/amber visor
-            fillRect(im, ox + 22, cy + 4, 20, 14, GOLD_DARK);
-            fillCircle(im, ox + 32, cy + 11, 5, CYAN_HI);
-            // Hydro glaive claw
-            int armY = (f >= 2) ? cy + 8 : cy + 22;
-            fillRect(im, ox + 50, armY, 10, 18, STEEL_HI);
-            fillRect(im, ox + 52, armY - 4, 6, 6, CYAN_LIGHT);
+            // Armored leviathan legs & scalloped bronze boiler shell
+            fillEllipse(im, ox + 23, cy + 44, 6, 10, CYAN_DARK);
+            fillEllipse(im, ox + 41, cy + 44, 6, 10, CYAN_DARK);
+            fillEllipse(im, ox + 32, cy + 27, 19, 14, CYAN_MID);
+            fillEllipse(im, ox + 32, cy + 26, 15, 11, GOLD_MID);
+            // Glowing scalding pressure reactor
+            fillCircle(im, ox + 32, cy + 28, 7, OUTLINE);
+            fillCircle(im, ox + 32, cy + 28, 6, FIRE_DARK);
+            fillCircle(im, ox + 32, cy + 28, 3, FIRE_HI);
+            // Swept copper smokestacks with escaping steam wisps
+            drawLine(im, ox + 14, cy + 20, ox + 11, cy + 6, STEEL_MID);
+            drawLine(im, ox + 15, cy + 20, ox + 12, cy + 6, STEEL_HI);
+            drawLine(im, ox + 50, cy + 20, ox + 53, cy + 6, STEEL_MID);
+            drawLine(im, ox + 51, cy + 20, ox + 54, cy + 6, STEEL_HI);
+            fillCircle(im, ox + 11, cy + 4, 3, CREAM_HI);
+            fillCircle(im, ox + 53, cy + 4, 3, CREAM_HI);
+            // Domed abyssal diver helm + glowing turquoise viewport
+            fillEllipse(im, ox + 32, cy + 10, 10, 8, GOLD_DARK);
+            fillCircle(im, ox + 32, cy + 11, 5, OUTLINE);
+            fillCircle(im, ox + 32, cy + 11, 4, CYAN_HI);
+            // Crescent hydro-trident glaive
+            int armY = (f >= 2) ? cy + 8 : cy + 20;
+            drawLine(im, ox + 53, armY + 18, ox + 53, armY - 6, STEEL_HI);
+            fillPolygonPoints(im, ox + 53, armY - 10, ox + 48, armY, ox + 58, armY, CYAN_LIGHT);
             applyLocalOutline(im, ox, 64, 64, OUTLINE);
         }
         return im;
@@ -2287,28 +2683,28 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 64;
             int cy = 8 + bob[f];
-            // Majestic 4 gold-and-ivory seraph wings
-            drawLine(im, ox + 22, cy + 18, ox + 4, cy + 6 + (f % 2) * 3, GOLD_HI);
-            drawLine(im, ox + 22, cy + 24, ox + 6, cy + 26, CREAM_HI);
-            drawLine(im, ox + 42, cy + 18, ox + 60, cy + 6 + (f % 2) * 3, GOLD_HI);
-            drawLine(im, ox + 42, cy + 24, ox + 58, cy + 26, CREAM_HI);
-            // Greaves & white-marble knight robe
-            fillRect(im, ox + 21, cy + 36, 8, 16, GOLD_DARK);
-            fillRect(im, ox + 35, cy + 36, 8, 16, GOLD_DARK);
-            fillRect(im, ox + 18, cy + 16, 28, 22, CREAM_HI);
-            fillRect(im, ox + 26, cy + 18, 12, 18, PURPLE_MID); // royal sash
-            fillRect(im, ox + 20, cy + 14, 24, 6, GOLD_LIGHT); // gorget
-            // Sun halo & visored marble helm
-            fillRect(im, ox + 22, cy + 1, 20, 3, GOLD_HI);
-            fillRect(im, ox + 24, cy + 5, 16, 12, CREAM_HI);
-            fillRect(im, ox + 27, cy + 10, 10, 3, PURPLE_HI);
-            // Solar Greatsword (overhead on frame 2, extended strike on frame 3)
+            // Majestic 6-layered feathered seraph wings
+            for (int w = 0; w < 3; w++) {
+                drawLine(im, ox + 22, cy + 18 + w * 3, ox + 4 + w * 2, cy + 4 + w * 7 + (f % 2) * 3, w == 0 ? GOLD_HI : CREAM_HI);
+                drawLine(im, ox + 42, cy + 18 + w * 3, ox + 60 - w * 2, cy + 4 + w * 7 + (f % 2) * 3, w == 0 ? GOLD_HI : CREAM_HI);
+            }
+            // Flowing sculpted ivory mantle & purple heraldic stole
+            fillPolygonPoints(im, ox + 32, cy + 16, ox + 17, cy + 52, ox + 47, cy + 52, CREAM_HI);
+            fillRect(im, ox + 27, cy + 18, 10, 28, PURPLE_MID);
+            fillEllipse(im, ox + 32, cy + 16, 13, 4, GOLD_LIGHT);
+            // Sunburst ring halo & visored marble helm
+            fillCircle(im, ox + 32, cy + 6, 8, GOLD_MID);
+            fillCircle(im, ox + 32, cy + 8, 7, CREAM_HI);
+            // Radiant greatsword
             if (f == 2) {
-                fillRect(im, ox + 44, cy - 2, 6, 26, GOLD_HI);
+                fillPolygonPoints(im, ox + 47, cy - 6, ox + 43, cy + 20, ox + 51, cy + 20, GOLD_HI);
             } else {
-                fillRect(im, ox + 46, cy + 14, 14, 5, GOLD_HI);
+                drawLine(im, ox + 44, cy + 16, ox + 61, cy + 16, GOLD_HI);
+                drawLine(im, ox + 44, cy + 17, ox + 60, cy + 17, PURE_WHITE);
             }
             applyLocalOutline(im, ox, 64, 64, OUTLINE);
+            fillRect(im, ox + 27, cy + 9, 10, 3, OUTLINE);
+            fillRect(im, ox + 28, cy + 10, 8, 2, PURPLE_HI);
         }
         return im;
     }
@@ -2318,54 +2714,282 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 64;
             if (f == 0) {
-                // Frame 0: Ornate Abyssal Throne + Vaelgor seated imperiously upon it!
-                fillRect(im, ox + 14, 8, 36, 48, PURPLE_DARK);
-                fillRect(im, ox + 16, 10, 32, 44, OUTLINE_SOFT);
-                fillRect(im, ox + 14, 8, 36, 4, GOLD_MID);
-                fillRect(im, ox + 12, 34, 40, 8, GOLD_DARK); // armrests
-                fillRect(im, ox + 16, 52, 32, 8, GOLD_MID);
-                // Seated Sovereign silhouette & crimson mantle
-                fillRect(im, ox + 20, 24, 24, 22, RED_DARK);
-                fillRect(im, ox + 23, 25, 18, 16, PURPLE_MID);
-                fillRect(im, ox + 25, 14, 14, 12, STEEL_DARK);
-                // Crimson crown & glowing eyes
-                fillRect(im, ox + 24, 10, 16, 4, GOLD_HI);
+                // Frame 0: Ornate pointed Gothic Abyssal Throne + Vaelgor seated imperiously
+                fillPolygonPoints(im, ox + 32, 3, ox + 13, 56, ox + 51, 56, PURPLE_DARK);
+                fillPolygonPoints(im, ox + 32, 6, ox + 16, 54, ox + 48, 54, OUTLINE_SOFT);
+                fillRect(im, ox + 12, 34, 40, 8, GOLD_DARK);
+                fillRect(im, ox + 15, 52, 34, 8, GOLD_MID);
+                fillEllipse(im, ox + 32, 32, 13, 12, RED_DARK);
+                fillEllipse(im, ox + 32, 31, 9, 9, PURPLE_MID);
+                fillCircle(im, ox + 32, 19, 7, STEEL_DARK);
+                fillPolygonPoints(im, ox + 24, 14, ox + 27, 7, ox + 30, 14, GOLD_HI);
+                fillPolygonPoints(im, ox + 30, 14, ox + 32, 5, ox + 34, 14, GOLD_HI);
+                fillPolygonPoints(im, ox + 34, 14, ox + 37, 7, ox + 40, 14, GOLD_HI);
+                applyLocalOutline(im, ox, 64, 64, OUTLINE);
                 setPixel(im, ox + 29, 19, RED_HEART);
                 setPixel(im, ox + 35, 19, RED_HEART);
-                applyLocalOutline(im, ox, 64, 64, OUTLINE);
             } else {
                 int cy = (f == 3) ? 4 : 6;
-                // Dark seraph wings on frame 3 (Phase 2 unleashed) or royal cape
                 if (f == 3) {
-                    drawLine(im, ox + 22, cy + 20, ox + 3, cy + 4, RED_HEART);
-                    drawLine(im, ox + 22, cy + 24, ox + 5, cy + 22, PURPLE_HI);
-                    drawLine(im, ox + 42, cy + 20, ox + 61, cy + 4, RED_HEART);
-                    drawLine(im, ox + 42, cy + 24, ox + 59, cy + 22, PURPLE_HI);
+                    for (int w = 0; w < 3; w++) {
+                        drawLine(im, ox + 22, cy + 20 + w * 3, ox + 2 + w * 2, cy + 2 + w * 7, w == 0 ? RED_HEART : PURPLE_HI);
+                        drawLine(im, ox + 42, cy + 20 + w * 3, ox + 62 - w * 2, cy + 2 + w * 7, w == 0 ? RED_HEART : PURPLE_HI);
+                    }
                 } else {
-                    fillRect(im, ox + 14, cy + 18, 36, 28, RED_DARK);
+                    fillPolygonPoints(im, ox + 32, cy + 16, ox + 12, cy + 52, ox + 52, cy + 52, RED_DARK);
                 }
-                // Sovereign Obsidian-Gold armor
-                fillRect(im, ox + 21, cy + 36, 8, 18, STEEL_DARK);
-                fillRect(im, ox + 35, cy + 36, 8, 18, STEEL_DARK);
-                fillRect(im, ox + 19, cy + 16, 26, 22, OUTLINE_SOFT);
-                fillRect(im, ox + 22, cy + 18, 20, 12, PURPLE_MID);
-                fillRect(im, ox + 16, cy + 14, 32, 6, GOLD_MID);
-                // Crowned Sovereign Helm
-                fillRect(im, ox + 24, cy + 3, 16, 12, STEEL_MID);
-                fillRect(im, ox + 22, cy, 20, 4, GOLD_HI);
-                fillRect(im, ox + 27, cy + 8, 10, 3, RED_HEART);
-                setPixel(im, ox + 30, cy + 9, PURE_WHITE);
-                setPixel(im, ox + 34, cy + 9, PURE_WHITE);
-                // Abyssal Runeblade
+                fillEllipse(im, ox + 24, cy + 44, 5, 10, STEEL_DARK);
+                fillEllipse(im, ox + 40, cy + 44, 5, 10, STEEL_DARK);
+                fillEllipse(im, ox + 32, cy + 26, 13, 12, OUTLINE_SOFT);
+                fillEllipse(im, ox + 32, cy + 24, 10, 7, PURPLE_MID);
+                fillEllipse(im, ox + 32, cy + 16, 15, 4, GOLD_MID);
+                fillCircle(im, ox + 32, cy + 9, 8, STEEL_MID);
+                fillPolygonPoints(im, ox + 23, cy + 3, ox + 27, cy - 2, ox + 31, cy + 3, GOLD_HI);
+                fillPolygonPoints(im, ox + 33, cy + 3, ox + 37, cy - 2, ox + 41, cy + 3, GOLD_HI);
+                // Abyssal Crescent Runeblade
                 if (f == 2) {
-                    fillRect(im, ox + 45, cy - 2, 7, 28, PURPLE_HI);
+                    fillPolygonPoints(im, ox + 48, cy - 4, ox + 43, cy + 24, ox + 53, cy + 24, PURPLE_HI);
                 } else {
-                    fillRect(im, ox + 47, cy + 16, 14, 6, RED_HEART);
-                    fillRect(im, ox + 49, cy + 17, 10, 3, PURPLE_HI);
+                    drawLine(im, ox + 44, cy + 18, ox + 61, cy + 15, RED_HEART);
+                    drawLine(im, ox + 44, cy + 19, ox + 61, cy + 17, PURPLE_HI);
                 }
                 applyLocalOutline(im, ox, 64, 64, OUTLINE);
+                fillRect(im, ox + 27, cy + 8, 10, 3, OUTLINE);
+                setPixel(im, ox + 29, cy + 9, PURE_WHITE);
+                setPixel(im, ox + 34, cy + 9, PURE_WHITE);
             }
         }
+        return im;
+    }
+
+    /**
+     * Original pixel-art sprite strip for Winston, The Last Lunar Scholar (256x64, 4 frames x 64x64):
+     * 0: Idle knuckle-stance, 1: Knuckle stride, 2: Primal Impact jetpack leap, 3: Tesla discharge / kneeling tending console.
+     */
+    static BufferedImage buildWinstonBoss() {
+        BufferedImage im = new BufferedImage(256, 64, BufferedImage.TYPE_INT_ARGB);
+        final int FUR_DK   = 0xFF282230;
+        final int FUR_MID  = 0xFF3c3347;
+        final int FUR_HI   = 0xFF564a66;
+        final int SNOUT    = 0xFF4b4058;
+        final int SNOUT_HI = 0xFF685a78;
+        final int ARM_WH   = 0xFFdce3ec;
+        final int ARM_LT   = 0xFFb0bccb;
+        final int ARM_DK   = 0xFF7d8fa6;
+        final int SUIT_DK  = 0xFF222229;
+        final int CABLE_YL = 0xFFe6b822;
+        final int COIL_OLV = 0xFF948228;
+        final int EYE_AMB  = 0xFFc4682b;
+
+        int[] bodyBob = {0, -1, -5, 3};
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 64;
+            int dy = bodyBob[f];
+            boolean leap = (f == 2);
+            boolean kneel = (f == 3);
+
+            // Jetpack thruster flames during Primal Impact leap
+            if (leap) {
+                fillPolygonPoints(im, ox + 10, 26 + dy, ox + 4, 42, ox + 17, 38, CYAN_LIGHT);
+                fillPolygonPoints(im, ox + 11, 28 + dy, ox + 7, 38, ox + 15, 35, PURE_WHITE);
+            }
+
+            // Twin angled back lunar thruster fins + yellow cables
+            fillPolygonPoints(im, ox + 10, 14 + dy, ox + 24, 16 + dy, ox + 16, 28 + dy, ARM_DK);
+            fillPolygonPoints(im, ox + 12, 16 + dy, ox + 22, 17 + dy, ox + 16, 25 + dy, ARM_LT);
+            fillRect(im, ox + 20, 14 + dy, 8, 12, SUIT_DK);
+            drawLine(im, ox + 22, 12 + dy, ox + 30, 16 + dy, CABLE_YL);
+
+            // Broad armored gorilla torso (dark tactical undersuit + white/slate breastplate)
+            fillEllipse(im, ox + 28, 33 + dy, 14, 12, SUIT_DK);
+            fillEllipse(im, ox + 31, 35 + dy, 11, 9, ARM_DK);
+            fillEllipse(im, ox + 32, 33 + dy, 9, 7, ARM_WH);
+            fillRect(im, ox + 27, 41 + dy, 10, 3, COIL_OLV);
+
+            // Back leg + knuckle-support front legs
+            int step = (f == 1) ? 3 : 0;
+            fillEllipse(im, ox + 22 - step, 49 + (leap ? -4 : 0), 5, 7, FUR_DK);
+            fillEllipse(im, ox + 35 + step, 49 + (leap ? -4 : 0), 5, 7, ARM_DK);
+            fillRect(im, ox + 19 - step, 55 + (leap ? -4 : 0), 7, 3, ARM_LT);
+            fillRect(im, ox + 32 + step, 55 + (leap ? -4 : 0), 7, 3, ARM_WH);
+
+            // Knuckle-walking left support arm (or raised slam fist in frame 2)
+            if (leap) {
+                fillEllipse(im, ox + 45, 19 + dy, 5, 9, ARM_WH);
+                fillCircle(im, ox + 46, 12 + dy, 5, FUR_MID);
+            } else {
+                int armY = kneel ? 38 : 37;
+                fillRect(im, ox + 44, armY + dy, 7, 15 - (kneel ? 2 : 0), ARM_LT);
+                fillRect(im, ox + 45, armY + 2 + dy, 5, 9, ARM_WH);
+                fillEllipse(im, ox + 47, 54, 6, 4, FUR_DK);
+                drawLine(im, ox + 46, 52, ox + 46, 55, CABLE_YL);
+                drawLine(im, ox + 49, 52, ox + 49, 55, CABLE_YL);
+            }
+
+            // Head silhouette: proud cranial silver crest + dark charcoal-violet gorilla fur & muzzle
+            fillEllipse(im, ox + 37, 19 + dy, 10, 10, FUR_DK);
+            fillEllipse(im, ox + 38, 18 + dy, 8, 8, FUR_MID);
+            fillEllipse(im, ox + 38, 11 + dy, 6, 3, ARM_LT);
+            fillRect(im, ox + 35, 9 + dy, 6, 2, ARM_WH);
+            fillEllipse(im, ox + 43, 24 + dy, 6, 5, SNOUT);
+            fillEllipse(im, ox + 44, 23 + dy, 4, 3, SNOUT_HI);
+
+            // Right armored shoulder pauldron with glowing cyan circular emitter
+            fillEllipse(im, ox + 21, 27 + dy, 8, 8, ARM_DK);
+            fillEllipse(im, ox + 21, 25 + dy, 6, 6, ARM_WH);
+            fillCircle(im, ox + 19, 25 + dy, 3, CYAN_LIGHT);
+            setPixel(im, ox + 19, 25 + dy, PURE_WHITE);
+
+            // Right forearm bracing oversized white & charcoal Tesla cannon
+            fillRect(im, ox + 14, 34 + dy, 8, 11, ARM_WH);
+            fillRect(im, ox + 15, 36 + dy, 5, 7, ARM_LT);
+
+            // Oversized Technological Tesla Energy Cannon along bottom-front
+            int gunY = 42 + dy + (kneel ? 1 : 0);
+            fillRect(im, ox + 10, gunY, 34, 11, SUIT_DK);
+            fillRect(im, ox + 12, gunY + 1, 10, 8, ARM_DK);
+            fillRect(im, ox + 22, gunY, 22, 8, ARM_WH);
+            fillRect(im, ox + 23, gunY + 4, 13, 4, COIL_OLV); // olive-gold plasma coil window
+            fillRect(im, ox + 38, gunY + 2, 6, 3, OUTLINE);
+            drawLine(im, ox + 12, gunY + 10, ox + 24, gunY + 11, CABLE_YL);
+            if (kneel) {
+                // Active cyan Tesla prongs crackling at barrel front
+                setPixel(im, ox + 46, gunY + 1, CYAN_HI);
+                setPixel(im, ox + 49, gunY + 3, CYAN_LIGHT);
+                setPixel(im, ox + 47, gunY + 5, PURE_WHITE);
+            }
+
+            applyLocalOutline(im, ox, 64, 64, OUTLINE);
+
+            // Signature rectangular glasses & warm intelligent amber eyes + smile
+            fillRect(im, ox + 37, 17 + dy, 11, 4, OUTLINE);
+            fillRect(im, ox + 38, 18 + dy, 3, 2, EYE_AMB);
+            fillRect(im, ox + 44, 18 + dy, 3, 2, EYE_AMB);
+            setPixel(im, ox + 39, 18 + dy, PURE_WHITE);
+            setPixel(im, ox + 45, 18 + dy, PURE_WHITE);
+            setPixel(im, ox + 42, 22 + dy, OUTLINE);
+            setPixel(im, ox + 44, 22 + dy, OUTLINE);
+            drawLine(im, ox + 41, 26 + dy, ox + 46, 26 + dy, OUTLINE);
+        }
+        return im;
+    }
+
+    /** Original 128x128 transparent dark-gothic bust portrait for Winston, The Last Lunar Scholar. */
+    static BufferedImage buildWinstonPortrait() {
+        BufferedImage im = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
+        final int FUR_DK   = 0xFF282230;
+        final int FUR_MID  = 0xFF3c3347;
+        final int FUR_HI   = 0xFF5b4e6b;
+        final int SNOUT    = 0xFF4b4058;
+        final int SNOUT_HI = 0xFF6e5f80;
+        final int ARM_WH   = 0xFFdce3ec;
+        final int ARM_LT   = 0xFFb0bccb;
+        final int ARM_DK   = 0xFF7d8fa6;
+        final int SUIT_DK  = 0xFF202028;
+        final int CABLE_YL = 0xFFe6b822;
+        final int EYE_AMB  = 0xFFc4682b;
+
+        // Back thruster pack & yellow telemetry cabling framing shoulders
+        fillRect(im, 20, 62, 16, 46, ARM_DK);
+        fillRect(im, 22, 64, 10, 38, ARM_LT);
+        fillRect(im, 92, 62, 16, 46, ARM_DK);
+        fillRect(im, 96, 64, 10, 38, ARM_LT);
+        drawLine(im, 28, 66, 44, 78, CABLE_YL);
+        drawLine(im, 100, 66, 84, 78, CABLE_YL);
+
+        // Broad lunar armored bust & breastplate
+        fillEllipse(im, 64, 104, 46, 26, SUIT_DK);
+        fillEllipse(im, 64, 108, 36, 20, ARM_DK);
+        fillEllipse(im, 64, 104, 30, 16, ARM_WH);
+        fillCircle(im, 64, 106, 7, CYAN_DARK);
+        fillCircle(im, 64, 106, 4, CYAN_LIGHT);
+        fillCircle(im, 64, 105, 2, PURE_WHITE);
+
+        // Pauldrons + glowing cyan emitter on left shoulder
+        fillEllipse(im, 32, 92, 16, 16, ARM_DK);
+        fillEllipse(im, 32, 90, 12, 12, ARM_WH);
+        fillCircle(im, 30, 90, 5, CYAN_LIGHT);
+        fillCircle(im, 30, 89, 2, PURE_WHITE);
+        fillEllipse(im, 96, 92, 16, 16, ARM_DK);
+        fillEllipse(im, 96, 90, 12, 12, ARM_WH);
+
+        // Gorilla neck, mane & sculpted head
+        fillEllipse(im, 64, 76, 24, 14, FUR_DK);
+        fillEllipse(im, 64, 52, 26, 28, FUR_DK);
+        fillEllipse(im, 64, 50, 22, 24, FUR_MID);
+        fillEllipse(im, 64, 34, 16, 10, FUR_HI);
+        // Ears
+        fillCircle(im, 38, 52, 6, FUR_DK);
+        fillCircle(im, 39, 52, 3, SNOUT);
+        fillCircle(im, 90, 52, 6, FUR_DK);
+        fillCircle(im, 89, 52, 3, SNOUT);
+        // Lunar sensor brow plate
+        fillEllipse(im, 64, 27, 14, 5, ARM_LT);
+        fillRect(im, 54, 24, 20, 4, ARM_WH);
+        // Snout & gentle thoughtful expression
+        fillEllipse(im, 64, 61, 16, 12, SNOUT);
+        fillEllipse(im, 64, 58, 12, 7, SNOUT_HI);
+
+        applyLocalOutline(im, 0, 128, 128, OUTLINE);
+
+        // Prominent rectangular black-framed scientist glasses with subtle lens sheen & warm eyes
+        fillRect(im, 43, 41, 19, 10, OUTLINE);
+        fillRect(im, 66, 41, 19, 10, OUTLINE);
+        fillRect(im, 62, 44, 4, 3, OUTLINE);
+        fillRect(im, 45, 43, 15, 6, 0xFF1b2230);
+        fillRect(im, 68, 43, 15, 6, 0xFF1b2230);
+        fillRect(im, 49, 44, 7, 4, EYE_AMB);
+        fillRect(im, 72, 44, 7, 4, EYE_AMB);
+        fillRect(im, 51, 45, 2, 2, PURE_WHITE);
+        fillRect(im, 74, 45, 2, 2, PURE_WHITE);
+        setPixel(im, 46, 43, CYAN_HI);
+        setPixel(im, 69, 43, CYAN_HI);
+
+        // Nostrils & gentle mouth
+        fillRect(im, 59, 55, 3, 2, OUTLINE);
+        fillRect(im, 66, 55, 3, 2, OUTLINE);
+        drawLine(im, 55, 64, 73, 64, OUTLINE);
+        setPixel(im, 54, 63, OUTLINE);
+        setPixel(im, 74, 63, OUTLINE);
+        return im;
+    }
+
+    /** Original 128x128 portrait for the Moon Archive holographic recording / Observatory terminal. */
+    static BufferedImage buildArchiveRecordingPortrait() {
+        BufferedImage im = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
+        fillRect(im, 32, 92, 64, 24, STEEL_DARK);
+        fillRect(im, 36, 94, 56, 18, STEEL_MID);
+        fillRect(im, 48, 84, 32, 10, GOLD_MID);
+        fillCircle(im, 64, 54, 34, CYAN_DARK);
+        fillCircle(im, 64, 54, 28, 0xFF0e2136);
+        // Glowing crescent moon + 5 stars inside holo-projection
+        fillCircle(im, 60, 52, 13, GOLD_HI);
+        fillCircle(im, 66, 50, 11, 0xFF0e2136);
+        int[][] stars = {{74, 38}, {82, 48}, {78, 62}, {44, 40}, {46, 66}};
+        for (int[] s : stars) {
+            drawSparkle(im, s[0], s[1], PURE_WHITE, CYAN_HI);
+        }
+        applyLocalOutline(im, 0, 128, 128, OUTLINE);
+        return im;
+    }
+
+    /** Original 32x32 cosmic key item icon for MOON ARCHIVE (crescent moon + starry obsidian sky). */
+    static BufferedImage buildMoonArchiveItem() {
+        BufferedImage im = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+        // Beveled cosmic crystal tablet
+        fillRect(im, 5, 4, 22, 24, 0xFF101833);
+        fillRect(im, 7, 6, 18, 20, 0xFF17264d);
+        drawRect(im, 5, 4, 22, 24, GOLD_MID);
+        drawRect(im, 6, 5, 20, 22, CYAN_MID);
+        // Starry cosmic horizon + luminous crescent moon + 5 stars
+        fillCircle(im, 14, 15, 6, GOLD_HI);
+        fillCircle(im, 17, 14, 5, 0xFF17264d);
+        setPixel(im, 21, 9, PURE_WHITE);
+        setPixel(im, 23, 14, CYAN_HI);
+        setPixel(im, 20, 20, GOLD_HI);
+        setPixel(im, 9, 9, CYAN_HI);
+        setPixel(im, 10, 22, PURE_WHITE);
+        applyLocalOutline(im, 0, 32, 32, OUTLINE);
         return im;
     }
 
@@ -2375,22 +2999,23 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 32;
             int dy = bob[f];
-            // Tapered shadow cloak & nimble legs
-            fillRect(im, ox + 11, 24, 3, 7, PURPLE_DARK);
-            fillRect(im, ox + 18, 24, 3, 7, PURPLE_DARK);
-            fillPolygonPoints(im, ox + 16, 12 + dy, ox + 8, 25 + dy, ox + 23, 25 + dy, PURPLE_DARK);
-            fillRect(im, ox + 12, 13 + dy, 8, 10, PURPLE_MID);
-            // Hooded cowl & twin cyan eyes
-            fillRect(im, ox + 11, 5 + dy, 10, 8, PURPLE_DARK);
-            fillRect(im, ox + 12, 6 + dy, 8, 6, PURPLE_MID);
-            fillRect(im, ox + 13, 8 + dy, 6, 3, OUTLINE);
+            // Fluttering shadow scarf tails & crouched void legs
+            drawLine(im, ox + 11, 13 + dy, ox + 4, 11 + dy + (f % 2) * 2, PURPLE_HI);
+            drawLine(im, ox + 12, 21 + dy, ox + 9, 29, PURPLE_DARK);
+            drawLine(im, ox + 19, 21 + dy, ox + 21, 29, PURPLE_DARK);
+            fillPolygonPoints(im, ox + 16, 10 + dy, ox + 7, 25 + dy, ox + 24, 25 + dy, PURPLE_DARK);
+            fillEllipse(im, ox + 16, 16 + dy, 5, 6, PURPLE_MID);
+            // Pointed void assassin hood
+            fillCircle(im, ox + 16, 9 + dy, 5, PURPLE_DARK);
+            fillRect(im, ox + 12, 5 + dy, 6, 3, PURPLE_MID);
+            // Crossed twin cyan-white phase daggers
+            drawLine(im, ox + 21, 16 + dy, ox + 29, 9 + dy, CYAN_LIGHT);
+            drawLine(im, ox + 21, 17 + dy, ox + 28, 11 + dy, PURE_WHITE);
+            drawLine(im, ox + 5, 19 + dy, ox + 11, 15 + dy, PURPLE_HI);
+            applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            fillRect(im, ox + 14, 8 + dy, 5, 3, OUTLINE);
             setPixel(im, ox + 15, 9 + dy, CYAN_HI);
             setPixel(im, ox + 18, 9 + dy, CYAN_HI);
-            // Dual phase-blades
-            drawLine(im, ox + 21, 16 + dy, ox + 28, 10 + dy, CYAN_LIGHT);
-            drawLine(im, ox + 21, 17 + dy, ox + 27, 12 + dy, PURE_WHITE);
-            drawLine(im, ox + 6, 18 + dy, ox + 11, 15 + dy, PURPLE_HI);
-            applyLocalOutline(im, ox, 32, 32, OUTLINE);
         }
         return im;
     }
@@ -2418,19 +3043,23 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 32;
             int wy = wingY[f];
-            // Membranous blight-wings
-            drawLine(im, ox + 12, 13, ox + 4, wy, BAT_WING);
-            drawLine(im, ox + 12, 14, ox + 5, wy + 2, BAT_WING_DK);
-            drawLine(im, ox + 20, 13, ox + 28, wy, BAT_WING);
-            drawLine(im, ox + 20, 14, ox + 27, wy + 2, BAT_WING_DK);
-            // Brass & chitin fuselage
-            fillEllipse(im, ox + 16, 15, 6, 5, STEEL_MID);
-            fillEllipse(im, ox + 16, 14, 4, 3, GOLD_MID);
-            // Glowing green blight eye & downward emitter
-            fillRect(im, ox + 14, 14, 4, 3, SLIME_HI);
-            fillRect(im, ox + 15, 20, 2, 4, SLIME_LIGHT);
-            setPixel(im, ox + 15, 25 + (f % 2), SLIME_HI);
+            // Double scalloped insect/moth blight wings
+            for (int d = 3; d <= 12; d++) {
+                int yTop = 13 - (int) Math.round((13 - wy) * ((d - 3) / 9.0));
+                int span = (d < 8) ? 5 : 3;
+                for (int dy = 0; dy < span; dy++) {
+                    int c = (dy == 0) ? BAT_WING : ((dy == 1) ? SLIME_MID : BAT_WING_DK);
+                    setPixel(im, ox + 15 - d, yTop + dy, c);
+                    setPixel(im, ox + 16 + d, yTop + dy, c);
+                }
+            }
+            // Segmented brass & chitin carapace + stinger emitter
+            fillEllipse(im, ox + 16, 15, 6, 6, STEEL_MID);
+            fillEllipse(im, ox + 16, 13, 4, 3, GOLD_MID);
+            fillPolygonPoints(im, ox + 16, 26, ox + 13, 19, ox + 19, 19, SLIME_DARK);
+            setPixel(im, ox + 16, 26 + (f % 2), SLIME_HI);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            fillCircle(im, ox + 16, 14, 2, SLIME_HI);
         }
         return im;
     }
@@ -2441,22 +3070,133 @@ public final class AssetGenerator {
         for (int f = 0; f < 4; f++) {
             int ox = f * 32;
             int st = step[f];
-            // Heavy armored boots & torso
-            fillRect(im, ox + 9 + st, 25, 4, 6, STEEL_DARK);
-            fillRect(im, ox + 16 - st, 25, 4, 6, STEEL_MID);
-            fillRect(im, ox + 8, 13, 12, 12, STEEL_MID);
-            fillRect(im, ox + 10, 15, 8, 4, GOLD_MID);
-            // Crested sentinel helm
-            fillRect(im, ox + 9, 5, 10, 8, STEEL_LIGHT);
-            fillRect(im, ox + 12, 3, 4, 2, RED_HEART);
-            fillRect(im, ox + 12, 9, 5, 2, OUTLINE);
-            setPixel(im, ox + 15, 9, CYAN_HI);
-            // Tall tower Aegis Shield facing right
-            fillRect(im, ox + 20, 9, 6, 19, GOLD_DARK);
-            fillRect(im, ox + 21, 10, 4, 17, CYAN_MID);
-            fillRect(im, ox + 22, 12, 2, 13, CYAN_HI);
-            fillRect(im, ox + 20, 17, 6, 3, GOLD_HI);
+            drawLine(im, ox + 12, 23, ox + 10 + st, 30, STEEL_DARK);
+            drawLine(im, ox + 17, 23, ox + 18 - st, 30, STEEL_MID);
+            fillEllipse(im, ox + 14, 17, 6, 6, STEEL_MID);
+            fillEllipse(im, ox + 14, 15, 4, 3, GOLD_MID);
+            fillCircle(im, ox + 14, 8, 5, STEEL_LIGHT);
+            fillEllipse(im, ox + 13, 4, 3, 2, RED_HEART);
+            // Arched kite Aegis shield with luminous crystal inlay
+            fillEllipse(im, ox + 23, 18, 4, 9, GOLD_DARK);
+            fillEllipse(im, ox + 23, 18, 3, 7, CYAN_MID);
+            fillRect(im, ox + 22, 13, 2, 10, CYAN_HI);
+            fillRect(im, ox + 20, 17, 6, 2, GOLD_HI);
             applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            fillRect(im, ox + 12, 8, 5, 2, OUTLINE);
+            setPixel(im, ox + 15, 8, CYAN_HI);
+        }
+        return im;
+    }
+
+    // =========================================================================
+    // NEW REFERENCE-INSPIRED ENEMIES:
+    // Mossback Golem (40x32), Phantom Wisp (32x32), Dusk Raven (32x32), Void Reaper (36x36)
+    // =========================================================================
+    static BufferedImage buildMossbackGolem() {
+        BufferedImage im = new BufferedImage(160, 32, BufferedImage.TYPE_INT_ARGB);
+        int[] walkBob = {0, -1, 1, -1};
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 40;
+            int dy = (f >= 2) ? 2 : walkBob[f]; // crouch shell on frames 2..3
+            // Stout granite feet
+            if (f < 2) {
+                int st = (f == 0) ? -2 : 2;
+                fillEllipse(im, ox + 13 + st, 28, 4, 3, STONE_DARK);
+                fillEllipse(im, ox + 27 - st, 28, 4, 3, STONE_MID);
+            }
+            // Sculpted obsidian-slate carapace dome
+            fillEllipse(im, ox + 20, 19 + dy, 13, 9, STONE_DARK);
+            fillEllipse(im, ox + 19, 17 + dy, 11, 7, STONE_MID);
+            // Lush overhanging forest moss ridge along shell crest (matching ref tortoise!)
+            fillEllipse(im, ox + 20, 12 + dy, 10, 4, 0xFF156b38);
+            fillEllipse(im, ox + 19, 11 + dy, 8, 2, 0xFF52f262);
+            // Peeking ancient stone head & turquoise eyes
+            fillCircle(im, ox + 33, 22 + dy, 4, STONE_MID);
+            // Glowing turquoise arcane runes carved across carapace!
+            int runeCol = (f == 3) ? PURE_WHITE : 0xFF3ef0d8;
+            drawLine(im, ox + 13, 18 + dy, ox + 27, 18 + dy, 0xFF1995b8);
+            setPixel(im, ox + 15, 17 + dy, runeCol);
+            setPixel(im, ox + 20, 16 + dy, runeCol);
+            setPixel(im, ox + 25, 17 + dy, runeCol);
+            setPixel(im, ox + 20, 21 + dy, runeCol);
+            applyLocalOutline(im, ox, 40, 32, OUTLINE);
+            fillRect(im, ox + 34, 21 + dy, 2, 2, runeCol);
+        }
+        return im;
+    }
+
+    static BufferedImage buildPhantomWisp() {
+        BufferedImage im = new BufferedImage(128, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 32;
+            int sway = (f == 1) ? -2 : (f == 3 ? 2 : 0);
+            int bob = (f == 2) ? -2 : (f == 0 ? 1 : 0);
+            // Trailing serpentine spirit flame tail
+            fillPolygonPoints(im, ox + 16 + sway, 29, ox + 12, 18 + bob, ox + 20, 18 + bob, 0xFF136b5e);
+            fillCircle(im, ox + 16 + sway / 2, 23 + bob, 3, 0xFF28b899);
+            // Undulating emerald-cyan phantom bulb head
+            fillCircle(im, ox + 16, 13 + bob, 7, 0xFF28d4b0);
+            fillCircle(im, ox + 16, 12 + bob, 5, 0xFF6fffe3);
+            fillPolygonPoints(im, ox + 16 - sway, 3 + bob, ox + 12, 10 + bob, ox + 20, 10 + bob, 0xFF9effec);
+            // Floating ambient ember motes
+            setPixel(im, ox + 8 + f, 10 + bob, 0xFF9effec);
+            setPixel(im, ox + 24 - f, 15 + bob, 0xFF3ef0d8);
+            applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            // Hollow dark-ink spectral eyes (directly inspired by reference wisp!)
+            fillRect(im, ox + 13, 12 + bob, 2, 3, OUTLINE);
+            fillRect(im, ox + 18, 12 + bob, 2, 3, OUTLINE);
+        }
+        return im;
+    }
+
+    static BufferedImage buildDuskRaven() {
+        BufferedImage im = new BufferedImage(128, 32, BufferedImage.TYPE_INT_ARGB);
+        int[] wingY = {6, 12, 19, 10};
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 32;
+            int wy = wingY[f];
+            // Fanning obsidian wings (full sweep across 4 frames)
+            fillPolygonPoints(im, ox + 15, 16, ox + 4, wy, ox + 11, 20, 0xFF1c202e);
+            fillPolygonPoints(im, ox + 16, 16, ox + 27, wy + 1, ox + 21, 20, 0xFF282e42);
+            drawLine(im, ox + 5, wy + 1, ox + 14, 15, 0xFF536080);
+            drawLine(im, ox + 26, wy + 2, ox + 17, 15, 0xFF536080);
+            // Sleek aerodynamic crow body, hooked beak & tail feathers
+            drawLine(im, ox + 9, 20, ox + 4, 24, 0xFF141824);
+            fillEllipse(im, ox + 16, 17, 6, 4, 0xFF181c28);
+            fillCircle(im, ox + 20, 13, 4, 0xFF262c3d);
+            fillPolygonPoints(im, ox + 24, 12, ox + 29, 14, ox + 24, 15, STONE_HI);
+            applyLocalOutline(im, ox, 32, 32, OUTLINE);
+            setPixel(im, ox + 22, 12, RED_HEART);
+            setPixel(im, ox + 21, 12, PURE_WHITE);
+        }
+        return im;
+    }
+
+    static BufferedImage buildVoidReaper() {
+        BufferedImage im = new BufferedImage(144, 36, BufferedImage.TYPE_INT_ARGB);
+        int[] bob = {0, -1, -2, -1};
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 36;
+            int dy = bob[f];
+            // Dark Seeker-mirror fluttering tattered cloak & shadow striding legs
+            fillPolygonPoints(im, ox + 17, 12 + dy, ox + 7, 32, ox + 26, 32, 0xFF12101c);
+            fillEllipse(im, ox + 17, 20 + dy, 6, 8, 0xFF261730);
+            // Pointed dark Seeker cowl + crimson rim edge
+            fillCircle(im, ox + 17, 11 + dy, 6, 0xFF14121f);
+            fillPolygonPoints(im, ox + 15, 3 + dy, ox + 12, 10 + dy, ox + 22, 10 + dy, 0xFF3a1d4f);
+            // Large sweeping crimson-violet crescent scythe!
+            int bladeShift = (f == 2) ? 4 : (f == 3 ? 2 : 0);
+            drawLine(im, ox + 23, 30, ox + 27 + bladeShift, 7 + dy, 0xFF423b4f);
+            drawLine(im, ox + 24, 30, ox + 28 + bladeShift, 7 + dy, 0xFF7a6e8c);
+            fillPolygonPoints(im, ox + 28 + bladeShift, 6 + dy, ox + 18 + bladeShift, 12 + dy, ox + 26 + bladeShift, 15 + dy, RED_HEART);
+            drawLine(im, ox + 28 + bladeShift, 6 + dy, ox + 19 + bladeShift, 12 + dy, 0xFFff8fa3);
+            applyLocalOutline(im, ox, 36, 36, OUTLINE);
+            // Hollow pitch-black face shadow + blazing crimson Seeker eyes!
+            fillRect(im, ox + 15, 9 + dy, 7, 5, OUTLINE);
+            fillRect(im, ox + 16, 11 + dy, 2, 2, RED_HEART);
+            fillRect(im, ox + 20, 11 + dy, 2, 2, RED_HEART);
+            setPixel(im, ox + 16, 11 + dy, PURE_WHITE);
+            setPixel(im, ox + 20, 11 + dy, PURE_WHITE);
         }
         return im;
     }
@@ -2552,6 +3292,113 @@ public final class AssetGenerator {
         return ((alpha & 0xFF) << 24) | (rgb & 0x00FFFFFF);
     }
 
+    /** 4 new unique enemy sprites matching hero pixel scale, dark 1px outline & 3-tone gothic shading. */
+    static BufferedImage buildAbyssalAlchemist() {
+        BufferedImage im = new BufferedImage(128, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 32;
+            int bob = (f % 2 == 1) ? -1 : 0;
+            // Dark tattered alchemist robe
+            fillRect(im, ox + 10, 15 + bob, 12, 13, BAT_DARK);
+            fillRect(im, ox + 11, 16 + bob, 9, 11, BAT_MID);
+            fillRect(im, ox + 10, 26, 4, 4, LEATHER_DARK);
+            fillRect(im, ox + 18, 26, 4, 4, LEATHER_DARK);
+            // Hood & plague-beak mask with glowing venom-green goggles
+            fillRect(im, ox + 10, 5 + bob, 11, 10, BAT_MID);
+            fillRect(im, ox + 11, 6 + bob, 8, 4, BAT_LIGHT);
+            fillRect(im, ox + 18, 10 + bob, 6, 4, BONE_LIGHT); // plague beak
+            fillRect(im, ox + 22, 11 + bob, 3, 2, BONE_MID);
+            fillRect(im, ox + 15, 9 + bob, 4, 3, SLIME_HI); // glowing eye lens
+            setPixel(im, ox + 16, 10 + bob, PURE_WHITE);
+            // Glowing emerald blight flask held forward (lifts on frame 2-3 throw)
+            int fy = (f >= 2) ? (10 + bob) : (16 + bob);
+            fillCircle(im, ox + 24, fy + 3, 3, SLIME_MID);
+            fillCircle(im, ox + 24, fy + 2, 2, SLIME_HI);
+            fillRect(im, ox + 23, fy - 1, 2, 2, BONE_HI);
+            applyLocalOutline(im, ox, 32, 32, OUTLINE);
+        }
+        return im;
+    }
+
+    static BufferedImage buildClockworkHound() {
+        BufferedImage im = new BufferedImage(144, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 36;
+            int stride = (f == 0) ? -3 : (f == 1 ? 2 : (f == 2 ? 3 : -2));
+            int bob = (f % 2 == 0) ? 0 : -1;
+            // Armored brass & dark-iron hound torso
+            fillRect(im, ox + 8, 14 + bob, 18, 9, STEEL_DARK);
+            fillRect(im, ox + 9, 15 + bob, 16, 6, GOLD_DARK);
+            fillRect(im, ox + 10, 14 + bob, 14, 3, GOLD_MID);
+            fillRect(im, ox + 14, 16 + bob, 5, 4, GOLD_HI); // exposed clockwork gear core
+            // Mechanical legs
+            fillRect(im, ox + 9 + stride, 22, 3, 8, STEEL_MID);
+            fillRect(im, ox + 13 - stride, 22, 3, 8, STEEL_DARK);
+            fillRect(im, ox + 21 - stride, 22, 3, 8, STEEL_MID);
+            fillRect(im, ox + 24 + stride, 22, 3, 8, STEEL_DARK);
+            // Snarling steel head, crimson eye & spiked chain collar
+            fillRect(im, ox + 24, 10 + bob, 8, 7, STEEL_MID);
+            fillRect(im, ox + 29, 13 + bob, 4, 4, STEEL_HI);
+            fillRect(im, ox + 27, 11 + bob, 3, 2, RED_HEART);
+            setPixel(im, ox + 28, 11 + bob, PURE_WHITE);
+            fillRect(im, ox + 22, 12 + bob, 3, 7, GOLD_HI); // chain tether collar
+            // Whipping chain tail
+            fillRect(im, ox + 4, 13 + bob + (f % 2), 5, 2, STEEL_HI);
+            applyLocalOutline(im, ox, 36, 32, OUTLINE);
+        }
+        return im;
+    }
+
+    static BufferedImage buildGargoyleBomber() {
+        BufferedImage im = new BufferedImage(144, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 36;
+            int wingY = (f == 0) ? 4 : (f == 1 ? 8 : (f == 2 ? 12 : 7));
+            int bob = (f == 2) ? 2 : 0;
+            // Sweeping stone-charcoal bat wings
+            fillRect(im, ox + 3, wingY, 12, 7, STONE_DARK);
+            fillRect(im, ox + 5, wingY + 1, 9, 4, STONE_MID);
+            fillRect(im, ox + 21, wingY, 12, 7, STONE_DARK);
+            fillRect(im, ox + 22, wingY + 1, 9, 4, STONE_MID);
+            // Muscular carved gothic stone body & claws
+            fillRect(im, ox + 13, 12 + bob, 10, 12, STONE_MID);
+            fillRect(im, ox + 14, 13 + bob, 6, 8, STONE_LIGHT);
+            fillRect(im, ox + 13, 24 + bob, 3, 5, STONE_DARK);
+            fillRect(im, ox + 20, 24 + bob, 3, 5, STONE_DARK);
+            // Horned gargoyle head + blazing amber eyes
+            fillRect(im, ox + 14, 6 + bob, 8, 7, STONE_LIGHT);
+            fillRect(im, ox + 12, 3 + bob, 3, 4, STONE_HI);
+            fillRect(im, ox + 21, 3 + bob, 3, 4, STONE_HI);
+            fillRect(im, ox + 15, 9 + bob, 2, 2, FIRE_HI);
+            fillRect(im, ox + 19, 9 + bob, 2, 2, FIRE_HI);
+            applyLocalOutline(im, ox, 36, 32, OUTLINE);
+        }
+        return im;
+    }
+
+    static BufferedImage buildCursedWeaver() {
+        BufferedImage im = new BufferedImage(128, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int f = 0; f < 4; f++) {
+            int ox = f * 32;
+            int bob = (f == 1 || f == 2) ? -2 : 0;
+            // Levitating tattered abyssal shroud
+            fillRect(im, ox + 10, 13 + bob, 12, 14, PURPLE_DARK);
+            fillRect(im, ox + 11, 14 + bob, 10, 11, PURPLE_MID);
+            fillRect(im, ox + 13, 15 + bob, 6, 9, GOLD_MID);
+            // Deep pointed void hood + glowing cyan eyes
+            fillRect(im, ox + 11, 4 + bob, 10, 10, PURPLE_DARK);
+            fillRect(im, ox + 12, 5 + bob, 8, 4, PURPLE_LIGHT);
+            fillRect(im, ox + 13, 9 + bob, 2, 2, CYAN_HI);
+            fillRect(im, ox + 17, 9 + bob, 2, 2, CYAN_HI);
+            // Orbiting arcane sigils flanking robes
+            int sx = (f % 2 == 0) ? 5 : 6;
+            fillRect(im, ox + sx, 12 + bob + (f % 2) * 3, 3, 3, CYAN_HI);
+            fillRect(im, ox + 28 - sx, 16 + bob - (f % 2) * 3, 3, 3, PURPLE_HI);
+            applyLocalOutline(im, ox, 32, 32, OUTLINE);
+        }
+        return im;
+    }
+
     static void applyLocalOutline(BufferedImage im, int ox, int fw, int fh, int outlineCol) {
         boolean[][] opaque = new boolean[fw][fh];
         for (int y = 0; y < fh; y++) {
@@ -2586,7 +3433,7 @@ public final class AssetGenerator {
 
     public static void main(String[] args) throws IOException {
         Path root = Path.of(args.length > 0 ? args[0] : "assets");
-        generateAll(root);
+        generateAll(root, true);
         System.out.println("All Dungreed assets generated successfully in " + root.toAbsolutePath());
     }
 }

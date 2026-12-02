@@ -1,8 +1,10 @@
 package tools;
 
 import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static tools.AssetGenerator.*;
@@ -65,19 +67,47 @@ public final class WorldAssetGenerator {
         write(buildBiomeTileset(BiomeStyle.UNDERGROUND), root.resolve("tilesets/underground/tileset.png"));
         write(buildBiomeTileset(BiomeStyle.RUINS),       root.resolve("tilesets/ruins/tileset.png"));
 
-        // Modular Buildings & Interior Furniture (256x128)
+        // Modular Buildings & Interior Furniture (256x128) + Local Gothic Environment Assets
         write(buildArchitectureSheet(), root.resolve("buildings/medieval/architecture.png"));
         write(buildInteriorProps(),     root.resolve("buildings/interiors/props.png"));
+        write(buildAngelStatue(),       root.resolve("buildings/medieval/angel_statue.png"));
+        write(buildWeepingWillow(),     root.resolve("buildings/medieval/weeping_willow.png"));
 
         // Seamless Dual-Layer Parallax Backgrounds (960x1080: top=far, bottom=near)
-        write(buildTownParallax(),    root.resolve("backgrounds/town/parallax.png"));
-        write(buildForestParallax(),  root.resolve("backgrounds/forest/parallax.png"));
-        write(buildDungeonParallax(), root.resolve("backgrounds/dungeon/parallax.png"));
+        BufferedImage harborP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_harbor.png"), false, true, 0xFF152730, 0xFF233e4a, 7);
+        BufferedImage outskirtsP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_outskirts.png"), true, true, 0xFF0e1c21, 0xFF172e33, 0);
+        BufferedImage forestP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_forest.png"), false, true, 0xFF0b1c1c, 0xFF13332d, 1);
+        BufferedImage ruinsP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_ruins.png"), true, true, 0xFF141118, 0xFF221c26, 2);
+        BufferedImage cavernsP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_caverns.png"), true, false, 0xFF09171e, 0xFF102833, 3);
+        BufferedImage foundryP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_foundry.png"), true, false, 0xFF18110c, 0xFF291b11, 4);
+        BufferedImage courtyardP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_courtyard.png"), true, true, 0xFF102224, 0xFF1a3634, 5);
+        BufferedImage citadelP = buildSeamlessParallaxFromGenerated(
+                root.resolve("backgrounds/generated/bg_citadel.png"), true, false, 0xFF0d0c18, 0xFF191529, 6);
 
-        // Characters, NPCs, Training Dummy & Tier 2 Boss
-        write(buildNPCs(),          root.resolve("sprites/npcs/npcs.png"));
-        write(buildTrainingDummy(), root.resolve("sprites/enemies/dummy.png"));
-        write(buildMalakorBoss(),   root.resolve("sprites/bosses/malakor.png"));
+        write(harborP,    root.resolve("backgrounds/harbor/parallax.png"));
+        write(outskirtsP, root.resolve("backgrounds/outskirts/parallax.png"));
+        write(harborP,    root.resolve("backgrounds/town/parallax.png"));
+        write(forestP,    root.resolve("backgrounds/forest/parallax.png"));
+        write(ruinsP,     root.resolve("backgrounds/ruins/parallax.png"));
+        write(cavernsP,   root.resolve("backgrounds/caverns/parallax.png"));
+        write(foundryP,   root.resolve("backgrounds/foundry/parallax.png"));
+        write(courtyardP, root.resolve("backgrounds/courtyard/parallax.png"));
+        write(citadelP,   root.resolve("backgrounds/citadel/parallax.png"));
+        write(citadelP,   root.resolve("backgrounds/dungeon/parallax.png"));
+
+        // Characters, NPCs, King Aldric, Dark-Gothic Bust Portraits sheet (128x128 x 15), Dummy & Tier 2 Boss
+        write(buildNPCs(),                root.resolve("sprites/npcs/npcs.png"));
+        write(buildKingAldric(),          root.resolve("sprites/npcs/king_aldric.png"));
+        write(buildPortraitsSheet(root),  root.resolve("sprites/npcs/portraits.png"));
+        write(buildTrainingDummy(),       root.resolve("sprites/enemies/dummy.png"));
+        write(buildMalakorBoss(),         root.resolve("sprites/bosses/malakor.png"));
     }
 
     private static void write(BufferedImage img, Path p) throws IOException {
@@ -97,37 +127,39 @@ public final class WorldAssetGenerator {
         int topHi, topMid, topDark, wallHi, wallMid, wallDark, mortar, bgWall, bgDark, accent;
         switch (style) {
             case VILLAGE:
-                topHi = GRASS_HI; topMid = GRASS_MID; topDark = GRASS_DARK;
-                wallHi = DIRT_HI; wallMid = DIRT_MID; wallDark = DIRT_DARK; mortar = 0xFF2b180e;
-                bgWall = 0xFF423229; bgDark = 0xFF291e18; accent = GOLD_HI;
+                topHi = 0xFF4de363; topMid = 0xFF239c44; topDark = 0xFF13592f;
+                wallHi = 0xFF394252; wallMid = 0xFF272e3b; wallDark = 0xFF181d26; mortar = 0xFF0d1017;
+                bgWall = 0xFF242a36; bgDark = 0xFF161a24; accent = 0xFFf7b92c;
                 break;
             case FOREST:
-                topHi = GRASS_HI; topMid = GRASS_MID; topDark = GRASS_DEEP;
-                wallHi = DIRT_HI; wallMid = DIRT_MID; wallDark = DIRT_DARK; mortar = 0xFF24130a;
-                bgWall = 0xFF1c3324; bgDark = 0xFF112116; accent = FIRE_LIGHT;
+                topHi = 0xFF5ef56c; topMid = 0xFF28b848; topDark = 0xFF156b38;
+                wallHi = 0xFF223c3f; wallMid = 0xFF172c30; wallDark = 0xFF0e1c20; mortar = 0xFF081014;
+                bgWall = 0xFF0f1e22; bgDark = 0xFF091316; accent = 0xFF3ef0d8;
                 break;
             case CASTLE:
-                topHi = STEEL_HI; topMid = STEEL_LIGHT; topDark = STEEL_MID;
-                wallHi = SLATE_HI; wallMid = SLATE_MID; wallDark = SLATE_DARK; mortar = 0xFF141724;
-                bgWall = 0xFF242a40; bgDark = 0xFF161a29; accent = GOLD_LIGHT;
+                topHi = 0xFF91a2c4; topMid = 0xFF536080; topDark = 0xFF31394f;
+                wallHi = 0xFF36405c; wallMid = 0xFF22293d; wallDark = 0xFF131724; mortar = 0xFF090b12;
+                bgWall = 0xFF181c2b; bgDark = 0xFF0d101a; accent = 0xFFf7b92c;
                 break;
             case UNDERGROUND:
-                topHi = FROST_HI; topMid = FROST_MID; topDark = FROST_DARK;
-                wallHi = 0xFF3d526b; wallMid = 0xFF273647; wallDark = 0xFF17202e; mortar = 0xFF0b0f17;
-                bgWall = 0xFF131a26; bgDark = 0xFF0a0e17; accent = PURPLE_LIGHT;
+                topHi = 0xFF66f7e4; topMid = 0xFF25a89e; topDark = 0xFF135e63;
+                wallHi = 0xFF264454; wallMid = 0xFF162a36; wallDark = 0xFF0c1821; mortar = 0xFF070e14;
+                bgWall = 0xFF0d1921; bgDark = 0xFF081017; accent = 0xFF3ef0d8;
                 break;
             case RUINS:
-                topHi = 0xFFb5cc52; topMid = 0xFF7a9436; topDark = 0xFF4a5e22;
-                wallHi = SAND_HI; wallMid = SAND_MID; wallDark = SAND_DARK; mortar = 0xFF26211a;
-                bgWall = 0xFF332c24; bgDark = 0xFF1f1a15; accent = GRASS_HI;
+                topHi = 0xFF7da352; topMid = 0xFF4e6e36; topDark = 0xFF2e4223;
+                wallHi = 0xFF3c3442; wallMid = 0xFF27212b; wallDark = 0xFF17131a; mortar = 0xFF0b090e;
+                bgWall = 0xFF211c24; bgDark = 0xFF141017; accent = 0xFFf28538;
                 break;
             case DUNGEON:
             default:
-                topHi = STONE_HI; topMid = STONE_LIGHT; topDark = STONE_MID;
-                wallHi = STONE_LIGHT; wallMid = STONE_MID; wallDark = STONE_DARK; mortar = MORTAR;
-                bgWall = 0xFF1b1e29; bgDark = 0xFF0f111a; accent = SLIME_LIGHT;
+                topHi = 0xFF5c7a85; topMid = 0xFF344954; topDark = 0xFF1d2b36;
+                wallHi = 0xFF2d3b47; wallMid = 0xFF1c2630; wallDark = 0xFF10161e; mortar = 0xFF080b10;
+                bgWall = 0xFF121821; bgDark = 0xFF090c12; accent = 0xFF3ad6f2;
                 break;
         }
+
+        boolean organicSoil = (style == BiomeStyle.FOREST || style == BiomeStyle.VILLAGE || style == BiomeStyle.RUINS);
 
         // Row 0 (y=0): Terrain & Functional Tiles
         drawBrickTile(im, 0, 0, wallHi, wallMid, wallDark, mortar, false, accent, 0);
@@ -140,8 +172,8 @@ public final class WorldAssetGenerator {
         drawSurfaceFloorTile(im, 12 * 32, 0, style, topHi, topMid, topDark, wallHi, wallMid, wallDark, mortar, accent, 0, true, false);
         drawSurfaceFloorTile(im, 13 * 32, 0, style, topHi, topMid, topDark, wallHi, wallMid, wallDark, mortar, accent, 0, false, true);
 
-        drawSubsurfaceTile(im, 2 * 32, 0, wallHi, wallMid, wallDark, mortar, 0);
-        drawSubsurfaceTile(im, 15 * 32, 0, wallHi, wallMid, wallDark, mortar, 1);
+        drawSubsurfaceTile(im, 2 * 32, 0, wallHi, wallMid, wallDark, mortar, 0, organicSoil);
+        drawSubsurfaceTile(im, 15 * 32, 0, wallHi, wallMid, wallDark, mortar, 1, organicSoil);
 
         drawBiomePlatform(im, 3 * 32, 0, style);
         drawBiomeSpikes(im, 4 * 32, 0, style);
@@ -163,6 +195,9 @@ public final class WorldAssetGenerator {
                                       boolean overgrown, int accent, int var) {
         int courseH = 8;
         int[] offsets = {0, 8, 4, 12};
+        int specHi = adjustBrightness(hi, 1.16);
+        int softHi = adjustBrightness(hi, 1.07);
+        int deepDk = adjustBrightness(dark, 0.84);
         for (int y = 0; y < 32; y++) {
             int course = y / courseH;
             int ry = y % courseH;
@@ -173,28 +208,34 @@ public final class WorldAssetGenerator {
                 if (ry == 7 || bx == 15) {
                     c = mortar;
                 } else if (ry == 0 || bx == 0) {
-                    c = (ry == 0 && bx == 0) ? adjustBrightness(hi, 1.08) : (ry == 0 ? hi : adjustBrightness(mid, 1.12));
+                    c = (ry == 0 && bx == 0) ? specHi : (ry == 0 ? hi : softHi);
                 } else if (ry == 6 || bx == 14) {
-                    c = dark;
+                    c = (ry == 6 && bx == 14) ? deepDk : dark;
                 } else {
                     int h = hash(x + var * 17, y + course * 11);
-                    c = (h % 9 == 0) ? hi : (h % 7 == 0) ? dark : mid;
+                    boolean bayer = ((x ^ y) & 1) == 0;
+                    if (h % 7 == 0) c = softHi;
+                    else if (h % 5 == 0) c = bayer ? deepDk : dark;
+                    else if (bayer && ry <= 2) c = hi;
+                    else c = mid;
                 }
 
-                // Weathering & cracks on Var B
-                if (var == 1) {
+                // Weathered diagonal mortar cracks across variants 0 & 1
+                if (var == 0 && ((x == 7 && y >= 9 && y <= 14) || (x == 8 && y >= 12 && y <= 15))) {
+                    c = mortar;
+                } else if (var == 1) {
                     if ((x == 11 && y >= 2 && y <= 6) || (x == 12 && y >= 5 && y <= 11)
                             || (x == 22 && y >= 17 && y <= 23) || (x == 21 && y >= 21 && y <= 26)) {
                         c = mortar;
                     }
-                    if ((x == 10 && y == 4) || (x == 23 && y == 19)) c = hi;
+                    if ((x == 10 && y == 4) || (x == 23 && y == 19)) c = specHi;
                 }
                 setPixel(im, ox + x, oy + y, c);
             }
         }
 
         if (overgrown) {
-            int mossHi = adjustBrightness(accent, 1.2);
+            int mossHi = adjustBrightness(accent, 1.24);
             int mossDark = adjustBrightness(accent, 0.55);
             for (int x = 0; x < 32; x++) {
                 int topDepth = 3 + ((x * 5 + 3) % 4) + (x > 8 && x < 22 ? 3 : 0);
@@ -211,6 +252,14 @@ public final class WorldAssetGenerator {
                     }
                 }
             }
+        } else if (var == 2) {
+            // Subtle mossy crevice flecks
+            int mossMid = adjustBrightness(accent, 0.72);
+            int mossHi  = adjustBrightness(accent, 1.05);
+            fillRect(im, ox + 4, oy + 7, 4, 2, mossMid);
+            setPixel(im, ox + 5, oy + 7, mossHi);
+            fillRect(im, ox + 19, oy + 23, 5, 2, mossMid);
+            setPixel(im, ox + 21, oy + 23, mossHi);
         }
     }
 
@@ -218,14 +267,15 @@ public final class WorldAssetGenerator {
                                              int topHi, int topMid, int topDark,
                                              int subHi, int subMid, int subDark, int mortar, int accent,
                                              int var, boolean leftCorner, boolean rightCorner) {
-        // Fill organic subsurface cobbles first
-        drawSubsurfaceTile(im, ox, oy, subHi, subMid, subDark, mortar, var & 1);
+        boolean organicSoil = (style == BiomeStyle.FOREST || style == BiomeStyle.VILLAGE || style == BiomeStyle.RUINS);
+        drawSubsurfaceTile(im, ox, oy, subHi, subMid, subDark, mortar, var & 1, organicSoil);
 
-        boolean stoneCap = (style == BiomeStyle.DUNGEON || style == BiomeStyle.CASTLE);
+        boolean stoneCap = (style == BiomeStyle.DUNGEON || style == BiomeStyle.CASTLE || style == BiomeStyle.UNDERGROUND);
+        int dewHi = adjustBrightness(topHi, 1.18);
         for (int x = 0; x < 32; x++) {
             int overhang;
             if (stoneCap) {
-                overhang = 8 + ((x == 7 || x == 19 || x == 27) ? 2 : 0);
+                overhang = 8 + ((x == 7 || x == 15 || x == 23 || x == 31) ? 2 : 0);
             } else {
                 int wave = (int) Math.round(Math.sin((x + var * 5) * 0.55) * 2.0);
                 int tuft = ((x * 3 + var * 7) % 5 == 0) ? 3 : ((x % 3 == 0) ? 1 : 0);
@@ -235,14 +285,18 @@ public final class WorldAssetGenerator {
             if (rightCorner && x > 27) overhang += (x - 27) * 2;
             overhang = Math.min(16, Math.max(6, overhang));
 
-            // Top crisp outline + soft overhang shadow beneath cap
+            // Top crisp outline + layered turf dew highlight or beveled flagstone slab
             setPixel(im, ox + x, oy, OUTLINE);
             for (int y = 1; y <= overhang; y++) {
                 int c;
-                if (y <= 2) {
-                    c = ((x + y + var) % 5 == 0) ? adjustBrightness(topHi, 1.12) : topHi;
+                if (stoneCap && (x == 15 || x == 31) && y <= overhang - 1) {
+                    c = mortar; // chipped paving flagstone seam
+                } else if (stoneCap && (x == 16 || x == 0) && y < overhang - 1) {
+                    c = dewHi;
+                } else if (y <= 2) {
+                    c = ((x + y + var) % 4 == 0) ? dewHi : topHi;
                 } else if (y <= overhang - 3) {
-                    c = ((x * 7 + y * 3 + var) % 6 == 0) ? topHi : topMid;
+                    c = ((x * 7 + y * 3 + var) % 5 == 0) ? topHi : topMid;
                 } else if (y < overhang) {
                     c = topDark;
                 } else {
@@ -250,9 +304,22 @@ public final class WorldAssetGenerator {
                 }
                 setPixel(im, ox + x, oy + y, c);
             }
-            // Drop shadow under overhanging grass/stone lip
-            setPixel(im, ox + x, oy + overhang + 1, mortar);
+            // Layered pixel grass tips / torchlit stone overhang shadow
+            if (!stoneCap && (x % 4 == 1) && overhang < 15) {
+                setPixel(im, ox + x, oy + 1, dewHi);
+                setPixel(im, ox + x, oy + overhang + 1, topDark);
+            } else {
+                setPixel(im, ox + x, oy + overhang + 1, mortar);
+            }
             if ((x + var) % 2 == 0) setPixel(im, ox + x, oy + overhang + 2, subDark);
+        }
+
+        // Brass rivets on Castle / Foundry floor slabs
+        if (style == BiomeStyle.CASTLE) {
+            for (int rx : new int[]{4, 12, 20, 28}) {
+                setPixel(im, ox + rx, oy + 4, GOLD_HI);
+                setPixel(im, ox + rx + 1, oy + 4, GOLD_DARK);
+            }
         }
 
         // Variation details
@@ -294,12 +361,26 @@ public final class WorldAssetGenerator {
         }
     }
 
-    private static void drawSubsurfaceTile(BufferedImage im, int ox, int oy, int hi, int mid, int dark, int mortar, int var) {
+    private static void drawSubsurfaceTile(BufferedImage im, int ox, int oy, int hi, int mid, int dark, int mortar, int var, boolean organicSoil) {
         for (int y = 0; y < 32; y++) {
             for (int x = 0; x < 32; x++) {
                 int n = hash(x + var * 13, y * 3);
-                setPixel(im, ox + x, oy + y, (n % 7 == 0) ? dark : mortar);
+                if (organicSoil) {
+                    int base = (n % 5 == 0) ? dark : ((n % 11 == 0) ? mortar : mid);
+                    // Swirling organic root & loam veins (matches lush reference earth shading)
+                    int band = (int) Math.round(Math.sin((x + y * 0.6 + var * 5) * 0.45) * 2.0);
+                    if (((y + band + n % 3) % 7) == 0) base = dark;
+                    if ((n % 17) == 0 && (x % 4 == 1)) base = hi;
+                    setPixel(im, ox + x, oy + y, base);
+                } else {
+                    setPixel(im, ox + x, oy + y, (n % 7 == 0) ? dark : mortar);
+                }
             }
+        }
+        if (organicSoil) {
+            fillRoundedStone(im, ox + (var == 0 ? 4 : 16), oy + 12, 7, 5, hi, mid, dark);
+            fillRoundedStone(im, ox + (var == 0 ? 19 : 5), oy + 22, 6, 4, hi, mid, dark);
+            return;
         }
         int[][] stones = (var == 0)
                 ? new int[][]{
@@ -332,35 +413,46 @@ public final class WorldAssetGenerator {
     }
 
     private static void drawBiomePlatform(BufferedImage im, int ox, int oy, BiomeStyle style) {
-        int hi = (style == BiomeStyle.CASTLE) ? STEEL_HI : (style == BiomeStyle.UNDERGROUND ? SLATE_HI : WOOD_HI);
-        int light = (style == BiomeStyle.CASTLE) ? GOLD_LIGHT : (style == BiomeStyle.UNDERGROUND ? SLATE_MID : WOOD_LIGHT);
-        int mid = (style == BiomeStyle.CASTLE) ? STEEL_MID : (style == BiomeStyle.UNDERGROUND ? SLATE_DARK : WOOD_MID);
-        int dark = (style == BiomeStyle.CASTLE) ? STEEL_DARK : WOOD_DARK;
+        boolean mossyWood = (style == BiomeStyle.FOREST || style == BiomeStyle.VILLAGE || style == BiomeStyle.RUINS);
+        int hi = mossyWood ? 0xFF66f772 : ((style == BiomeStyle.CASTLE) ? 0xFF94a8c7 : (style == BiomeStyle.UNDERGROUND ? 0xFF56f5df : 0xFF7f8ca3));
+        int light = mossyWood ? WOOD_HI : ((style == BiomeStyle.CASTLE) ? GOLD_LIGHT : (style == BiomeStyle.UNDERGROUND ? 0xFF2a6e7d : STEEL_MID));
+        int mid = mossyWood ? WOOD_MID : ((style == BiomeStyle.CASTLE) ? 0xFF423c36 : (style == BiomeStyle.UNDERGROUND ? 0xFF152836 : STEEL_DARK));
+        int dark = mossyWood ? WOOD_DARK : 0xFF121622;
+        int patina = 0xFF3e8c78;
 
-        // Top 11 pixels: crisp one-way plank / castle grating with iron brackets
+        // Top 11 pixels: wood-grain planks w/ iron nails & moss (organic) OR riveted dark-brass/iron plates w/ patina
         for (int x = 0; x < 32; x++) {
             setPixel(im, ox + x, oy, OUTLINE);
-            setPixel(im, ox + x, oy + 1, hi);
-            setPixel(im, ox + x, oy + 2, hi);
-            setPixel(im, ox + x, oy + 3, light);
-            setPixel(im, ox + x, oy + 4, ((x % 9 == 0) ? dark : mid));
-            setPixel(im, ox + x, oy + 5, mid);
+            int topC = ((x % 4 == 0) ? adjustBrightness(hi, 1.12) : hi);
+            setPixel(im, ox + x, oy + 1, topC);
+            setPixel(im, ox + x, oy + 2, ((x % 3 == 0) ? hi : light));
+            int g3 = (mossyWood && (x % 8 == 0)) ? dark : light;
+            setPixel(im, ox + x, oy + 3, g3);
+            int g4 = ((x % 6 == 2) ? dark : mid);
+            setPixel(im, ox + x, oy + 4, g4);
+            int g5 = (!mossyWood && (x == 6 || x == 7 || x == 23 || x == 24)) ? patina : mid;
+            setPixel(im, ox + x, oy + 5, g5);
             setPixel(im, ox + x, oy + 6, ((x % 7 == 0) ? light : mid));
             setPixel(im, ox + x, oy + 7, dark);
             setPixel(im, ox + x, oy + 8, OUTLINE);
+            if (mossyWood && (x % 5 == 1 || x % 7 == 3)) {
+                setPixel(im, ox + x, oy + 9, (x % 2 == 0) ? 0xFF28b848 : dark);
+            }
         }
-        // Plank joint notches
-        setPixel(im, ox + 15, oy + 2, dark);
-        setPixel(im, ox + 15, oy + 5, OUTLINE);
+        // Plank joint splits / plate seam lines
+        for (int jx : new int[]{10, 21}) {
+            setPixel(im, ox + jx, oy + 2, dark);
+            setPixel(im, ox + jx, oy + 4, OUTLINE);
+            setPixel(im, ox + jx, oy + 6, dark);
+        }
 
-        // Iron brackets & rivets at left, center, right (extending down to y=11)
         for (int bx : new int[]{2, 14, 26}) {
             drawRect(im, ox + bx, oy + 1, 4, 10, OUTLINE);
-            fillRect(im, ox + bx + 1, oy + 2, 2, 7, STEEL_MID);
-            setPixel(im, ox + bx + 1, oy + 2, STEEL_HI);
-            setPixel(im, ox + bx + 2, oy + 3, STEEL_LIGHT);
-            setPixel(im, ox + bx + 1, oy + 6, STEEL_DARK);
-            setPixel(im, ox + bx + 2, oy + 7, GOLD_HI);
+            fillRect(im, ox + bx + 1, oy + 2, 2, 7, mossyWood ? WOOD_DARK : STEEL_MID);
+            setPixel(im, ox + bx + 1, oy + 2, hi);
+            setPixel(im, ox + bx + 2, oy + 3, light);
+            setPixel(im, ox + bx + 1, oy + 6, dark);
+            setPixel(im, ox + bx + 2, oy + 7, style == BiomeStyle.UNDERGROUND ? 0xFF3ef0d8 : GOLD_HI);
         }
     }
 
@@ -1117,7 +1209,7 @@ public final class WorldAssetGenerator {
     }
 
     private static void drawCobbleBase(BufferedImage im, int ox, int oy) {
-        drawSubsurfaceTile(im, ox, oy, STONE_HI, STONE_MID, STONE_DARK, MORTAR, 0);
+        drawSubsurfaceTile(im, ox, oy, STONE_HI, STONE_MID, STONE_DARK, MORTAR, 0, false);
         // Heavy plinth top trim & grass tufts at ground level
         fillRect(im, ox, oy, 32, 2, STONE_HI);
         fillRect(im, ox, oy + 2, 32, 1, MORTAR);
@@ -1268,20 +1360,160 @@ public final class WorldAssetGenerator {
         return im;
     }
 
+    private static BufferedImage buildSeamlessParallaxFromGenerated(
+            Path generatedFile, boolean cropEdges, boolean foliageNearLayer,
+            int darkInkCol, int midSilhouetteCol, int fallbackKind) {
+        final int W = 960;
+        final int H = 540;
+        final int lowW = 480;
+        final int lowH = 270;
+
+        BufferedImage farBase = null;
+        if (generatedFile != null && Files.exists(generatedFile)) {
+            try {
+                BufferedImage raw = ImageIO.read(generatedFile.toFile());
+                if (raw != null && raw.getWidth() > 64 && raw.getHeight() > 64) {
+                    int sx = cropEdges ? (int) (raw.getWidth() * 0.09) : (int) (raw.getWidth() * 0.06);
+                    int sw = Math.max(64, raw.getWidth() - sx * 2);
+                    int sy = (int) (raw.getHeight() * 0.02);
+                    int sh = Math.max(64, (int) (raw.getHeight() * 0.90));
+
+                    // Step 1: Render slightly wider (lowW + blendW) so right overflow wraps onto left with ZERO seam!
+                    final int blendW = 96;
+                    final int extW = lowW + blendW;
+                    BufferedImage lowExt = new BufferedImage(extW, lowH, BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D lg = lowExt.createGraphics();
+                    lg.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                            java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    lg.drawImage(raw, 0, 0, extW, lowH, sx, sy, sx + sw, sy + sh, null);
+                    lg.dispose();
+
+                    // Step 2: True zero-seam wrap — lowExt[lowW] continues lowExt[lowW-1] directly at x=0,
+                    // smoothly cosine-blending into lowExt[blendW-1] over 96px (192px at final 2x scale)!
+                    BufferedImage seamlessLow = new BufferedImage(lowW, lowH, BufferedImage.TYPE_INT_ARGB);
+                    for (int y = 0; y < lowH; y++) {
+                        for (int x = 0; x < lowW; x++) {
+                            if (x < blendW) {
+                                double t = (double) x / Math.max(1, blendW - 1);
+                                double wLeft = 0.5 * (1.0 - Math.cos(Math.PI * t));
+                                int wrapFromRightRgb = lowExt.getRGB(lowW + x, y);
+                                int origLeftRgb = lowExt.getRGB(x, y);
+                                seamlessLow.setRGB(x, y, lerpRgb(wrapFromRightRgb, origLeftRgb, wLeft));
+                            } else {
+                                seamlessLow.setRGB(x, y, lowExt.getRGB(x, y));
+                            }
+                        }
+                    }
+
+                    // Step 3: Nearest-neighbor 2x upscale to 960x540 crisp pixels
+                    farBase = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D fg = farBase.createGraphics();
+                    fg.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                            java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                    fg.drawImage(seamlessLow, 0, 0, W, H, null);
+                    fg.dispose();
+                }
+            } catch (IOException ignored) {}
+        }
+
+        if (farBase == null) {
+            BufferedImage fb = (fallbackKind == 1) ? buildForestParallax()
+                    : ((fallbackKind == 3 || fallbackKind == 4 || fallbackKind == 6) ? buildDungeonParallax() : buildTownParallax());
+            farBase = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D fg = farBase.createGraphics();
+            fg.drawImage(fb, 0, 0, W, H, 0, 0, W, H, null);
+            fg.dispose();
+        }
+
+        BufferedImage out = new BufferedImage(W, H * 2, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D og = out.createGraphics();
+        og.drawImage(farBase, 0, 0, null);
+        og.dispose();
+
+        // Build atmospheric Near Parallax strip (y = 540..1079) with layered perspective silhouettes
+        if (foliageNearLayer) {
+            // Hazy secondary atmospheric ridge/spire layer behind foreground silhouettes (strictly periodic across W!)
+            int hazeRidge = lerpRgb(darkInkCol, midSilhouetteCol, 0.55);
+            for (int x = 0; x < W; x++) {
+                double ang = 2.0 * Math.PI * x / W;
+                double farH = 986 + Math.sin(ang * 3 + 1.2) * 18 + Math.cos(ang * 7) * 7;
+                int fyTop = (int) farH;
+                for (int y = fyTop; y < 1080; y++) {
+                    setPixel(out, x, y, (hazeRidge & 0x00FFFFFF) | 0x7A000000);
+                }
+            }
+            // Crisp lower fern/bracken silhouettes along horizon (top sky left clean for generated canopies)
+            for (int x = 0; x < W; x++) {
+                double ang = 2.0 * Math.PI * x / W;
+                double ridgeH = 1032 + Math.sin(ang * 5 + 0.4) * 14 + Math.cos(ang * 12) * 6;
+                int topY = (int) ridgeH;
+                for (int y = topY; y < 1080; y++) {
+                    int c = (y < topY + 3) ? midSilhouetteCol : darkInkCol;
+                    setPixel(out, x, y, (c & 0x00FFFFFF) | 0xDC000000);
+                }
+                if (x % 9 == 0) {
+                    int tuftH = 5 + (hash(x, 7) % 9);
+                    for (int ty = 1; ty <= tuftH; ty++) {
+                        setPixel(out, x, Math.max(540, topY - ty), (darkInkCol & 0x00FFFFFF) | 0xD0000000);
+                        setPixel(out, x + 1, Math.max(540, topY - ty / 2), (midSilhouetteCol & 0x00FFFFFF) | 0xB0000000);
+                    }
+                }
+            }
+        } else {
+            // Subterranean / Cathedral Near Parallax: secondary distant pointed arches + slim buttress pillars
+            int hazePillar = (midSilhouetteCol & 0x00FFFFFF) | 0x4C000000;
+            for (int px = 180; px < W; px += 240) {
+                for (int ox : new int[]{0, -W, W}) {
+                    fillRect(out, px + ox, 600, 18, 480, hazePillar);
+                }
+            }
+            int pillarSemi = (darkInkCol & 0x00FFFFFF) | 0x7E000000;
+            int rimSemi = (midSilhouetteCol & 0x00FFFFFF) | 0x90000000;
+            for (int px = 84; px < W; px += 240) {
+                for (int ox : new int[]{0, -W, W}) {
+                    int cx = px + ox;
+                    fillRect(out, cx, 558, 28, 522, pillarSemi);
+                    fillRect(out, cx + 4, 558, 5, 522, rimSemi);
+                    fillRect(out, cx - 5, 558, 38, 12, rimSemi);
+                    for (int cy = 570; cy < 640; cy += 6) {
+                        fillRect(out, cx + 78, cy, 3, 4, rimSemi);
+                    }
+                }
+            }
+            for (int x = 0; x < W; x++) {
+                double ang = 2.0 * Math.PI * x / W;
+                int baseY = 552 + (int) Math.abs(Math.sin(ang * 4) * 14);
+                for (int y = 540; y < baseY; y++) {
+                    setPixel(out, x, y, pillarSemi);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static int lerpRgb(int argbA, int argbB, double t) {
+        int rA = (argbA >> 16) & 0xFF, gA = (argbA >> 8) & 0xFF, bA = argbA & 0xFF;
+        int rB = (argbB >> 16) & 0xFF, gB = (argbB >> 8) & 0xFF, bB = argbB & 0xFF;
+        int r = (int) Math.round(rA * (1.0 - t) + rB * t);
+        int g = (int) Math.round(gA * (1.0 - t) + gB * t);
+        int b = (int) Math.round(bA * (1.0 - t) + bB * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
     // =========================================================================
-    // 4. SEAMLESS DUAL-LAYER PARALLAX BACKGROUNDS (960x1080)
+    // 4. SEAMLESS DUAL-LAYER PARALLAX FALLBACKS (960x1080)
     // Top (0..539): Far Layer   |   Bottom (540..1079): Near Layer (transparent sky)
     // =========================================================================
     private static BufferedImage buildTownParallax() {
         final int W = 960;
         BufferedImage im = new BufferedImage(W, 1080, BufferedImage.TYPE_INT_ARGB);
 
-        // Far Sky Gradient (0..539)
+        // Far Sky Gradient (0..539) - Moody Dark-Gothic Slate-Blue Sky
         for (int y = 0; y < 540; y++) {
             float t = y / 540f;
-            int r = (int) (78 + t * 92);
-            int g = (int) (145 + t * 76);
-            int b = (int) (218 + t * 30);
+            int r = (int) (44 + t * 56);
+            int g = (int) (78 + t * 62);
+            int b = (int) (114 + t * 44);
             int c = 0xFF000000 | (r << 16) | (g << 8) | b;
             for (int x = 0; x < W; x++) setPixel(im, x, y, c);
         }
@@ -1294,38 +1526,37 @@ public final class WorldAssetGenerator {
         // Seamless Periodic Mountain Range + Distant Castle Citadel Silhouette
         for (int x = 0; x < W; x++) {
             double ang = 2.0 * Math.PI * x / W;
-            double h = 320 + Math.sin(ang * 2) * 52 + Math.cos(ang * 5 + 0.6) * 24 + Math.sin(ang * 9) * 8;
+            double h = 340 + Math.sin(ang * 2) * 44 + Math.cos(ang * 5 + 0.6) * 20 + Math.sin(ang * 9) * 8;
             for (int y = (int) h; y < 540; y++) {
-                int c = (y < h + 6) ? 0xFF84a8cc : ((y < 430) ? 0xFF5d80a6 : 0xFF4b6b8f);
+                int c = (y < h + 6) ? 0xFF5d758f : ((y < 430) ? 0xFF3e5269 : 0xFF2f3f52);
                 setPixel(im, x, y, c);
             }
         }
         // Distant medieval castle keep on mountain crest (around x=480)
-        fillRect(im, 452, 268, 56, 60, 0xFF4f6e91);
-        fillRect(im, 444, 250, 16, 80, 0xFF476385);
-        fillRect(im, 500, 254, 16, 76, 0xFF476385);
+        fillRect(im, 452, 282, 56, 62, 0xFF394a61);
+        fillRect(im, 444, 264, 16, 80, 0xFF314054);
+        fillRect(im, 500, 268, 16, 76, 0xFF314054);
         for (int tx : new int[]{444, 500}) {
             for (int y = 0; y < 14; y++) {
-                fillRect(im, tx + y / 2, 236 + y, 16 - y, 1, 0xFF3a5170);
+                fillRect(im, tx + y / 2, 250 + y, 16 - y, 1, 0xFF283447);
             }
         }
-        setPixel(im, 478, 288, GOLD_HI);
-        setPixel(im, 482, 288, GOLD_HI);
+        setPixel(im, 478, 302, GOLD_HI);
+        setPixel(im, 482, 302, GOLD_HI);
 
-        // Near Layer (540..1079, transparent sky): Rolling emerald hills + distant village rooftops
+        // Near Layer (540..1079, transparent sky): Moody dark-olive hills + distant gothic roofs
         for (int x = 0; x < W; x++) {
             double ang = 2.0 * Math.PI * x / W;
-            double hBack = 840 + Math.sin(ang * 3 + 1.1) * 28 + Math.cos(ang * 6) * 12;
+            double hBack = 855 + Math.sin(ang * 3 + 1.1) * 26 + Math.cos(ang * 6) * 10;
             for (int y = (int) hBack; y < 1080; y++) {
-                setPixel(im, x, y, (y < hBack + 6) ? GRASS_MID : GRASS_DARK);
+                setPixel(im, x, y, (y < hBack + 6) ? 0xFF3a6332 : 0xFF234224);
             }
-            double hFront = 920 + Math.sin(ang * 2 + 2.4) * 22 + Math.cos(ang * 7) * 9;
+            double hFront = 930 + Math.sin(ang * 2 + 2.4) * 20 + Math.cos(ang * 7) * 8;
             for (int y = (int) hFront; y < 1080; y++) {
-                setPixel(im, x, y, (y < hFront + 5) ? GRASS_HI : GRASS_DEEP);
+                setPixel(im, x, y, (y < hFront + 5) ? 0xFF4b7a38 : 0xFF19301a);
             }
         }
-        // Distant medieval cottages & spire along the near hillside (seamlessly wrapped)
-        for (int[] house : new int[][]{{120, 825, 42, 34}, {260, 845, 36, 30}, {520, 818, 48, 38}, {760, 838, 40, 32}}) {
+        for (int[] house : new int[][]{{120, 840, 42, 34}, {260, 860, 36, 30}, {520, 832, 48, 38}, {760, 852, 40, 32}}) {
             drawDistantVillageHouse(im, W, house[0], house[1], house[2], house[3]);
         }
 
@@ -1384,7 +1615,7 @@ public final class WorldAssetGenerator {
             }
         }
 
-        // Near Layer (540..1079, transparent sky): Ancient shaded trunks & canopy arches
+        // Near Layer trunks & canopy arches
         for (int tx = 0; tx < W; tx += 120) {
             for (int ox : new int[]{0, -W, W}) {
                 int px = tx + ox + 20;
@@ -1447,19 +1678,32 @@ public final class WorldAssetGenerator {
     }
 
     // =========================================================================
-    // 5. NPCs (96x32: 3 frames of 32x32, feet at y=31)
+    // 5. FRIENDLY "GOOD GUY" NPCs (160x32: Light Royal-Blue, Sky-Azure & Silver)
+    // 0: Gareth/Roderick/Caelum, 1: Kaelen/Elena/Valerie, 2: Vorn/Baelen/Theron,
+    // 3: Royal City Guard (Halberd), 4: Eldoria Townsfolk Citizen
     // =========================================================================
     private static BufferedImage buildNPCs() {
-        BufferedImage im = new BufferedImage(96, 32, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage im = new BufferedImage(160, 32, BufferedImage.TYPE_INT_ARGB);
+        final int ROYAL_DARK  = 0xFF1f4d9e;
+        final int ROYAL_BLUE  = 0xFF3478e8;
+        final int SKY_AZURE   = 0xFF78c8ff;
+        final int SILVER_MID  = 0xFFc4d8f2;
+        final int SILVER_HI   = 0xFFeef6ff;
 
-        // 0: Instructor Gareth (Veteran knight with white beard, gold trim & red cape/scarf)
-        drawNpcCharacter(im, 0, STEEL_DARK, STEEL_MID, STEEL_HI, RED_HEART, GOLD_HI, PURE_WHITE, 0);
+        // 0: Gareth / Roderick / Sir Caelum
+        drawNpcCharacter(im, 0, ROYAL_DARK, SILVER_MID, SILVER_HI, ROYAL_BLUE, GOLD_HI, PURE_WHITE, 0);
 
-        // 1: Scout Lyra (Hooded emerald ranger with blonde hair & cyan scarf)
-        drawNpcCharacter(im, 32, GRASS_DEEP, SLIME_DARK, SLIME_MID, CYAN_LIGHT, GOLD_LIGHT, GOLD_HI, 1);
+        // 1: Kaelen / Elena / Dame Valerie
+        drawNpcCharacter(im, 32, ROYAL_DARK, ROYAL_BLUE, SKY_AZURE, SILVER_HI, GOLD_HI, BONE_HI, 1);
 
-        // 2: Master Forger Vorn (Stout blacksmith with leather apron, amber goggles & beard)
-        drawNpcCharacter(im, 64, LEATHER_DARK, LEATHER_MID, LEATHER_LIGHT, FIRE_LIGHT, STEEL_HI, WOOD_MID, 2);
+        // 2: Master Forger Vorn / Baelen / Archivist Theron
+        drawNpcCharacter(im, 64, ROYAL_DARK, ROYAL_BLUE, SILVER_MID, SKY_AZURE, GOLD_HI, PURE_WHITE, 2);
+
+        // 3: Royal City Guard (crested silver helm, royal-blue surcoat & upright gleaming halberd)
+        drawNpcCharacter(im, 96, ROYAL_DARK, SILVER_MID, SILVER_HI, ROYAL_BLUE, GOLD_HI, BONE_HI, 3);
+
+        // 4: Eldoria Townsfolk Citizen (cream tunic, sky-azure shoulder cape & woven market lantern)
+        drawNpcCharacter(im, 128, LEATHER_DARK, CREAM_MID, CREAM_HI, SKY_AZURE, ROYAL_BLUE, WOOD_LIGHT, 4);
 
         return im;
     }
@@ -1467,62 +1711,100 @@ public final class WorldAssetGenerator {
     private static void drawNpcCharacter(BufferedImage im, int ox, int legCol, int bodyDark, int bodyMain,
                                          int scarfCol, int trimCol, int hairCol, int styleIdx) {
         int cx = ox + 16;
+        final int ROYAL_BLUE = 0xFF2f72e0;
+        final int SKY_AZURE  = 0xFF7dcaff;
 
         // Cape / Hood silhouette behind body
-        if (styleIdx == 0) {
-            fillRect(im, cx - 7, 14, 14, 13, RED_DARK);
-            fillRect(im, cx - 7, 14, 2, 13, OUTLINE);
+        if (styleIdx == 0 || styleIdx == 3) {
+            fillRect(im, cx - 7, 14, 14, 13, ROYAL_BLUE);
+            fillRect(im, cx - 6, 14, 3, 12, SKY_AZURE);
         } else if (styleIdx == 1) {
-            // Ranger hood & cloak
-            drawRect(im, cx - 6, 3, 12, 11, OUTLINE);
-            fillRect(im, cx - 5, 4, 10, 9, bodyMain);
-            fillRect(im, cx - 7, 14, 14, 12, bodyDark);
+            fillRect(im, cx - 5, 4, 10, 9, ROYAL_BLUE);
+            fillRect(im, cx - 4, 4, 8, 2, SKY_AZURE);
+            fillRect(im, cx - 7, 14, 14, 12, ROYAL_BLUE);
+            fillRect(im, cx - 6, 14, 3, 11, SKY_AZURE);
+        } else if (styleIdx == 4) {
+            fillRect(im, cx - 6, 13, 12, 9, ROYAL_BLUE);
+            fillRect(im, cx - 5, 13, 5, 3, SKY_AZURE);
+        } else {
+            fillRect(im, cx - 7, 14, 14, 12, ROYAL_BLUE);
+            fillRect(im, cx - 6, 14, 3, 11, SKY_AZURE);
         }
 
-        // Head & Face
-        drawRect(im, cx - 5, 5, 10, 10, OUTLINE);
-        fillRect(im, cx - 4, 6, 8, 8, SKIN_MID);
-        fillRect(im, cx - 4, 6, 8, 2, hairCol);
-        // Eyes
-        setPixel(im, cx - 2, 10, OUTLINE);
-        setPixel(im, cx + 2, 10, OUTLINE);
-        setPixel(im, cx - 2, 9, SKIN_HI);
-
-        if (styleIdx == 0) {
-            // Gareth's white beard & brow
-            fillRect(im, cx - 4, 12, 8, 4, PURE_WHITE);
-            fillRect(im, cx - 3, 15, 6, 2, BONE_LIGHT);
-        } else if (styleIdx == 2) {
-            // Vorn's amber forge goggles & thick beard
-            fillRect(im, cx - 5, 7, 10, 3, OUTLINE);
-            fillRect(im, cx - 4, 8, 3, 2, FIRE_HI);
-            fillRect(im, cx + 1, 8, 3, 2, FIRE_HI);
-            fillRect(im, cx - 4, 12, 8, 4, hairCol);
+        // Head / Sallet Helm / Face
+        if (styleIdx == 3) {
+            // Crested silver sallet helm + royal-blue plume
+            fillRect(im, cx - 4, 2, 7, 2, ROYAL_BLUE);
+            fillRect(im, cx - 3, 2, 4, 1, SKY_AZURE);
+            fillRect(im, cx - 5, 4, 10, 10, STEEL_MID);
+            fillRect(im, cx - 4, 4, 6, 4, PURE_WHITE);
+            fillRect(im, cx - 3, 9, 7, 3, STEEL_DARK);
+        } else {
+            fillRect(im, cx - 4, 6, 8, 8, SKIN_HI);
+            fillRect(im, cx - 4, 6, 8, 2, hairCol);
+            setPixel(im, cx - 2, 10, OUTLINE);
+            setPixel(im, cx + 2, 10, OUTLINE);
+            setPixel(im, cx - 2, 9, PURE_WHITE);
+            if (styleIdx == 0) {
+                fillRect(im, cx - 4, 12, 8, 4, PURE_WHITE);
+                fillRect(im, cx - 3, 15, 6, 2, 0xFFd8e8ff);
+            } else if (styleIdx == 2) {
+                fillRect(im, cx - 5, 7, 10, 3, OUTLINE);
+                fillRect(im, cx - 4, 8, 3, 2, SKY_AZURE);
+                fillRect(im, cx + 1, 8, 3, 2, SKY_AZURE);
+                fillRect(im, cx - 4, 12, 8, 4, hairCol);
+            } else if (styleIdx == 4) {
+                setPixel(im, cx - 1, 12, TERRA_MID); // friendly expression
+                setPixel(im, cx, 12, TERRA_MID);
+            }
         }
 
-        // Scarf / Collar
-        fillRect(im, cx - 5, 15, 10, 3, OUTLINE);
+        // Scarf / Royal Collar
         fillRect(im, cx - 4, 16, 8, 2, scarfCol);
 
-        // Torso & Armor / Apron
+        // Torso & Luminous Silver/Royal-Blue Armor or Tunic
         int torsoW = (styleIdx == 2) ? 14 : 12;
         int tx = cx - torsoW / 2;
-        drawRect(im, tx, 17, torsoW, 9, OUTLINE);
         fillRect(im, tx + 1, 18, torsoW - 2, 7, bodyMain);
+        fillRect(im, tx + 1, 18, torsoW - 2, 2, PURE_WHITE);
         fillRect(im, cx - 1, 18, 2, 7, trimCol);
         fillRect(im, tx + 1, 23, torsoW - 2, 2, bodyDark);
+        if (styleIdx == 4) {
+            fillRect(im, tx + 1, 22, torsoW - 2, 2, LEATHER_MID); // belt
+            setPixel(im, cx + 1, 22, GOLD_HI);
+        }
 
-        // Arms & Boots (feet flush at y=31!)
-        fillRect(im, tx - 2, 18, 2, 6, OUTLINE);
-        fillRect(im, tx - 1, 19, 1, 4, SKIN_DARK);
-        fillRect(im, tx + torsoW, 18, 2, 6, OUTLINE);
-        fillRect(im, tx + torsoW, 19, 1, 4, SKIN_MID);
+        // Arms
+        fillRect(im, tx - 1, 19, 2, 4, (styleIdx == 4) ? SKIN_HI : PURE_WHITE);
+        fillRect(im, tx + torsoW - 1, 19, 2, 4, (styleIdx == 4) ? SKIN_HI : SKY_AZURE);
 
-        // Legs & grounded boots (bottom at y=31)
-        drawRect(im, cx - 5, 26, 4, 6, OUTLINE);
-        fillRect(im, cx - 4, 27, 2, 4, legCol);
-        drawRect(im, cx + 1, 26, 4, 6, OUTLINE);
-        fillRect(im, cx + 2, 27, 2, 4, legCol);
+        // Legs & boots (bottom y=30 before outline reaches y=31)
+        fillRect(im, cx - 4, 26, 3, 5, legCol);
+        setPixel(im, cx - 4, 26, SKY_AZURE);
+        fillRect(im, cx + 1, 26, 3, 5, legCol);
+        setPixel(im, cx + 1, 26, SKY_AZURE);
+
+        // Guard upright halberd OR Townsfolk glowing street lantern
+        if (styleIdx == 3) {
+            fillRect(im, cx + 7, 5, 2, 25, WOOD_MID);
+            fillRect(im, cx + 6, 1, 4, 6, STEEL_HI);
+            fillRect(im, cx + 9, 4, 3, 4, STEEL_MID);
+            setPixel(im, cx + 11, 5, PURE_WHITE);
+        } else if (styleIdx == 4) {
+            fillRect(im, cx + 7, 22, 4, 5, GOLD_MID);
+            fillRect(im, cx + 8, 23, 2, 3, FIRE_HI);
+        }
+
+        applyLocalOutline(im, ox, 32, 32, OUTLINE);
+
+        if (styleIdx == 3) {
+            // Sharp eyes inside helm visor slot after outline
+            fillRect(im, cx - 3, 9, 7, 2, OUTLINE);
+            setPixel(im, cx - 2, 9, SKY_AZURE);
+            setPixel(im, cx + 2, 9, SKY_AZURE);
+        } else if (styleIdx == 4) {
+            setPixel(im, cx + 8, 24, PURE_WHITE);
+        }
     }
 
     // =========================================================================
@@ -1594,28 +1876,61 @@ public final class WorldAssetGenerator {
                 }
             }
 
-            // Layered Tattered Abyssal Robe Skirt (bottom near y=58..60)
-            for (int y = 40 + bob; y <= 59 + bob; y++) {
-                int half = 11 + (y - (40 + bob)) / 4;
+            // Tapered Gothic Abyssal Cloak & Tattered Mantle Hem
+            for (int y = 26 + bob; y <= 60 + bob; y++) {
+                int half = (y < 40 + bob) ? (8 + (y - (26 + bob)) / 4) : (12 + (y - (40 + bob)) / 3);
                 for (int x = cx - half; x <= cx + half; x++) {
-                    if (y > 55 + bob && ((x + f) % 5 == 0)) continue; // tattered hem
-                    boolean rim = (x == cx - half || x == cx + half || y == 59 + bob);
-                    int c = rim ? OUTLINE : ((y < 43 + bob) ? PURPLE_MID : ((x < cx - 3) ? VOID_LIGHT : VOID_DARK));
+                    if (y > 55 + bob && ((x + f) % 4 == 0)) continue; // tattered hem
+                    int fold = ((x - cx + y / 3 + f) % 5 == 0) ? VOID_LIGHT : VOID_DARK;
+                    int c = (y < 39 + bob) ? ((Math.abs(x - cx) < 6) ? VOID_MID : VOID_DARK) : fold;
+                    if (y > 41 + bob && Math.abs(x - cx) == half) c = PURPLE_MID;
                     setPixel(im, x, y, c);
                 }
             }
 
-            // Armored Torso & Pauldrons
-            drawRect(im, cx - 13, 21 + bob, 26, 20, OUTLINE);
-            fillRect(im, cx - 12, 22 + bob, 24, 18, VOID_MID);
-            fillRect(im, cx - 15, 20 + bob, 7, 7, OUTLINE);
-            fillRect(im, cx - 14, 21 + bob, 5, 5, PURPLE_MID);
-            fillRect(im, cx + 8, 20 + bob, 7, 7, OUTLINE);
-            fillRect(im, cx + 9, 21 + bob, 5, 5, PURPLE_MID);
-            // Gold & violet arcane filigree
-            fillRect(im, cx - 10, 23 + bob, 20, 2, GOLD_MID);
+            // Sculpted Tapered Cuirass & Rib-Armor (non-blocky silhouette)
+            for (int y = 21 + bob; y <= 39 + bob; y++) {
+                int half = 12 - (y - (21 + bob)) / 3;
+                for (int x = cx - half; x <= cx + half; x++) {
+                    int c = (Math.abs(x - cx) < half - 2) ? VOID_MID : VOID_DARK;
+                    if (y == 22 + bob || y == 23 + bob) c = GOLD_MID;
+                    else if ((y - bob) % 4 == 0 && Math.abs(x - cx) > 3) c = PURPLE_MID;
+                    setPixel(im, x, y, c);
+                }
+            }
+            // Spiked Gothic Crystal Pauldrons
+            for (int side : new int[]{-1, 1}) {
+                for (int py = 0; py < 8; py++) {
+                    int pw = 7 - Math.abs(py - 3);
+                    for (int px = 0; px < pw; px++) {
+                        int c = (py < 3) ? PURPLE_HI : (px < 2 ? GOLD_LIGHT : PURPLE_MID);
+                        setPixel(im, cx + side * (11 + px), 19 + bob + py, c);
+                    }
+                }
+                setPixel(im, cx + side * 16, 17 + bob, CYAN_HI);
+                setPixel(im, cx + side * 15, 18 + bob, PURPLE_HI);
+            }
 
-            // Glowing Cyan Void Core
+            // Tapered Horned Gothic Helm & Jaw (rounded crest, pointed chin)
+            for (int y = 8 + bob; y <= 21 + bob; y++) {
+                int half = (y < 14 + bob) ? (7 + (y - (8 + bob)) / 2) : (9 - (y - (14 + bob)) / 2);
+                for (int x = cx - half; x <= cx + half; x++) {
+                    int c = (y < 11 + bob) ? VOID_LIGHT : VOID_DARK;
+                    if (Math.abs(x - cx) <= 1 && y >= 10 + bob) c = VOID_MID;
+                    setPixel(im, x, y, c);
+                }
+            }
+            // Curved Obsidian Crown Horns
+            for (int h = 0; h < 10; h++) {
+                int off = h / 2 + (h > 6 ? 1 : 0);
+                fillRect(im, cx - 9 - off, 10 + bob - h, 3, 2, (h > 6) ? PURPLE_HI : PURPLE_MID);
+                fillRect(im, cx + 6 + off, 10 + bob - h, 3, 2, (h > 6) ? PURPLE_HI : PURPLE_MID);
+            }
+
+            // Crisp dark-ink outline BEFORE drawing luminous runes, gem & piercing eyes
+            applyLocalOutline(im, ox, 64, 64, OUTLINE);
+
+            // Glowing Cyan Void Chest Core
             fillCircle(im, cx, 31 + bob, 6, OUTLINE);
             fillCircle(im, cx, 31 + bob, 5, CYAN_DARK);
             fillCircle(im, cx, 31 + bob, 4, CYAN_MID);
@@ -1625,24 +1940,631 @@ public final class WorldAssetGenerator {
                 setPixel(im, cx + 6, 31 + bob, CYAN_HI);
             }
 
-            // Obsidian Horned Crown & Helm
-            drawRect(im, cx - 9, 8 + bob, 18, 13, OUTLINE);
-            fillRect(im, cx - 8, 9 + bob, 16, 11, VOID_DARK);
-            fillRect(im, cx - 7, 9 + bob, 14, 3, VOID_MID);
-            // Curved Obsidian Horns
-            for (int h = 0; h < 8; h++) {
-                int off = h / 2;
-                fillRect(im, cx - 10 - off, 10 + bob - h, 3, 2, (h > 5) ? PURPLE_HI : PURPLE_MID);
-                fillRect(im, cx + 7 + off, 10 + bob - h, 3, 2, (h > 5) ? PURPLE_HI : PURPLE_MID);
-            }
-            // Central Crown Gem & Piercing Cyan Void Eyes
+            // Central Crown Gem & Piercing Cyan Void Eyes (with brow recess)
             fillRect(im, cx - 1, 7 + bob, 2, 3, CYAN_HI);
+            fillRect(im, cx - 6, 13 + bob, 12, 3, OUTLINE);
             fillRect(im, cx - 5, 14 + bob, 4, 2, CYAN_HI);
             setPixel(im, cx - 4, 14 + bob, PURE_WHITE);
             fillRect(im, cx + 2, 14 + bob, 4, 2, CYAN_HI);
             setPixel(im, cx + 3, 14 + bob, PURE_WHITE);
         }
         return im;
+    }
+
+    // =========================================================================
+    // 8. LOCAL DARK-GOTHIC SPRITES, KING ALDRIC & 15 PORTRAITS (64x64)
+    // =========================================================================
+    private static void drawTiledTintLayer(BufferedImage dst, BufferedImage src, int dstY0, int dstY1,
+                                           int dstW, int srcMaxH, double rMul, double gMul, double bMul) {
+        int sw = src.getWidth();
+        int sh = Math.min(src.getHeight(), srcMaxH);
+        int h = Math.min(sh, Math.max(0, dstY1 - dstY0));
+        for (int y = 0; y < h; y++) {
+            int sy = src.getHeight() - h + y;
+            int dy = dstY0 + y;
+            for (int dx = 0; dx < dstW; dx++) {
+                int sx = dx % sw;
+                int argb = src.getRGB(sx, sy);
+                int a = (argb >>> 24) & 0xFF;
+                if (a < 20) continue;
+                int r = Math.min(255, (int) (((argb >> 16) & 0xFF) * rMul));
+                int g = Math.min(255, (int) (((argb >> 8) & 0xFF) * gMul));
+                int b = Math.min(255, (int) ((argb & 0xFF) * bMul));
+                int tint = (a << 24) | (r << 16) | (g << 8) | b;
+                int bg = dst.getRGB(dx, dy);
+                setPixel(dst, dx, dy, (a >= 245) ? (0xFF000000 | tint) : blendColor(bg, tint));
+            }
+        }
+    }
+
+    private static BufferedImage buildAngelStatue() {
+        // Custom 64x64 sculpted dark-gothic winged Angel Statue inspired by Ref Photo 1
+        BufferedImage im = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        final int ST_DK  = 0xFF6e6556;
+        final int ST_MID = 0xFF9e937e;
+        final int ST_LT  = 0xFFc7bca6;
+        final int ST_HI  = 0xFFe6dcc8;
+
+        // Sweeping feathered stone wings (layered arches)
+        for (int side : new int[]{-1, 1}) {
+            for (int f = 0; f < 5; f++) {
+                int y0 = 20 + f * 5;
+                int span = 21 - f * 2;
+                for (int dx = 5; dx <= span; dx++) {
+                    int wy = y0 + (int) Math.round(Math.pow((dx - 5) / 8.0, 1.5)) + (f > 2 ? 2 : 0);
+                    if (wy < 4 || wy > 50) continue;
+                    int wx = 32 + side * dx;
+                    int col = (dx > span - 3) ? ST_HI : (f % 2 == 0 ? ST_LT : ST_MID);
+                    setPixel(im, wx, wy, col);
+                    setPixel(im, wx, wy + 1, ST_MID);
+                    setPixel(im, wx, wy + 2, ST_DK);
+                }
+            }
+        }
+
+        // Stepped carved plinth base
+        fillRect(im, 14, 57, 36, 5, ST_DK);
+        fillRect(im, 15, 57, 34, 2, ST_LT);
+        fillRect(im, 18, 53, 28, 4, ST_MID);
+        fillRect(im, 19, 53, 26, 1, ST_HI);
+
+        // Draped limestone robes (flowing folds tapering upward)
+        for (int y = 26; y <= 53; y++) {
+            int half = 6 + (y - 26) / 6;
+            for (int x = 32 - half; x <= 32 + half; x++) {
+                int fold = ((x - 32 + y / 4) % 4 == 0) ? ST_HI : ((x < 32) ? ST_LT : ST_MID);
+                if (x >= 32 + half - 2) fold = ST_DK;
+                setPixel(im, x, y, fold);
+            }
+        }
+        // Sculpted upper torso & arms (right arm across chest, left arm raised holding blessing flame)
+        fillRect(im, 27, 22, 10, 9, ST_LT);
+        fillRect(im, 27, 22, 4, 8, ST_HI);
+        fillRect(im, 26, 28, 12, 3, ST_MID);
+        // Raised right-side blessing arm
+        for (int i = 0; i < 11; i++) {
+            fillRect(im, 36 + i / 2, 24 - i, 3, 2, (i < 5) ? ST_LT : ST_HI);
+        }
+        // Flowing carved hair & serene visage
+        fillEllipse(im, 32, 17, 5, 6, ST_LT);
+        fillEllipse(im, 31, 16, 3, 4, ST_HI);
+        fillRect(im, 25, 16, 3, 12, ST_MID);
+        fillRect(im, 36, 16, 3, 12, ST_DK);
+        // Horned Gothic Halo Crown arch (Ref 1 motif!)
+        for (int i = 0; i < 11; i++) {
+            int dx = 6 + (int) Math.round(Math.sin(i * 0.25) * 3.0);
+            int hy = 13 - i;
+            if (hy >= 2) {
+                fillRect(im, 32 - dx, hy, 2, 2, (i > 6) ? ST_HI : ST_LT);
+                fillRect(im, 31 + dx, hy, 2, 2, (i > 6) ? ST_HI : ST_LT);
+            }
+        }
+        applyLocalOutline(im, 0, 64, 64, OUTLINE);
+        // Subtle recessed eyes & golden offering light in raised palm
+        setPixel(im, 30, 17, ST_DK);
+        setPixel(im, 34, 17, ST_DK);
+        fillCircle(im, 42, 11, 2, GOLD_HI);
+        setPixel(im, 42, 11, PURE_WHITE);
+        return im;
+    }
+
+    private static BufferedImage buildWeepingWillow() {
+        // High-detail self-contained dark-gothic 224x192 pixel-art weeping willow
+        BufferedImage im = new BufferedImage(224, 192, BufferedImage.TYPE_INT_ARGB);
+        // 1. Gnarled tapered trunk + flared buttress roots + grooved 3-tone bark
+        for (int y = 78; y < 191; y++) {
+            int half = 11 + (int) Math.pow(Math.max(0, y - 140) / 14.0, 1.5);
+            int sway = (int) Math.round(Math.sin(y * 0.06) * 3.0);
+            for (int x = 112 + sway - half; x <= 112 + sway + half; x++) {
+                int rel = x - (112 + sway);
+                int c = (rel < -3) ? WOOD_LIGHT : ((rel > 4) ? WOOD_DARK : WOOD_MID);
+                if (((x + y / 4) % 5 == 0) && Math.abs(rel) < half - 1) c = WOOD_DARK;
+                setPixel(im, x, y, c);
+            }
+        }
+        // Main forked limbs holding foliage canopies
+        for (int i = 0; i < 42; i++) {
+            fillRect(im, 108 - i, 96 - i / 2, 8, 5, (i % 4 == 0) ? WOOD_DARK : WOOD_MID);
+            fillRect(im, 114 + i, 94 - i / 2, 8, 5, (i % 4 == 0) ? WOOD_DARK : WOOD_MID);
+        }
+        // 2. Layered pixel leaf clusters (deep pine shadow -> emerald mid -> luminous dew rim)
+        int[][] clusters = {
+                {112, 54, 48}, {68, 74, 38}, {156, 74, 38},
+                {42, 92, 26},  {182, 92, 26}, {92, 34, 30}, {132, 34, 30}
+        };
+        for (int[] cl : clusters) {
+            fillCircle(im, cl[0], cl[1], cl[2], 0xFF153322);
+            fillCircle(im, cl[0] - 2, cl[1] - 3, cl[2] - 6, 0xFF214f32);
+            fillCircle(im, cl[0] - 4, cl[1] - 6, cl[2] - 13, 0xFF337a47);
+            fillCircle(im, cl[0] - 6, cl[1] - 8, Math.max(4, cl[2] - 20), 0xFF4fa85c);
+        }
+        // Pixel leaf dithering across canopy edges
+        for (int y = 14; y < 120; y += 3) {
+            for (int x = 18; x < 206; x += 3) {
+                int a = (im.getRGB(x, y) >>> 24);
+                if (a > 0 && hash(x, y) % 5 == 0) {
+                    setPixel(im, x, y, (y < 52) ? 0xFF66cc72 : 0xFF1c422a);
+                }
+            }
+        }
+        // 3. Staggered draped pixel weeping vines
+        for (int x = 22; x < 202; x += 5) {
+            int distC = Math.abs(x - 112);
+            int topY = 72 + distC / 5;
+            int drop = 40 + (hash(x, 19) % 54);
+            for (int y = topY; y < Math.min(182, topY + drop); y++) {
+                int c = ((y - topY) > drop - 10) ? 0xFF4fa85c : ((x % 10 == 0) ? 0xFF214f32 : 0xFF337a47);
+                setPixel(im, x, y, c);
+                if ((y & 3) == 0) setPixel(im, x + 1, y, 0xFF153322);
+            }
+        }
+        applyLocalOutline(im, 0, 224, 192, OUTLINE);
+        return im;
+    }
+
+    private static BufferedImage buildKingAldric() {
+        BufferedImage im = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
+        final int ROYAL_BLUE = 0xFF286ae0;
+        final int ROYAL_DK   = 0xFF174094;
+        final int SKY_AZURE  = 0xFF72c2ff;
+        final int SILVER_HI  = 0xFFe8f4ff;
+        final int SILVER_MID = 0xFFb5cce6;
+        final int SILVER_DK  = 0xFF7187a6;
+        final int CRIMSON    = 0xFFa81c30;
+
+        for (int f = 0; f < 2; f++) {
+            int ox = f * 32;
+            int cx = ox + 16;
+
+            // 1. Layered Regal Cape (royal blue outer + crimson underside peek + ermine white shoulder fur!)
+            fillRect(im, cx - 9, 13, 18, 16, ROYAL_DK);
+            fillRect(im, cx - 8, 13, 15, 15, ROYAL_BLUE);
+            fillRect(im, cx - 8, 14, 4, 14, SKY_AZURE);
+            fillRect(im, cx + 6, 15, 3, 12, CRIMSON);
+            // Ermine fur collar & pauldrons
+            fillRect(im, cx - 7, 13, 14, 3, PURE_WHITE);
+            setPixel(im, cx - 5, 14, OUTLINE);
+            setPixel(im, cx + 5, 14, OUTLINE);
+
+            // 2. Sculpted King Head, Long Silver Locks & Proud White Beard
+            fillRect(im, cx - 5, 7, 2, 7, SILVER_MID);
+            fillRect(im, cx + 3, 7, 2, 7, SILVER_MID);
+            fillRect(im, cx - 4, 6, 8, 8, SKIN_HI);
+            fillRect(im, cx - 3, 7, 6, 2, SKIN_LIGHT);
+            fillRect(im, cx - 4, 11, 8, 5, PURE_WHITE);
+            fillRect(im, cx - 3, 15, 6, 2, SILVER_HI);
+            // 5-Pointed Royal Crown w/ Crimson Velvet Cap & Sapphire Gem
+            fillRect(im, cx - 4, 3, 8, 3, CRIMSON);
+            fillRect(im, cx - 5, 4, 10, 3, GOLD_MID);
+            fillRect(im, cx - 5, 4, 10, 1, GOLD_HI);
+            setPixel(im, cx - 5, 2, GOLD_HI);
+            setPixel(im, cx - 2, 1, GOLD_HI);
+            setPixel(im, cx, 1, PURE_WHITE);
+            setPixel(im, cx + 2, 1, GOLD_HI);
+            setPixel(im, cx + 4, 2, GOLD_HI);
+            setPixel(im, cx, 5, SKY_AZURE);
+
+            // 3. Engraved Silver & Gold Breastplate + Greaves
+            fillRect(im, cx - 5, 17, 10, 8, SILVER_DK);
+            fillRect(im, cx - 5, 17, 8, 7, SILVER_MID);
+            fillRect(im, cx - 4, 17, 5, 4, SILVER_HI);
+            fillRect(im, cx - 1, 18, 2, 4, GOLD_HI); // royal sun crest
+            fillRect(im, cx - 5, 22, 10, 2, GOLD_MID);
+            fillRect(im, cx - 4, 25, 3, 6, ROYAL_BLUE);
+            fillRect(im, cx + 1, 25, 3, 6, ROYAL_BLUE);
+            fillRect(im, cx - 4, 28, 3, 3, SILVER_MID);
+            fillRect(im, cx + 1, 28, 3, 3, SILVER_MID);
+
+            // 4. Royal Greatsword (frame 0 grounded/poised, frame 1 raised in royal salute!)
+            if (f == 0) {
+                fillRect(im, cx + 6, 17, 3, 4, SILVER_HI);
+                fillRect(im, cx + 5, 16, 6, 2, GOLD_HI);
+                fillRect(im, cx + 7, 18, 2, 12, SILVER_HI);
+                fillRect(im, cx + 8, 18, 1, 11, SILVER_MID);
+            } else {
+                fillRect(im, cx + 6, 11, 3, 7, SKIN_HI);
+                fillRect(im, cx + 5, 11, 5, 2, GOLD_HI);
+                fillRect(im, cx + 7, 1, 2, 10, PURE_WHITE);
+                fillRect(im, cx + 8, 2, 1, 9, SKY_AZURE);
+            }
+
+            applyLocalOutline(im, ox, 32, 32, OUTLINE);
+
+            // Crisp eyes drawn after outline
+            setPixel(im, cx - 2, 9, OUTLINE);
+            setPixel(im, cx + 2, 9, OUTLINE);
+            setPixel(im, cx - 2, 8, SKIN_LIGHT);
+        }
+        return im;
+    }
+
+    private static BufferedImage buildPortraitsSheet(Path root) {
+        final int SZ = 128;
+        BufferedImage im = new BufferedImage(15 * SZ, SZ, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = im.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        for (int i = 0; i < 15; i++) {
+            boolean friendlyNpc = (i == 0 || i == 1 || i == 7 || i == 8 || i == 9 || i == 10);
+            Path srcPath = root.resolve(String.format("sprites/npcs/portraits_src/portrait_%02d.png", i));
+            boolean loaded = false;
+            if (Files.exists(srcPath)) {
+                try {
+                    BufferedImage bust = ImageIO.read(srcPath.toFile());
+                    if (bust != null) {
+                        if (friendlyNpc) {
+                            bust = applyHeroicRoyalBlueSilverGrade(bust);
+                        }
+                        g.drawImage(bust, i * SZ, 0, SZ, SZ, null);
+                        loaded = true;
+                    }
+                } catch (IOException ignored) {}
+            }
+            if (!loaded) {
+                BufferedImage fb = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+                drawPortrait(fb, 0, i);
+                g.drawImage(fb, i * SZ, 0, SZ, SZ, null);
+            }
+        }
+        g.dispose();
+        return im;
+    }
+
+    /**
+     * Transforms friendly NPC bust portraits (King Aldric, Princess Isolde, Gareth, Kaelen, Vorn, Theron)
+     * into a radiant light Royal-Blue, Sky-Azure & Silver heroic palette with a soft ivory/azure rim highlight
+     * while preserving natural skin warmth, golden crowns/trim, and dark 1px silhouettes.
+     */
+    private static BufferedImage applyHeroicRoyalBlueSilverGrade(BufferedImage src) {
+        int w = src.getWidth(), h = src.getHeight();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        float[] hsb = new float[3];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int argb = src.getRGB(x, y);
+                int a = (argb >>> 24) & 0xFF;
+                if (a < 16) {
+                    out.setRGB(x, y, 0);
+                    continue;
+                }
+                int r = (argb >> 16) & 0xFF;
+                int g = (argb >> 8) & 0xFF;
+                int b = argb & 0xFF;
+                java.awt.Color.RGBtoHSB(r, g, b, hsb);
+                float hue = hsb[0]; // 0..1
+                float sat = hsb[1];
+                float bri = hsb[2];
+
+                int nr = r, ng = g, nb = b;
+                boolean isSkin = (hue >= 0.02f && hue <= 0.11f && sat >= 0.12f && sat <= 0.56f && bri >= 0.44f && y < h * 0.66);
+                boolean isGold = (hue >= 0.08f && hue <= 0.16f && sat >= 0.38f && bri >= 0.36f);
+                boolean isInk  = (bri < 0.13f);
+
+                if (isInk) {
+                    // Crisp deep midnight-navy outline
+                    nr = Math.min(255, (int) (r * 0.85 + 6));
+                    ng = Math.min(255, (int) (g * 0.90 + 10));
+                    nb = Math.min(255, (int) (b * 1.10 + 22));
+                } else if (isGold) {
+                    // Keep warm luminous gold trim/crowns bright
+                    nr = Math.min(255, (int) (r * 1.08 + 10));
+                    ng = Math.min(255, (int) (g * 1.06 + 8));
+                    nb = Math.min(255, (int) (b * 0.96 + 6));
+                } else if (isSkin) {
+                    // Bright, clean, healthy pale-ivory face tones
+                    nr = Math.min(255, (int) (r * 1.06 + 8));
+                    ng = Math.min(255, (int) (g * 1.05 + 8));
+                    nb = Math.min(255, (int) (b * 1.06 + 10));
+                } else if (sat > 0.24f && (hue < 0.06f || hue > 0.80f || (hue >= 0.20f && hue <= 0.48f))) {
+                    // Shift dark crimson/green/plum cloaks & tunics into luminous Royal-Blue & Sky-Azure!
+                    float targetHue = (bri > 0.52f) ? 0.56f : 0.60f; // sky-azure highlights -> royal blue mids
+                    float targetSat = Math.min(0.82f, Math.max(0.46f, sat * 1.05f));
+                    float targetBri = Math.min(0.98f, Math.max(0.32f, bri * 1.28f + 0.10f));
+                    int rgb = java.awt.Color.HSBtoRGB(targetHue, targetSat, targetBri);
+                    nr = (rgb >> 16) & 0xFF;
+                    ng = (rgb >> 8) & 0xFF;
+                    nb = rgb & 0xFF;
+                } else {
+                    // Shift dark charcoal armor & hair into polished radiant Silver / Ice-Blue Steel!
+                    float lift = Math.min(1.0f, bri * 1.24f + 0.10f);
+                    nr = Math.min(255, (int) (lift * 218));
+                    ng = Math.min(255, (int) (lift * 234));
+                    nb = Math.min(255, (int) (lift * 255));
+                }
+
+                // Soft luminous sky-blue/ivory rim highlight along top-left silhouette pixels
+                boolean nearEdge = (x > 0 && (((src.getRGB(x - 1, y) >>> 24) & 0xFF) < 20))
+                        || (y > 0 && (((src.getRGB(x, y - 1) >>> 24) & 0xFF) < 20));
+                if (nearEdge && !isInk) {
+                    nr = Math.min(255, (int) (nr * 0.55 + 210 * 0.45));
+                    ng = Math.min(255, (int) (ng * 0.55 + 236 * 0.45));
+                    nb = Math.min(255, (int) (nb * 0.55 + 255 * 0.45));
+                }
+
+                out.setRGB(x, y, (a << 24) | (nr << 16) | (ng << 8) | nb);
+            }
+        }
+        return out;
+    }
+
+    private static void drawPortrait(BufferedImage im, int ox, int idx) {
+        // Chiaroscuro dark-gothic 64x64 pixel-art portraits modeled on Reference Photos 3 & 4
+        final int INK   = 0xFF100a14;
+        final int BONE  = 0xFFebd9c3;
+        final int PARCH = 0xFFc4a88b;
+        final int SHADE = 0xFF7a6152;
+        final int DEEP  = 0xFF47362e;
+
+        int cloakCol = (idx == 0 || idx == 1 || idx == 2 || idx == 14) ? 0xFF6e1624
+                : (idx == 3 ? 0xFF703a18 : (idx == 4 || idx == 11 ? 0xFF3e1f63
+                : (idx == 5 ? 0xFF173d4a : (idx == 6 || idx == 8 ? 0xFF1c4a2b : 0xFF2a2838))));
+        int cloakHi = adjustBrightness(cloakCol, 1.42);
+        int cloakDk = adjustBrightness(cloakCol, 0.58);
+
+        // 1. Draped Gothic Shoulders, Cloak Folds & Armored Pauldrons
+        for (int y = 44; y < 64; y++) {
+            int span = Math.min(28, 15 + (y - 44));
+            fillRect(im, ox + 32 - span, y, span * 2, 1, INK);
+            for (int x = ox + 32 - span + 2; x < ox + 32 + span - 2; x++) {
+                int rel = x - (ox + 32);
+                int c = (rel < -6 && y < 56) ? cloakHi : ((rel > 7 || ((x + y) % 7 == 0)) ? cloakDk : cloakCol);
+                setPixel(im, x, y, c);
+            }
+        }
+        // Ornate Collar / Gorget
+        fillRect(im, ox + 20, 42, 24, 7, INK);
+        fillRect(im, ox + 22, 43, 20, 5, (idx == 0 || idx == 2 || idx == 13 || idx == 14) ? GOLD_MID : STEEL_MID);
+        fillRect(im, ox + 23, 43, 9, 2, (idx == 0 || idx == 2 || idx == 13 || idx == 14) ? GOLD_HI : STEEL_HI);
+
+        // 2. Sculpted Neck & Chiaroscuro Head Structure
+        fillRect(im, ox + 26, 37, 12, 8, DEEP);
+        fillRect(im, ox + 28, 38, 6, 6, SHADE);
+
+        boolean hoodedDarkHero = (idx >= 2 && idx <= 6);
+        int faceBase = (idx == 1) ? 0xFFd6c7b4 : (idx == 11 ? 0xFF6b7573 : (idx == 13 ? 0xFFefe6d5 : (hoodedDarkHero ? 0xFF0d1217 : PARCH)));
+        int faceHi   = (idx == 1) ? 0xFFf0e4d3 : (idx == 11 ? 0xFF9ea8a4 : (idx == 13 ? PURE_WHITE : (hoodedDarkHero ? 0xFF172029 : BONE)));
+        int faceDk   = (idx == 1) ? 0xFF8c7a6b : (idx == 11 ? 0xFF3e4547 : (hoodedDarkHero ? 0xFF070a0e : SHADE));
+
+        if (!hoodedDarkHero) {
+            fillEllipse(im, ox + 32, 26, 13, 14, INK);
+            fillEllipse(im, ox + 32, 26, 11, 12, faceDk);
+            fillEllipse(im, ox + 31, 25, 10, 11, faceBase);
+            // Left-side directional moonlight/torchlight cheekbone highlight & brow
+            fillEllipse(im, ox + 28, 24, 5, 7, faceHi);
+            fillRect(im, ox + 29, 30, 5, 3, faceHi);
+            // Nose ridge & shadow + stern mouth
+            fillRect(im, ox + 31, 26, 2, 7, faceDk);
+            setPixel(im, ox + 30, 31, faceHi);
+            fillRect(im, ox + 28, 35, 8, 2, INK);
+            fillRect(im, ox + 29, 36, 6, 1, DEEP);
+            // Deep gothic brow overhang & eyes
+            fillRect(im, ox + 22, 23, 20, 3, INK);
+            fillRect(im, ox + 24, 26, 5, 3, INK);
+            fillRect(im, ox + 35, 26, 5, 3, INK);
+        }
+
+        int eyeCol;
+        switch (idx) {
+            case 1:  eyeCol = 0xFF72d982; break; // Princess Isolde jade-emerald eyes (Ref 3)
+            case 2:  eyeCol = 0xFFffd84a; break; // Knight amber-gold visor glow
+            case 3:  eyeCol = 0xFFff9c38; break; // Mercenary blazing amber
+            case 4:  eyeCol = 0xFF4df6ff; break; // Scholar arcane cyan
+            case 5:  eyeCol = 0xFF42ff88; break; // Rogue venom emerald
+            case 6:  eyeCol = 0xFFd8ff58; break; // Ranger sun-lime
+            case 10: eyeCol = CYAN_HI; break;
+            case 11: eyeCol = PURPLE_HI; break;
+            case 12: eyeCol = FIRE_HI; break;
+            case 13:
+            case 14: eyeCol = GOLD_HI; break;
+            default: eyeCol = 0xFFf0e2c8; break;
+        }
+        if (!hoodedDarkHero) {
+            fillRect(im, ox + 25, 27, 3, 2, eyeCol);
+            fillRect(im, ox + 36, 27, 3, 2, eyeCol);
+            setPixel(im, ox + 25, 27, PURE_WHITE);
+            setPixel(im, ox + 36, 27, PURE_WHITE);
+        }
+
+        switch (idx) {
+            case 0: // King Aldric (Ref 4 top-left: stern silver-bearded monarch + jeweled crown)
+                fillRect(im, ox + 19, 17, 26, 6, BONE_LIGHT);
+                fillEllipse(im, ox + 32, 39, 11, 9, SHADE);
+                fillEllipse(im, ox + 32, 38, 9, 8, BONE_LIGHT);
+                fillEllipse(im, ox + 31, 37, 6, 6, PURE_WHITE);
+                fillRect(im, ox + 28, 35, 8, 2, INK);
+                // Layered gothic royal crown
+                fillRect(im, ox + 19, 10, 26, 8, INK);
+                fillRect(im, ox + 20, 11, 24, 6, GOLD_MID);
+                fillRect(im, ox + 21, 11, 22, 2, GOLD_HI);
+                fillRect(im, ox + 21, 6, 4, 5, GOLD_HI);
+                fillRect(im, ox + 30, 4, 4, 7, GOLD_HI);
+                fillRect(im, ox + 39, 6, 4, 5, GOLD_HI);
+                fillRect(im, ox + 31, 12, 2, 3, RED_HEART);
+                break;
+
+            case 1: // Princess Isolde (Ref 3: pale silver-blonde hair, iron-thorn crown, roses & sage leaves!)
+                // Flowing pale-silver locks framing both sides down to shoulders
+                for (int y = 13; y < 60; y++) {
+                    int wave = (y % 6 < 3) ? 0 : 1;
+                    fillRect(im, ox + 15 + wave, y, 8, 1, (y % 3 == 0) ? BONE_HI : 0xFFc4b59c);
+                    fillRect(im, ox + 17 + wave, y, 3, 1, PURE_WHITE);
+                    fillRect(im, ox + 41 - wave, y, 8, 1, (y % 3 == 0) ? 0xFF9c8e78 : BONE_LIGHT);
+                    fillRect(im, ox + 42 - wave, y, 3, 1, BONE_HI);
+                }
+                // Parted pale bangs + forehead shadow
+                fillRect(im, ox + 20, 11, 24, 9, BONE_HI);
+                fillRect(im, ox + 22, 17, 7, 4, BONE_LIGHT);
+                fillRect(im, ox + 35, 17, 7, 4, 0xFFb5a58c);
+                // Dark gothic iron-thorn circlet
+                fillRect(im, ox + 20, 12, 24, 4, INK);
+                fillRect(im, ox + 22, 13, 20, 2, STEEL_MID);
+                fillRect(im, ox + 31, 7, 2, 6, STEEL_HI);
+                fillRect(im, ox + 26, 9, 2, 4, STEEL_MID);
+                fillRect(im, ox + 36, 9, 2, 4, STEEL_MID);
+                // Crimson-terracotta roses & sage leaves woven into crown (Ref 3!)
+                fillCircle(im, ox + 40, 11, 5, INK);
+                fillCircle(im, ox + 40, 11, 4, 0xFFb5452e);
+                fillCircle(im, ox + 39, 10, 2, 0xFFe88b5a);
+                fillCircle(im, ox + 21, 13, 4, 0xFF3a613c);
+                fillCircle(im, ox + 45, 15, 3, 0xFF4f7a50);
+                // Expressive dark gothic eye shadows & emerald gaze
+                fillRect(im, ox + 24, 26, 5, 3, INK);
+                fillRect(im, ox + 35, 26, 5, 3, INK);
+                fillRect(im, ox + 25, 27, 3, 2, eyeCol);
+                fillRect(im, ox + 36, 27, 3, 2, eyeCol);
+                setPixel(im, ox + 26, 27, PURE_WHITE);
+                setPixel(im, ox + 37, 27, PURE_WHITE);
+                break;
+
+            case 2: // Hero Knight (Ref 1 Horned Paladin Helm + Crimson Mantle + Golden Visor Slit)
+                fillEllipse(im, ox + 32, 26, 14, 15, INK);
+                fillEllipse(im, ox + 32, 26, 12, 13, STEEL_MID);
+                fillEllipse(im, ox + 29, 23, 8, 9, STEEL_HI);
+                fillRect(im, ox + 31, 13, 2, 24, GOLD_HI); // central helm ridge
+                // Twin swept gothic helm horns
+                for (int h = 0; h < 12; h++) {
+                    fillRect(im, ox + 17 - h / 2, 18 - h, 4, 3, (h > 7) ? STEEL_HI : STEEL_MID);
+                    fillRect(im, ox + 43 + h / 2, 18 - h, 4, 3, (h > 7) ? STEEL_HI : STEEL_MID);
+                }
+                // Dark T-visor slit + radiant golden eyes
+                fillRect(im, ox + 22, 25, 20, 4, INK);
+                fillRect(im, ox + 30, 25, 4, 13, INK);
+                fillRect(im, ox + 25, 26, 4, 2, eyeCol);
+                fillRect(im, ox + 35, 26, 4, 2, eyeCol);
+                setPixel(im, ox + 26, 26, PURE_WHITE);
+                setPixel(im, ox + 36, 26, PURE_WHITE);
+                break;
+
+            case 3: // Hero Mercenary (Wide-Brim Gothic Hunter Hat + Crimson Scarf + Amber Eyes)
+                fillEllipse(im, ox + 32, 28, 12, 12, INK);
+                fillEllipse(im, ox + 32, 28, 10, 10, faceBase);
+                // Wide-brim hat silhouette
+                fillRect(im, ox + 10, 16, 44, 5, INK);
+                fillRect(im, ox + 12, 17, 40, 3, cloakCol);
+                fillRect(im, ox + 14, 17, 20, 2, cloakHi);
+                fillRect(im, ox + 19, 7, 26, 10, INK);
+                fillRect(im, ox + 21, 8, 22, 8, cloakCol);
+                fillRect(im, ox + 22, 8, 11, 5, cloakHi);
+                fillRect(im, ox + 21, 14, 22, 2, GOLD_HI); // gold hatband
+                // High crimson scarf covering lower face
+                fillRect(im, ox + 20, 33, 24, 10, INK);
+                fillRect(im, ox + 21, 34, 22, 8, RED_DARK);
+                fillRect(im, ox + 22, 34, 14, 3, RED_HEART);
+                // Glowing amber eyes under hat shadow
+                fillRect(im, ox + 25, 25, 4, 3, eyeCol);
+                fillRect(im, ox + 35, 25, 4, 3, eyeCol);
+                setPixel(im, ox + 26, 25, PURE_WHITE);
+                setPixel(im, ox + 36, 25, PURE_WHITE);
+                break;
+
+            case 4: // Hero Scholar (Ornate Violet Hood + Gold Trim + Glowing Cyan Eyes)
+            case 5: // Hero Rogue (Shadow-Teal Assassin Cowl + Mask + Glowing Emerald Eyes)
+            case 6: { // Hero Ranger (Woodland Hood + Gold Plume Feather + Sun-Lime Eyes)
+                int hoodMid = adjustBrightness(cloakCol, 1.35);
+                int hoodHi  = adjustBrightness(cloakCol, 1.72);
+                fillCircle(im, ox + 32, 22, 18, INK);
+                fillCircle(im, ox + 32, 22, 16, cloakCol);
+                fillRect(im, ox + 16, 21, 32, 20, cloakCol);
+                fillRect(im, ox + 21, 11, 22, 10, hoodMid);
+                fillRect(im, ox + 25, 6, 14, 6, hoodHi);
+                fillRect(im, ox + 18, 15, 4, 25, (idx == 4) ? GOLD_HI : hoodHi);
+                fillRect(im, ox + 42, 15, 4, 25, (idx == 4) ? GOLD_MID : hoodMid);
+                if (idx == 6) {
+                    // Sweeping golden hawk feather on Ranger hood
+                    for (int f = 0; f < 10; f++) {
+                        fillRect(im, ox + 42 + f / 2, 15 - f, 3, 2, (f > 5) ? GOLD_HI : GOLD_MID);
+                    }
+                }
+                // Deep dark hood cavity + luminous eyes
+                fillRect(im, ox + 22, 20, 20, 18, INK);
+                fillRect(im, ox + 24, 22, 16, 14, faceBase);
+                if (idx == 5) {
+                    // Rogue lower face mask wrap
+                    fillRect(im, ox + 23, 31, 18, 6, STEEL_DARK);
+                    fillRect(im, ox + 24, 31, 10, 2, STEEL_MID);
+                }
+                fillRect(im, ox + 26, 25, 3, 4, eyeCol);
+                fillRect(im, ox + 35, 25, 3, 4, eyeCol);
+                setPixel(im, ox + 26, 25, PURE_WHITE);
+                setPixel(im, ox + 35, 25, PURE_WHITE);
+                // Throat brooch / rune clasp
+                fillRect(im, ox + 29, 41, 6, 4, (idx == 4) ? GOLD_HI : eyeCol);
+                break;
+            }
+
+            case 7: // Commander Gareth / Roderick (veteran scarred knight)
+                fillRect(im, ox + 20, 12, 24, 7, BONE_LIGHT);
+                fillRect(im, ox + 20, 10, 24, 3, STEEL_HI);
+                fillEllipse(im, ox + 32, 39, 10, 7, BONE_LIGHT);
+                drawLine(im, ox + 24, 22, ox + 30, 33, RED_DARK);
+                break;
+
+            case 8: // Ranger Kaelen / Elena
+                fillCircle(im, ox + 32, 21, 15, 0xFF1f472d);
+                fillRect(im, ox + 20, 10, 24, 12, 0xFF2d633e);
+                fillRect(im, ox + 40, 7, 3, 10, GOLD_HI);
+                break;
+
+            case 9: // Blacksmith Vorn / Baelen (brass foundry goggles)
+                fillRect(im, ox + 20, 13, 24, 6, WOOD_DARK);
+                fillRect(im, ox + 19, 16, 26, 6, GOLD_MID);
+                fillCircle(im, ox + 26, 19, 4, CYAN_HI);
+                fillCircle(im, ox + 38, 19, 4, CYAN_HI);
+                fillEllipse(im, ox + 32, 40, 10, 9, WOOD_MID);
+                break;
+
+            case 10: // Scholar Theron / Valerie
+                for (int y = 15; y < 52; y++) {
+                    fillRect(im, ox + 17, y, 6, 1, PURE_WHITE);
+                    fillRect(im, ox + 41, y, 6, 1, STEEL_HI);
+                }
+                fillRect(im, ox + 21, 12, 22, 4, STEEL_HI);
+                fillRect(im, ox + 30, 14, 4, 4, CYAN_HI);
+                break;
+
+            case 11: // Belial / Malakor (Horned Abyssal Overlord)
+                for (int h = 0; h < 14; h++) {
+                    fillRect(im, ox + 18 - h / 2, 18 - h, 5, 3, (h > 9) ? PURPLE_HI : RED_DARK);
+                    fillRect(im, ox + 41 + h / 2, 18 - h, 5, 3, (h > 9) ? PURPLE_HI : RED_DARK);
+                }
+                fillRect(im, ox + 24, 26, 6, 3, RED_HI);
+                fillRect(im, ox + 34, 26, 6, 3, RED_HI);
+                break;
+
+            case 12: // Vulkar / Thalassor (Molten-Visor Dreadnought)
+                fillCircle(im, ox + 32, 26, 15, 0xFF3a4152);
+                fillRect(im, ox + 20, 13, 24, 28, GOLD_DARK);
+                fillRect(im, ox + 22, 24, 20, 6, INK);
+                fillRect(im, ox + 24, 26, 16, 3, FIRE_HI);
+                fillRect(im, ox + 29, 10, 6, 4, GOLD_HI);
+                break;
+
+            case 13: // Aurelius (Radiant Gilded Skull-Helm Seraph)
+                fillCircle(im, ox + 32, 24, 20, GOLD_DARK);
+                fillCircle(im, ox + 32, 24, 18, GOLD_HI);
+                fillCircle(im, ox + 32, 24, 15, 0xFF1a0d16);
+                fillCircle(im, ox + 32, 27, 12, CREAM_HI);
+                fillRect(im, ox + 25, 26, 4, 2, GOLD_HI);
+                fillRect(im, ox + 35, 26, 4, 2, GOLD_HI);
+                fillRect(im, ox + 29, 13, 6, 5, GOLD_HI);
+                break;
+
+            case 14: // Sovereign Vaelgor (Obsidian-Crowned Final Boss)
+                for (int y = 14; y < 58; y++) {
+                    fillRect(im, ox + 16, y, 7, 1, INK);
+                    fillRect(im, ox + 41, y, 7, 1, INK);
+                }
+                fillRect(im, ox + 19, 11, 26, 6, GOLD_MID);
+                for (int sx : new int[]{20, 26, 32, 38, 43}) {
+                    fillRect(im, ox + sx - 1, (sx == 32 ? 2 : 5), 3, 10, GOLD_HI);
+                }
+                fillRect(im, ox + 25, 26, 5, 3, RED_HEART);
+                fillRect(im, ox + 35, 26, 5, 3, RED_HEART);
+                setPixel(im, ox + 27, 27, PURE_WHITE);
+                setPixel(im, ox + 37, 27, PURE_WHITE);
+                fillRect(im, ox + 29, 12, 6, 4, RED_HEART);
+                break;
+        }
     }
 
     // =========================================================================

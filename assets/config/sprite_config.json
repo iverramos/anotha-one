@@ -1,22 +1,58 @@
 {
   "sprites": {
     "hero": {
-      "file": "assets/sprites/player/player.png",
+      "file": "assets/sprites/player/hero_knight.png",
       "width": 32,
       "height": 32,
-      "frames": 10,
-      "animation_speed": 10,
+      "frames": 20,
+      "animation_speed": 14,
       "offset_x": -6,
-      "offset_y": -4
+      "offset_y": -2
+    },
+    "hero_knight": {
+      "file": "assets/sprites/player/hero_knight.png",
+      "width": 32,
+      "height": 32,
+      "frames": 20,
+      "animation_speed": 14,
+      "offset_x": -6,
+      "offset_y": -2
+    },
+    "hero_mercenary": {
+      "file": "assets/sprites/player/hero_mercenary.png",
+      "width": 32,
+      "height": 32,
+      "frames": 20,
+      "animation_speed": 14,
+      "offset_x": -6,
+      "offset_y": -2
+    },
+    "hero_scholar": {
+      "file": "assets/sprites/player/hero_scholar.png",
+      "width": 32,
+      "height": 32,
+      "frames": 20,
+      "animation_speed": 14,
+      "offset_x": -6,
+      "offset_y": -2
     },
     "hero_rogue": {
-      "file": "assets/sprites/player/rogue.png",
+      "file": "assets/sprites/player/hero_rogue.png",
       "width": 32,
       "height": 32,
-      "frames": 10,
-      "animation_speed": 10,
+      "frames": 20,
+      "animation_speed": 14,
       "offset_x": -6,
-      "offset_y": -4
+      "offset_y": -2
+    },
+    "hero_ranger": {
+      "file": "assets/sprites/player/hero_ranger.png",
+      "width": 32,
+      "height": 32,
+      "frames": 20,
+      "animation_speed": 14,
+      "offset_x": -6,
+      "offset_y": -2
     },
     "rogue_dagger": {
       "file": "assets/sprites/weapons/rogue_dagger.png",
@@ -36,10 +72,38 @@
       "file": "assets/sprites/npcs/npcs.png",
       "width": 32,
       "height": 32,
-      "frames": 3,
+      "frames": 5,
       "animation_speed": 4,
       "offset_x": -6,
       "offset_y": -4
+    },
+    "king_aldric": {
+      "file": "assets/sprites/npcs/king_aldric.png",
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "animation_speed": 2
+    },
+    "portraits": {
+      "file": "assets/sprites/npcs/portraits.png",
+      "width": 128,
+      "height": 128,
+      "frames": 15,
+      "animation_speed": 1
+    },
+    "angel_statue": {
+      "file": "assets/buildings/medieval/angel_statue.png",
+      "width": 64,
+      "height": 64,
+      "frames": 1,
+      "animation_speed": 1
+    },
+    "weeping_willow": {
+      "file": "assets/buildings/medieval/weeping_willow.png",
+      "width": 224,
+      "height": 192,
+      "frames": 1,
+      "animation_speed": 1
     },
     "training_dummy": {
       "file": "assets/sprites/enemies/dummy.png",
@@ -54,7 +118,7 @@
       "file": "assets/sprites/weapons/weapons.png",
       "width": 32,
       "height": 32,
-      "frames": 20,
+      "frames": 26,
       "animation_speed": 1
     },
     "princess_isolde": {
@@ -84,6 +148,62 @@
       "height": 32,
       "frames": 4,
       "animation_speed": 8
+    },
+    "mossback_golem": {
+      "file": "assets/sprites/enemies/mossback_golem.png",
+      "width": 40,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 5
+    },
+    "phantom_wisp": {
+      "file": "assets/sprites/enemies/phantom_wisp.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 9
+    },
+    "dusk_raven": {
+      "file": "assets/sprites/enemies/dusk_raven.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 11
+    },
+    "void_reaper": {
+      "file": "assets/sprites/enemies/void_reaper.png",
+      "width": 36,
+      "height": 36,
+      "frames": 4,
+      "animation_speed": 8.5
+    },
+    "abyssal_alchemist": {
+      "file": "assets/sprites/enemies/abyssal_alchemist.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 7.0
+    },
+    "clockwork_hound": {
+      "file": "assets/sprites/enemies/clockwork_hound.png",
+      "width": 36,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 10.0
+    },
+    "gargoyle_bomber": {
+      "file": "assets/sprites/enemies/gargoyle_bomber.png",
+      "width": 36,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 8.5
+    },
+    "cursed_weaver": {
+      "file": "assets/sprites/enemies/cursed_weaver.png",
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "animation_speed": 7.5
     },
     "boss_cistern": {
       "file": "assets/sprites/bosses/cistern_boss.png",
@@ -197,6 +317,13 @@
       "frames": 4,
       "animation_speed": 4.5
     },
+    "boss_winston": {
+      "file": "assets/sprites/bosses/winston.png",
+      "width": 64,
+      "height": 64,
+      "frames": 4,
+      "animation_speed": 6
+    },
     "torch": {
       "file": "assets/sprites/items/torch.png",
       "width": 32,
@@ -210,13 +337,6 @@
       "height": 32,
       "frames": 3,
       "animation_speed": 6
-    },
-    "food_cart": {
-      "file": "assets/sprites/items/food_cart.png",
-      "width": 64,
-      "height": 64,
-      "frames": 4,
-      "animation_speed": 8
     },
     "portal": {
       "file": "assets/sprites/items/portal.png",

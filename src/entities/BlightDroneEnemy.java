@@ -22,7 +22,7 @@ public final class BlightDroneEnemy extends Enemy {
     private double parryStunTimer = 0;
 
     public BlightDroneEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 24, 22, 85, 14, 25);
+        super(sprites, x, y, 24, 22, 115, 17, 29);
         this.hoverPhase = Math.random() * Math.PI * 2;
     }
 
@@ -74,10 +74,10 @@ public final class BlightDroneEnemy extends Enemy {
             vy *= 0.7;
             if (diveWindup <= 0) {
                 diving = true;
-                diveTimer = 0.55;
+                diveTimer = 0.50;
                 double ang = Math.atan2(dy, dx);
-                vx = Math.cos(ang) * 320.0;
-                vy = Math.sin(ang) * 320.0;
+                vx = Math.cos(ang) * 375.0;
+                vy = Math.sin(ang) * 375.0;
                 SoundManager.play(SoundManager.Sound.DASH);
             }
             return;
@@ -85,23 +85,25 @@ public final class BlightDroneEnemy extends Enemy {
 
         double desiredY = Math.max(roomOutdoor ? 48.0 : 3.0 * Constants.TILE, player.getY() - 108.0);
         if (Math.abs(dx) > 48) {
-            vx = (facingRight ? 1 : -1) * 118.0;
+            vx = (facingRight ? 1 : -1) * 142.0;
         } else {
             vx *= 0.85;
         }
         vy = (desiredY - y) * 2.4 + Math.sin(hoverPhase) * 24.0;
 
         attackTimer -= dt;
-        if (attackTimer <= 0 && dist < 440) {
-            if (dist < 220 && Math.random() < 0.45) {
-                diveWindup = 0.42;
+        if (attackTimer <= 0 && dist < 480) {
+            if (dist < 245 && Math.random() < 0.45) {
+                diveWindup = 0.36;
             } else {
                 SoundManager.play(SoundManager.Sound.MAGIC_CAST);
                 double ang = Math.atan2(dy, dx);
-                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY() + 6, ang, 235.0,
-                        Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 14));
+                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY() + 6, ang - 0.13, 275.0,
+                        Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
+                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY() + 6, ang + 0.13, 275.0,
+                        Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
                 particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY() + 8, Particle.Type.SLIME));
-                attackTimer = 1.85 + Math.random() * 0.6;
+                attackTimer = 1.45 + Math.random() * 0.45;
             }
         }
     }

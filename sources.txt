@@ -1,71 +1,79 @@
-"D:/Programming/SCHOOL/anotha one/src/FrameDump.java"
-"D:/Programming/SCHOOL/anotha one/src/Game.java"
-"D:/Programming/SCHOOL/anotha one/src/GameLoop.java"
-"D:/Programming/SCHOOL/anotha one/src/GamePanel.java"
-"D:/Programming/SCHOOL/anotha one/src/Main.java"
-"D:/Programming/SCHOOL/anotha one/src/audio/AudioSettings.java"
-"D:/Programming/SCHOOL/anotha one/src/audio/SoundManager.java"
-"D:/Programming/SCHOOL/anotha one/src/combat/Consumable.java"
-"D:/Programming/SCHOOL/anotha one/src/combat/DamageNumber.java"
-"D:/Programming/SCHOOL/anotha one/src/combat/PlayerClass.java"
-"D:/Programming/SCHOOL/anotha one/src/combat/Weapon.java"
-"D:/Programming/SCHOOL/anotha one/src/config/GameConfig.java"
-"D:/Programming/SCHOOL/anotha one/src/config/JsonParser.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/AegisSentinelEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/BatEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/BeamEffect.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/BlightDroneEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/BlinkStalkerEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/BossEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Chest.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/CisternBossEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/CourtyardBossEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Enemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Entity.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/FinalBossEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/FinalCitadelBossEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/FoodCart.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/GildedSentinelEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/HuskEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/JuggernautEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/MageEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/NPC.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Particle.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Pickup.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Player.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Projectile.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/SeraphConstructEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/SkeletonEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/SlimeEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/StrayEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/Tier2BossEnemy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/TossedCoin.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/TrainingDummy.java"
-"D:/Programming/SCHOOL/anotha one/src/entities/TrainingTurret.java"
-"D:/Programming/SCHOOL/anotha one/src/input/InputHandler.java"
-"D:/Programming/SCHOOL/anotha one/src/rendering/Animation.java"
-"D:/Programming/SCHOOL/anotha one/src/rendering/FontManager.java"
-"D:/Programming/SCHOOL/anotha one/src/rendering/Renderer.java"
-"D:/Programming/SCHOOL/anotha one/src/rendering/SpriteManager.java"
-"D:/Programming/SCHOOL/anotha one/src/tools/AssetGenerator.java"
-"D:/Programming/SCHOOL/anotha one/src/tools/GandalfAssetImporter.java"
-"D:/Programming/SCHOOL/anotha one/src/tools/RoomDump.java"
-"D:/Programming/SCHOOL/anotha one/src/tools/WorldAssetGenerator.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/CreditsScreen.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/DialogueBox.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/FoodMenu.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/HUD.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/IntroCutscenePanel.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/LoadingScreenPanel.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/PauseMenuOverlay.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/SettingsMenu.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/TitleScreen.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/TutorialManager.java"
-"D:/Programming/SCHOOL/anotha one/src/ui/WeaponShop.java"
-"D:/Programming/SCHOOL/anotha one/src/utilities/Constants.java"
-"D:/Programming/SCHOOL/anotha one/src/world/Building.java"
-"D:/Programming/SCHOOL/anotha one/src/world/BuildingStructure.java"
-"D:/Programming/SCHOOL/anotha one/src/world/Dungeon.java"
-"D:/Programming/SCHOOL/anotha one/src/world/Room.java"
-"D:/Programming/SCHOOL/anotha one/src/world/SteamVent.java"
-"D:/Programming/SCHOOL/anotha one/src/world/TileMap.java"
+src\FrameDump.java
+src\Game.java
+src\GameLoop.java
+src\GamePanel.java
+src\Main.java
+src\PerfAndWarpVerifier.java
+src\audio\AudioSettings.java
+src\audio\SoundManager.java
+src\combat\Consumable.java
+src\combat\DamageNumber.java
+src\combat\PlayerClass.java
+src\combat\Weapon.java
+src\config\CampaignSaveState.java
+src\config\DialogueRegistry.java
+src\config\GameConfig.java
+src\config\JsonParser.java
+src\entities\AbyssalAlchemistEnemy.java
+src\entities\AegisSentinelEnemy.java
+src\entities\BeamEffect.java
+src\entities\BlightDroneEnemy.java
+src\entities\BlinkStalkerEnemy.java
+src\entities\BossEnemy.java
+src\entities\Chest.java
+src\entities\CisternBossEnemy.java
+src\entities\ClockworkHoundEnemy.java
+src\entities\CourtyardBossEnemy.java
+src\entities\CursedWeaverEnemy.java
+src\entities\DuskRavenEnemy.java
+src\entities\Enemy.java
+src\entities\Entity.java
+src\entities\FinalCitadelBossEnemy.java
+src\entities\GargoyleBomberEnemy.java
+src\entities\GildedSentinelEnemy.java
+src\entities\HuskEnemy.java
+src\entities\JuggernautEnemy.java
+src\entities\MossbackGolemEnemy.java
+src\entities\NPC.java
+src\entities\ObservatoryPylonEnemy.java
+src\entities\Particle.java
+src\entities\PhantomWispEnemy.java
+src\entities\Pickup.java
+src\entities\Player.java
+src\entities\Projectile.java
+src\entities\SeraphConstructEnemy.java
+src\entities\SlimeEnemy.java
+src\entities\StrayEnemy.java
+src\entities\Tier2BossEnemy.java
+src\entities\TossedCoin.java
+src\entities\TrainingDummy.java
+src\entities\TrainingTurret.java
+src\entities\VoidReaperEnemy.java
+src\entities\WinstonBossEnemy.java
+src\input\InputHandler.java
+src\rendering\Animation.java
+src\rendering\AssetFactory.java
+src\rendering\FontManager.java
+src\rendering\Renderer.java
+src\rendering\SpriteManager.java
+src\tools\AssetGenerator.java
+src\tools\RoomDump.java
+src\tools\WorldAssetGenerator.java
+src\ui\DialogueBox.java
+src\ui\GothicUI.java
+src\ui\HUD.java
+src\ui\IntroCutscenePanel.java
+src\ui\LoadingScreenPanel.java
+src\ui\LoreJournalOverlay.java
+src\ui\PauseMenuOverlay.java
+src\ui\PlaytestMenuOverlay.java
+src\ui\TutorialManager.java
+src\ui\WeaponShop.java
+src\utilities\Constants.java
+src\utilities\PlaytestCheats.java
+src\world\Building.java
+src\world\BuildingStructure.java
+src\world\Dungeon.java
+src\world\Room.java
+src\world\SteamVent.java
+src\world\TileMap.java

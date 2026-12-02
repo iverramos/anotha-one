@@ -28,7 +28,18 @@ public abstract class Enemy extends Entity {
     protected double animTimer;
     protected TileMap roomMap;
     protected List<Rectangle> roomExtraPlatforms = Collections.emptyList();
+    protected List<Enemy> roomAllies = Collections.emptyList();
+    protected world.Room roomRef;
     protected boolean roomOutdoor = true;
+    protected double allyShieldTimer = 0.0;
+    protected boolean enrageThresholdTriggered = false;
+    protected boolean enrageDialoguePending = false;
+    protected boolean introDialogueTriggered = false;
+    protected String activeClassReactionQuote = null;
+    protected double classReactionQuoteTimer = 0.0;
+    protected boolean classReactionTriggered = false;
+    protected boolean classPunishWindow = false;
+    protected combat.PlayerClass lastAttackerClass = combat.PlayerClass.KNIGHT;
 
     public Enemy(SpriteManager sprites, double x, double y, int width, int height, int maxHealth, int contactDamage, int goldReward) {
         super(x, y, width, height, maxHealth);
@@ -41,6 +52,74 @@ public abstract class Enemy extends Entity {
         this.roomMap = map;
         this.roomExtraPlatforms = (extraPlatforms != null) ? extraPlatforms : Collections.emptyList();
         this.roomOutdoor = outdoor;
+    }
+
+    public void setRoomAllies(List<Enemy> allies, world.Room room) {
+        this.roomAllies = (allies != null) ? allies : Collections.emptyList();
+        this.roomRef = room;
+    }
+
+    public void applyAllyShield(double duration) {
+        this.allyShieldTimer = Math.max(this.allyShieldTimer, duration);
+    }
+
+    public boolean hasAllyShield() {
+        return allyShieldTimer > 0;
+    }
+
+    @Override
+    public void takeDamage(int amount) {
+        int previousHP = this.health;
+        int scaled = utilities.PlaytestCheats.applyPlayerDamageMultiplier(amount, maxHealth);
+        int eff = (allyShieldTimer > 0 && scaled > 1
+                && utilities.PlaytestCheats.getDamageMode() != utilities.PlaytestCheats.DamageMode.ONE_HIT_KILL)
+                ? Math.max(1, (int) Math.round(scaled * 0.55)) : scaled;
+        if (classPunishWindow && lastAttackerClass == combat.PlayerClass.MERCENARY && eff > 1) {
+            eff = (int) Math.round(eff * 1.18);
+        }
+        super.takeDamage(eff);
+        String enrageId = getEnrageDialogueEventId();
+        if (!enrageThresholdTriggered && enrageId != null
+                && previousHP > maxHealth * 0.5
+                && this.health <= maxHealth * 0.5
+                && this.health > 0) {
+            enrageThresholdTriggered = true;
+            enrageDialoguePending = true;
+            onEnrageThresholdCrossed();
+        }
+    }
+
+    public String getIntroDialogueEventId() { return null; }
+    public String getEnrageDialogueEventId() { return null; }
+    protected void onEnrageThresholdCrossed() {}
+
+    public boolean tryConsumeIntroDialogue() {
+        if (!introDialogueTriggered && getIntroDialogueEventId() != null && !dead) {
+            introDialogueTriggered = true;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean consumeEnrageDialoguePending() {
+        if (enrageDialoguePending) {
+            enrageDialoguePending = false;
+            return !dead;
+        }
+        return false;
+    }
+
+    public boolean hasTriggeredEnrageDialogue() { return enrageThresholdTriggered; }
+    public String getActiveClassReactionQuote() {
+        return (classReactionQuoteTimer > 0) ? activeClassReactionQuote : null;
+    }
+
+    protected void triggerClassReactionOnce(String quote) {
+        if (!classReactionTriggered && quote != null && !quote.isEmpty()) {
+            classReactionTriggered = true;
+            activeClassReactionQuote = quote;
+            classReactionQuoteTimer = 4.6;
+        }
     }
 
     public void scaleHealth(double mult) {
@@ -59,6 +138,8 @@ public abstract class Enemy extends Entity {
     @Override
     public void update(double dt) {
         if (hitFlashTimer > 0) hitFlashTimer -= dt;
+        if (allyShieldTimer > 0) allyShieldTimer = Math.max(0, allyShieldTimer - dt);
+        if (classReactionQuoteTimer > 0) classReactionQuoteTimer = Math.max(0, classReactionQuoteTimer - dt);
         vx *= 0.88; // horizontal friction
     }
 
@@ -117,6 +198,12 @@ public abstract class Enemy extends Entity {
     }
 
     protected void drawSpriteWithFlash(Graphics2D g, BufferedImage img, int drawX, int drawY, int w, int h, boolean flipH) {
+        if (allyShieldTimer > 0) {
+            g.setColor(new Color(173, 71, 240, 68));
+            g.fillOval(drawX - 2, drawY - 2, w + 4, h + 4);
+            g.setColor(new Color(150, 242, 255, 195));
+            g.drawOval(drawX - 2, drawY - 2, w + 4, h + 4);
+        }
         if (hitFlashTimer > 0) {
             img = getWhiteFlashImage(img);
         }
@@ -126,6 +213,16 @@ public abstract class Enemy extends Entity {
         } else {
             g.drawImage(img, drawX, drawY, w, h, null);
         }
+    }
+
+    /** Pulsing crimson/gold/void 50% HP Enrage aura rendered behind enraged bosses. */
+    protected void drawBossEnrageAura(Graphics2D g, int rx, int ry, Color auraColor) {
+        double pulse = 0.5 + 0.5 * Math.sin(animTimer * 2.4);
+        int pad = 8 + (int) Math.round(pulse * 6);
+        g.setColor(new Color(auraColor.getRed(), auraColor.getGreen(), auraColor.getBlue(), 46 + (int) (pulse * 42)));
+        g.fillOval(rx - pad, ry - pad, width + pad * 2, height + pad * 2);
+        g.setColor(new Color(auraColor.getRed(), auraColor.getGreen(), auraColor.getBlue(), 185));
+        g.drawOval(rx - pad + 2, ry - pad + 2, width + (pad - 2) * 2, height + (pad - 2) * 2);
     }
 
     public double getHitFlashTimer() { return hitFlashTimer; }

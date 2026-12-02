@@ -1,0 +1,12 @@
+S6_NPC_INTRO | Liora Fen | liora_fen.png | Do not follow the steam. It carries whispers from places where no living person should remain.
+S6_NPC_PLAYER | Liora Fen | liora_fen.png | {PLAYER_NAME}... I have waited a long time for someone to reach this place.
+S6_NPC_CLASS_KNIGHT | Liora Fen | liora_fen.png | A Knight. Then perhaps you will understand why the workers kept their posts even after the warning bells began to ring.
+S6_NPC_CLASS_MERCENARY | Liora Fen | liora_fen.png | A Mercenary. You have probably seen many places where people were treated as expendable. This was one of them.
+S6_NPC_CLASS_SCHOLAR | Liora Fen | liora_fen.png | A Scholar. The old pipes contain records of every extraction. The kingdom never intended for anyone to read them.
+S6_NPC_CLASS_ROGUE | Liora Fen | liora_fen.png | A Rogue. You may be able to reach the maintenance records hidden behind the sealed doors. They contain names the royal histories erased.
+S6_NPC_CLASS_RANGER | Liora Fen | liora_fen.png | A Ranger. You understand that every living thing needs balance. These waters have forgotten what balance means.
+S6_NPC_WORKERS | Liora Fen | liora_fen.png | My mother worked these aqueducts. So did her mother. We kept the water moving, the furnaces burning, and the city warm.
+S6_NPC_SECRET | Liora Fen | liora_fen.png | None of us knew what the conduits carried. We were told it was ancient heat. We were never allowed to ask where it came from.
+S6_NPC_NAMES | Liora Fen | liora_fen.png | I still remember their names. Elric. Sanna. Tomas. Mirelle. The royal archives remember none of them.
+S6_NPC_ISOLDE | Liora Fen | liora_fen.png | The princess came through here. She listened to the workers' names, one by one. She wept when I told her how many had been forgotten.
+S6_NPC_FAREWELL | Liora Fen | liora_fen.png | Go on, {PLAYER_NAME}. Let the truth reach the surface. Let their names mean something at last.

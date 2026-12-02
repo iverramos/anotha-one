@@ -1,0 +1,64 @@
+# STAGE 2 SECRET BOSS: WINSTON, THE LAST LUNAR SCHOLAR
+# Strict format: EVENT_ID | Speaker Name | portrait_filename.png | Dialogue text
+
+# 1. Stage 2 Lunar Hatch Discovery
+WINSTON_HATCH_001 | Narrator | narrator.png | Something beneath the roots responds to your touch. A mechanical voice crackles through the ancient metal.
+WINSTON_HATCH_002 | Unknown Voice | archive_recording.png | Warning. Unauthorized access detected. Please identify yourself.
+WINSTON_HATCH_003 | Narrator | narrator.png | The hatch opens. A massive figure steps out, carrying a strange technological weapon.
+WINSTON_HATCH_004 | Winston | winston.png | Oh! Hello there. I wasn't expecting visitors. Especially not visitors who can find a door buried under several centuries of tree roots.
+WINSTON_HATCH_005 | Winston | winston.png | Wait... you're carrying a weapon. I suppose I should be concerned.
+
+# 2. Origin Story — The Moon Archive Console
+WINSTON_ORIGIN_001 | Archive Voice | archive_recording.png | Personal research archive. Lunar Habitat. Subject: Winston. Genetic development program successfully produced an unusually intelligent gorilla.
+WINSTON_ORIGIN_002 | Winston | winston.png | I was born far away from this world. I grew up in a place where the stars were close enough to feel like neighbors.
+WINSTON_ORIGIN_003 | Winston | winston.png | There was a scientist who looked after me. He believed I was more than an experiment. He taught me to read, to think, and most importantly, to ask questions.
+WINSTON_ORIGIN_004 | Winston | winston.png | He even gave me his name. Winston. I suppose that's how I learned that being intelligent isn't nearly as important as what you choose to do with it.
+WINSTON_ORIGIN_005 | Archive Voice | archive_recording.png | WARNING. LUNAR HABITAT SECURITY BREACH. Experimental specimens have become hostile. Emergency evacuation protocols initiated.
+WINSTON_ORIGIN_006 | Winston | winston.png | Things changed. The colony became dangerous, and I had to leave. I escaped in an emergency vessel, carrying little more than my research and the lessons my mentor had taught me.
+WINSTON_ORIGIN_007 | Winston | winston.png | When I finally reached this world, I discovered something extraordinary. A world full of life, history, and mysteries that no laboratory could ever explain.
+WINSTON_ORIGIN_008 | Winston | winston.png | That's when I discovered this observatory.
+WINSTON_ORIGIN_009 | Winston | winston.png | The people who built it were studying something beneath your kingdom. They called it Aethyr. They believed it was an energy source that could power their entire civilization.
+WINSTON_ORIGIN_010 | Winston | winston.png | But their instruments detected something strange. Aethyr wasn't behaving like ordinary energy. It was responding to the world around it.
+WINSTON_ORIGIN_011 | Winston | winston.png | Almost as if it were alive.
+WINSTON_ORIGIN_012 | Winston | winston.png | I came here to investigate. But the forest began to change. Its roots turned black, its creatures became aggressive, and the readings from the observatory started matching the signals beneath the kingdom.
+WINSTON_ORIGIN_013 | Winston | winston.png | I believe someone has been taking energy from something that should never have been disturbed.
+WINSTON_ORIGIN_014 | Winston | winston.png | And if my calculations are correct... the corruption spreading through this forest is only the beginning.
+WINSTON_ORIGIN_015 | Narrator | narrator.png | The Moon Archive reveals an unsettling truth. The corruption is not simply spreading through the land. It is spreading from something beneath it.
+WINSTON_ORIGIN_016 | Winston | winston.png | You are searching for the source, aren't you? Then perhaps we have the same enemy.
+
+WINSTON_ORIGIN_LOGGED_001 | Winston | winston.png | You've already reviewed the Moon Archive recording. Mind the eastern Archive Core unless you're ready to test its automated defenses!
+
+# 3. Boss Encounter Intro + Class-Specific Dialogue
+WINSTON_BOSS_INTRO_001 | Winston | winston.png | Wait! Don't touch that!
+WINSTON_BOSS_INTRO_002 | Winston | winston.png | That core contains the only surviving record of what happened here. If it falls into the wrong hands, everything I've discovered could be lost.
+WINSTON_BOSS_INTRO_003 | Winston | winston.png | I really don't want to do this... but I can't let you destroy it.
+WINSTON_BOSS_INTRO_004 | Winston | winston.png | All right. Defensive protocol engaged!
+
+WINSTON_BOSS_CLASS_KNIGHT | Winston | winston.png | You understand the burden of protecting others. Then prove you can defend without destroying.
+WINSTON_BOSS_CLASS_MERCENARY | Winston | winston.png | I assume you're here for a reward. Trust me, the knowledge inside that archive is worth far more than gold.
+WINSTON_BOSS_CLASS_SCHOLAR | Winston | winston.png | Fascinating! Another researcher. Perhaps we can discuss the science after you stop trying to break my equipment.
+WINSTON_BOSS_CLASS_ROGUE | Winston | winston.png | You managed to sneak into an underground observatory. I should probably be more impressed than worried.
+WINSTON_BOSS_CLASS_RANGER | Winston | winston.png | The forest seems to trust you. Perhaps you can hear what my instruments have been trying to tell me.
+
+# 4. Phase 2 — Emergency Protocol (50% HP)
+WINSTON_PHASE2_001 | Winston | winston.png | Uh-oh. That's not good. The energy readings are rising!
+WINSTON_PHASE2_002 | Winston | winston.png | The observatory is reacting to your presence. I need to shut down the core before it destabilizes!
+
+# 5. Non-Lethal Defeat Sequence & Moon Archive Reward
+WINSTON_DEFEATED_001 | Winston | winston.png | All right... all right. You win. I think I've had enough excitement for one day.
+WINSTON_DEFEATED_002 | Winston | winston.png | You're not here to steal the research. You're trying to understand what's happening to this world.
+WINSTON_DEFEATED_003 | Winston | winston.png | Then take this. It's a copy of my research. I call it the Moon Archive.
+WINSTON_DEFEATED_004 | Narrator | narrator.png | Winston hands you a fragment of the observatory's original research.
+WINSTON_DEFEATED_005 | Winston | winston.png | There's something beneath this kingdom. Something ancient. The people who discovered it thought they had found an endless source of power.
+WINSTON_DEFEATED_006 | Winston | winston.png | But I think they found something that was never meant to be controlled.
+WINSTON_DEFEATED_007 | Winston | winston.png | If you're going to continue your journey, find out what happened to the Heart Beneath Creation.
+WINSTON_DEFEATED_008 | Winston | winston.png | And please... try not to destroy any more ancient machinery. I would appreciate that.
+
+# 6. Post-Fight Repeatable NPC Conversation
+WINSTON_POST_FIGHT_001 | Winston | winston.png | Keep that Moon Archive close, {PLAYER_NAME}. Its celestial readings point straight toward the living pulse beneath Eldoria's citadel.
+WINSTON_POST_FIGHT_002 | Winston | winston.png | I'll remain here repairing the observatory instrumentation. Do try not to break any more ancient machinery on your way down!
+
+# 7. Later-Stage Campaign Foreshadowing Connections (when carrying Moon Archive)
+MOON_ARCHIVE_STAGE4 | Archivist Caelan | archivist_caelan.png | Hold on... that Moon Archive you recovered from the Weeping Woods! Its waveforms prove the First Covenant didn't tap inert stone—Aethyr was answering them.
+MOON_ARCHIVE_STAGE5 | Master Bram Ordel | bram_ordel.png | Wait a second... those lunar observatory schematics match the pressure spikes in our lowest foundry boilers. They weren't mining fuel—they were bleeding a living heart.
+MOON_ARCHIVE_STAGE8 | Archivist Theron | archivist_theron.png | You carry the Last Lunar Scholar's Moon Archive... Then you already know what awaits behind those throne room doors: the suffering of the Heart Beneath Creation itself.

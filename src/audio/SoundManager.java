@@ -1,6 +1,10 @@
 package audio;
 
 import javax.sound.sampled.*;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -45,20 +49,61 @@ public final class SoundManager {
         WAVE_SPAWN,
         STEAM_BURST,
         POTION_DRINK,
-        DOOR_UNLOCK
+        DOOR_UNLOCK,
+        ARCANE_CHARGE_LOW,
+        ARCANE_CHARGE_MID,
+        ARCANE_CHARGE_HIGH,
+        ARCANE_ZAP
     }
 
     public enum BgmTheme {
         TAVERN,
         AMBIENT,
+        DARK_AMBIENT,
         BATTLE,
         FINAL_BOSS_METAL,
-        DUNGEON
+        DUNGEON,
+        STAGE_0_ROYAL,
+        STAGE_1_2_FRONTIER,
+        STAGE_3_RUINS,
+        STAGE_4_CAVERNS,
+        STAGE_5_FOUNDRY,
+        STAGE_6_CISTERNS,
+        STAGE_7_COURTYARD,
+        STAGE_8_CITADEL,
+        STAGE_BOSS
+    }
+
+    private static final class BgmTrack {
+        final AudioFormat format;
+        final byte[] pcmData;
+        final boolean embedded;
+
+        BgmTrack(AudioFormat format, byte[] pcmData, boolean embedded) {
+            this.format = format;
+            this.pcmData = pcmData;
+            this.embedded = embedded;
+        }
+    }
+
+    private static final Map<BgmTheme, String> EMBEDDED_BGM_RESOURCES = new EnumMap<>(BgmTheme.class);
+    static {
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.TAVERN,             "/resources/audio/bgm_title_tavern.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.AMBIENT,            "/resources/audio/bgm_explore.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.DARK_AMBIENT,       "/resources/audio/bgm_dark_dungeon.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.BATTLE,             "/resources/audio/bgm_combat.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.FINAL_BOSS_METAL,   "/resources/audio/bgm_boss.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.STAGE_0_ROYAL,      "/resources/audio/bgm_title_tavern.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.STAGE_1_2_FRONTIER, "/resources/audio/bgm_explore.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.STAGE_4_CAVERNS,    "/resources/audio/bgm_dark_dungeon.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.STAGE_7_COURTYARD,  "/resources/audio/bgm_combat.wav");
+        EMBEDDED_BGM_RESOURCES.put(BgmTheme.STAGE_BOSS,         "/resources/audio/bgm_boss.wav");
     }
 
     private static final int SAMPLE_RATE = 22050;
     private static final long SFX_COOLDOWN_NS = 35_000_000L;
     private static final Map<Sound, byte[]> soundData = new HashMap<>();
+    private static final Map<BgmTheme, BgmTrack> bgmCache = new EnumMap<>(BgmTheme.class);
     private static final long[] lastSfxNs = new long[Sound.values().length];
     private static volatile boolean soundEnabled = true;
 
@@ -186,11 +231,111 @@ public final class SoundManager {
         }
     }
 
-    private static byte[] getBgmBytes(BgmTheme theme) {
-        if (theme == BgmTheme.TAVERN) return tavernBgmData;
-        if (theme == BgmTheme.AMBIENT) return ambientBgmData;
-        if (theme == BgmTheme.FINAL_BOSS_METAL) return finalBossMetalBgmData;
+    public static BgmTheme getRequestedTheme() {
+        return requestedTheme;
+    }
+
+    /**
+     * Resolves the stage-appropriate BGM theme across Stages 0..8 and Boss encounters.
+     * Uses internal classpath tracks plus procedural stage-themed compositions seamlessly.
+     */
+    public static BgmTheme themeForStage(int stageNumber, boolean isBossRoom, boolean isFinalBossRoom,
+                                         boolean inCutscene, boolean isCleared) {
+        if (isFinalBossRoom) {
+            if (inCutscene) return BgmTheme.STAGE_8_CITADEL;
+            if (!isCleared) return BgmTheme.FINAL_BOSS_METAL;
+            return BgmTheme.STAGE_0_ROYAL;
+        }
+        if (isBossRoom && !isCleared) {
+            return BgmTheme.STAGE_BOSS;
+        }
+        switch (stageNumber) {
+            case 0:  return BgmTheme.STAGE_0_ROYAL;
+            case 1:
+            case 2:  return BgmTheme.STAGE_1_2_FRONTIER;
+            case 3:  return BgmTheme.STAGE_3_RUINS;
+            case 4:  return BgmTheme.STAGE_4_CAVERNS;
+            case 5:  return BgmTheme.STAGE_5_FOUNDRY;
+            case 6:  return BgmTheme.STAGE_6_CISTERNS;
+            case 7:  return BgmTheme.STAGE_7_COURTYARD;
+            case 8:  return BgmTheme.STAGE_8_CITADEL;
+            default: return BgmTheme.AMBIENT;
+        }
+    }
+
+    private static byte[] getFallbackBgmBytes(BgmTheme theme) {
+        if (theme == BgmTheme.TAVERN || theme == BgmTheme.STAGE_0_ROYAL) return tavernBgmData;
+        if (theme == BgmTheme.AMBIENT || theme == BgmTheme.DARK_AMBIENT
+                || theme == BgmTheme.STAGE_1_2_FRONTIER || theme == BgmTheme.STAGE_4_CAVERNS) return ambientBgmData;
+        if (theme == BgmTheme.FINAL_BOSS_METAL || theme == BgmTheme.STAGE_BOSS) return finalBossMetalBgmData;
+        if (theme == BgmTheme.STAGE_3_RUINS) return generateStage3RuinsBgm();
+        if (theme == BgmTheme.STAGE_5_FOUNDRY) return generateStage5FoundryBgm();
+        if (theme == BgmTheme.STAGE_6_CISTERNS) return generateStage6CisternsBgm();
+        if (theme == BgmTheme.STAGE_8_CITADEL) return generateStage8CitadelBgm();
         return battleBgmData;
+    }
+
+    /**
+     * Loads an embedded music resource from the internal classpath (/resources/audio/*.wav)
+     * with automatic fallback to procedural chiptune BGM if unavailable.
+     */
+    private static BgmTrack resolveBgmTrack(BgmTheme theme) {
+        BgmTrack cached = bgmCache.get(theme);
+        if (cached != null) return cached;
+
+        String resPath = EMBEDDED_BGM_RESOURCES.get(theme);
+        if (resPath != null) {
+            try (InputStream raw = SoundManager.class.getResourceAsStream(resPath)) {
+                if (raw != null) {
+                    try (AudioInputStream ais = AudioSystem.getAudioInputStream(new BufferedInputStream(raw))) {
+                        AudioFormat baseFmt = ais.getFormat();
+                        AudioFormat pcmFmt = new AudioFormat(
+                                AudioFormat.Encoding.PCM_SIGNED,
+                                baseFmt.getSampleRate(),
+                                16,
+                                baseFmt.getChannels(),
+                                baseFmt.getChannels() * 2,
+                                baseFmt.getSampleRate(),
+                                false);
+                        try (AudioInputStream pcmStream = baseFmt.matches(pcmFmt)
+                                ? ais
+                                : AudioSystem.getAudioInputStream(pcmFmt, ais)) {
+                            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                            byte[] buf = new byte[16384];
+                            int n;
+                            while ((n = pcmStream.read(buf)) > 0) {
+                                baos.write(buf, 0, n);
+                            }
+                            byte[] bytes = baos.toByteArray();
+                            if (bytes.length > 0) {
+                                BgmTrack track = new BgmTrack(pcmStream.getFormat(), bytes, true);
+                                bgmCache.put(theme, track);
+                                return track;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Fall back to procedural BGM below
+            }
+        }
+
+        byte[] fallback = getFallbackBgmBytes(theme);
+        if (fallback == null) return null;
+        BgmTrack fbTrack = new BgmTrack(new AudioFormat(SAMPLE_RATE, 16, 1, true, false), fallback, false);
+        bgmCache.put(theme, fbTrack);
+        return fbTrack;
+    }
+
+    /** Returns true if an embedded classpath audio resource exists for the given theme. */
+    public static boolean hasEmbeddedResource(BgmTheme theme) {
+        String path = EMBEDDED_BGM_RESOURCES.get(theme);
+        if (path == null) return false;
+        try (InputStream is = SoundManager.class.getResourceAsStream(path)) {
+            return is != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static void switchBgmOnWorker(BgmTheme theme, long gen) {
@@ -208,12 +353,11 @@ public final class SoundManager {
         }
         activeClipTheme = null;
 
-        byte[] data = getBgmBytes(theme);
-        if (data == null || gen != bgmGeneration.get()) return;
+        BgmTrack track = resolveBgmTrack(theme);
+        if (track == null || track.pcmData == null || gen != bgmGeneration.get()) return;
         try {
-            AudioFormat format = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
             Clip next = AudioSystem.getClip();
-            next.open(format, data, 0, data.length);
+            next.open(track.format, track.pcmData, 0, track.pcmData.length);
             next.loop(Clip.LOOP_CONTINUOUSLY);
             bgmClip = next;
             activeClipTheme = theme;
@@ -329,6 +473,12 @@ public final class SoundManager {
 
         // Grand Castle Door heavy iron unlock & swing
         soundData.put(Sound.DOOR_UNLOCK, synthDoorUnlock(0.55));
+
+        // Scholar Arcane Channeling Hum (3 rising pitch tiers) & Impact/Zap SFX
+        soundData.put(Sound.ARCANE_CHARGE_LOW,  synthArcaneCharge(0.22, 220.0, 310.0, 0.72));
+        soundData.put(Sound.ARCANE_CHARGE_MID,  synthArcaneCharge(0.22, 340.0, 520.0, 0.88));
+        soundData.put(Sound.ARCANE_CHARGE_HIGH, synthArcaneCharge(0.26, 560.0, 880.0, 1.00));
+        soundData.put(Sound.ARCANE_ZAP,         synthArcaneZap(0.18));
     }
 
     // =========================================================================
@@ -1169,6 +1319,183 @@ public final class SoundManager {
             b[i] = (byte) Math.max(0, Math.min(255, val));
         }
         return b;
+    }
+
+    /** Procedural rising arcane channeling hum/charge pulse for the Scholar. */
+    private static byte[] synthArcaneCharge(double duration, double fStart, double fEnd, double intensity) {
+        int samples = (int) (duration * SAMPLE_RATE);
+        byte[] b = new byte[samples];
+        double phase = 0;
+        double harmPhase = 0;
+        for (int i = 0; i < samples; i++) {
+            double t = (double) i / SAMPLE_RATE;
+            double norm = t / duration;
+            double freq = fStart + (fEnd - fStart) * norm;
+            double vibrato = 1.0 + 0.025 * Math.sin(2.0 * Math.PI * 18.0 * t);
+            phase += 2.0 * Math.PI * (freq * vibrato) / SAMPLE_RATE;
+            harmPhase += 2.0 * Math.PI * (freq * 1.502) / SAMPLE_RATE;
+            double env = Math.sin(Math.PI * norm) * intensity;
+            double wave = 0.58 * Math.sin(phase) + 0.28 * Math.sin(harmPhase) + 0.14 * Math.sin(phase * 2.0);
+            int val = (int) (128 + 92 * wave * env);
+            b[i] = (byte) Math.max(0, Math.min(255, val));
+        }
+        return b;
+    }
+
+    /** Crisp procedural arcane impact/zap SFX when Scholar beam, shockwave, or bolts hit enemies. */
+    private static byte[] synthArcaneZap(double duration) {
+        int samples = (int) (duration * SAMPLE_RATE);
+        byte[] b = new byte[samples];
+        Random r = new Random(909);
+        double phase = 0;
+        for (int i = 0; i < samples; i++) {
+            double t = (double) i / SAMPLE_RATE;
+            double norm = t / duration;
+            double freq = 1480.0 * Math.exp(-norm * 4.8) + 210.0;
+            phase += 2.0 * Math.PI * freq / SAMPLE_RATE;
+            double env = Math.min(1.0, norm / 0.03) * Math.exp(-norm * 6.5);
+            double crackle = (r.nextDouble() * 2 - 1) * (norm < 0.25 ? 0.55 : 0.18);
+            double zap = Math.tanh((Math.sin(phase) * 0.72 + Math.sin(phase * 2.0) * 0.35) * 1.8);
+            int val = (int) (128 + 114 * (zap * 0.75 + crackle * 0.45) * env);
+            b[i] = (byte) Math.max(0, Math.min(255, val));
+        }
+        return b;
+    }
+
+    /** Stage 3 – Oakhaven in Ashes: Brooding Dorian ash-wind strings, mournful lute & war-drum pulse (108 BPM). */
+    private static byte[] generateStage3RuinsBgm() {
+        double bpm = 108.0;
+        int beats = 24;
+        double beatDur = 60.0 / bpm;
+        int totalSamples = (int) (beats * beatDur * SAMPLE_RATE);
+        byte[] data = new byte[totalSamples * 2];
+        double[] melody = {
+                293.66, 329.63, 349.23, 440.00, 392.00, 349.23,
+                329.63, 293.66, 261.63, 293.66, 0,      220.00,
+                349.23, 392.00, 440.00, 493.88, 440.00, 392.00,
+                349.23, 329.63, 293.66, 261.63, 293.66, 0
+        };
+        double[] bass = {146.83, 130.81, 116.54, 130.81};
+        int spb = (int) (beatDur * SAMPLE_RATE);
+        double mp = 0, bp = 0, lp = 0;
+        for (int i = 0; i < totalSamples; i++) {
+            int beat = Math.min(beats - 1, i / spb);
+            double bf = (double) (i % spb) / spb;
+            double f = melody[beat];
+            double mel = 0;
+            if (f > 0) {
+                mp += 2.0 * Math.PI * f / SAMPLE_RATE;
+                double saw = 2.0 * ((mp / (2.0 * Math.PI)) % 1.0) - 1.0;
+                mel = (0.62 * Math.sin(mp) + 0.38 * saw) * Math.min(1.0, bf / 0.08) * Math.exp(-bf * 2.2) * 0.25;
+            }
+            double bfHz = bass[(beat / 6) % bass.length];
+            bp += 2.0 * Math.PI * bfHz / SAMPLE_RATE;
+            double drum = (beat % 2 == 0 && bf < 0.18) ? Math.sin(2.0 * Math.PI * (78.0 * Math.exp(-bf * 16.0) + 38.0) * (bf * beatDur)) * Math.exp(-bf * 14.0) * 0.26 : 0;
+            double raw = mel + Math.sin(bp) * 0.22 + drum;
+            lp += 0.32 * (raw - lp);
+            writeSample16(data, i, lp * 0.88);
+        }
+        return data;
+    }
+
+    /** Stage 5 – Brass Foundry: Industrial anvil percussion, driving brass bass & clockwork arpeggio (126 BPM). */
+    private static byte[] generateStage5FoundryBgm() {
+        double bpm = 126.0;
+        int beats = 24;
+        double beatDur = 60.0 / bpm;
+        int totalSamples = (int) (beats * beatDur * SAMPLE_RATE);
+        byte[] data = new byte[totalSamples * 2];
+        double[] arp = {196.00, 233.08, 293.66, 349.23, 293.66, 233.08};
+        double[] roots = {98.00, 98.00, 87.31, 110.00};
+        int spb = (int) (beatDur * SAMPLE_RATE);
+        double ap = 0, bp = 0, lp = 0;
+        for (int i = 0; i < totalSamples; i++) {
+            int beat = Math.min(beats - 1, i / spb);
+            double bf = (double) (i % spb) / spb;
+            int sub = (int) (bf * 2.0);
+            double sf = bf * 2.0 - sub;
+            double af = arp[(beat * 2 + sub) % arp.length];
+            ap += 2.0 * Math.PI * af / SAMPLE_RATE;
+            double sq = Math.sin(ap) >= 0 ? 0.55 : -0.55;
+            double clock = (sq * 0.5 + Math.sin(ap) * 0.5) * Math.exp(-sf * 6.0) * 0.22;
+            double rf = roots[(beat / 6) % roots.length];
+            bp += 2.0 * Math.PI * rf / SAMPLE_RATE;
+            double brass = Math.tanh(Math.sin(bp) * 2.2) * 0.26;
+            double anvil = (beat % 2 == 1 && bf < 0.14)
+                    ? (Math.sin(2.0 * Math.PI * 1020.0 * bf * beatDur) + 0.6 * Math.sin(2.0 * Math.PI * 1580.0 * bf * beatDur)) * Math.exp(-bf * 26.0) * 0.22
+                    : 0;
+            double raw = clock + brass + anvil;
+            lp += 0.42 * (raw - lp);
+            writeSample16(data, i, lp * 0.90);
+        }
+        return data;
+    }
+
+    /** Stage 6 – Scalding Cisterns: Echoing subterranean harp, surging steam pulse & deep bass (112 BPM). */
+    private static byte[] generateStage6CisternsBgm() {
+        double bpm = 112.0;
+        int beats = 24;
+        double beatDur = 60.0 / bpm;
+        int totalSamples = (int) (beats * beatDur * SAMPLE_RATE);
+        byte[] data = new byte[totalSamples * 2];
+        double[] notes = {
+                261.63, 311.13, 392.00, 466.16, 392.00, 311.13,
+                233.08, 311.13, 349.23, 466.16, 349.23, 311.13
+        };
+        double[] bass = {130.81, 116.54, 103.83, 116.54};
+        int spb = (int) (beatDur * SAMPLE_RATE);
+        double hp = 0, bp = 0, lp = 0;
+        for (int i = 0; i < totalSamples; i++) {
+            int beat = Math.min(beats - 1, i / spb);
+            double bf = (double) (i % spb) / spb;
+            double tSec = (double) i / SAMPLE_RATE;
+            double nf = notes[beat % notes.length];
+            hp += 2.0 * Math.PI * nf / SAMPLE_RATE;
+            double harp = (Math.sin(hp) + 0.28 * Math.sin(hp * 2.0)) * Math.exp(-bf * 4.2) * 0.25;
+            double rf = bass[(beat / 6) % bass.length];
+            bp += 2.0 * Math.PI * rf / SAMPLE_RATE;
+            double swell = 0.65 + 0.35 * Math.sin(2.0 * Math.PI * 0.35 * tSec);
+            double sub = (Math.sin(bp) * 0.72 + Math.sin(bp * 1.5) * 0.22) * swell * 0.24;
+            double raw = harp + sub;
+            lp += 0.26 * (raw - lp);
+            writeSample16(data, i, lp * 0.88);
+        }
+        return data;
+    }
+
+    /** Stage 8 – Inner Citadel: Solemn Gothic cathedral pipe organ + fifths choir + march drum (120 BPM). */
+    private static byte[] generateStage8CitadelBgm() {
+        double bpm = 120.0;
+        int beats = 32;
+        double beatDur = 60.0 / bpm;
+        int totalSamples = (int) (beats * beatDur * SAMPLE_RATE);
+        byte[] data = new byte[totalSamples * 2];
+        double[][] chords = {
+                {146.83, 220.00, 293.66, 349.23}, // Dm
+                {130.81, 196.00, 261.63, 311.13}, // Cm
+                {116.54, 174.61, 233.08, 293.66}, // Bb
+                {110.00, 164.81, 220.00, 277.18}  // A
+        };
+        int spb = (int) (beatDur * SAMPLE_RATE);
+        double[] p = new double[4];
+        double lp = 0;
+        for (int i = 0; i < totalSamples; i++) {
+            int beat = Math.min(beats - 1, i / spb);
+            double bf = (double) (i % spb) / spb;
+            double[] ch = chords[(beat / 8) % chords.length];
+            double organ = 0;
+            for (int k = 0; k < 4; k++) {
+                p[k] += 2.0 * Math.PI * ch[k] / SAMPLE_RATE;
+                organ += (Math.sin(p[k]) + 0.35 * Math.sin(p[k] * 2.0) + 0.15 * Math.sin(p[k] * 3.0)) * 0.085;
+            }
+            double march = (bf < 0.20 && (beat % 2 == 0))
+                    ? Math.sin(2.0 * Math.PI * (72.0 * Math.exp(-bf * 14.0) + 34.0) * (bf * beatDur)) * Math.exp(-bf * 11.0) * 0.28
+                    : 0;
+            double raw = organ + march;
+            lp += 0.35 * (raw - lp);
+            writeSample16(data, i, Math.tanh(lp * 1.1));
+        }
+        return data;
     }
 
     private static void writeSample16(byte[] buf, int sampleIndex, double value) {

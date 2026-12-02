@@ -13,8 +13,8 @@ import java.awt.event.MouseWheelEvent;
  */
 public final class InputHandler extends MouseAdapter {
     public enum Action {
-        LEFT, RIGHT, UP, DOWN, JUMP, ATTACK, DASH, INTERACT,
-        PARRY, SIGNATURE, RELOAD, TOSS_COIN, SPECIAL,
+        LEFT, RIGHT, UP, DOWN, JUMP, ATTACK, DASH, INTERACT, INSPECT,
+        PARRY, SIGNATURE, RELOAD, TOSS_COIN, SPECIAL, SKIP_CUTSCENE,
         SWITCH_WEAPON, SLOT_1, SLOT_2, SLOT_3, SLOT_4, PAUSE, RESTART, SHOP
     }
 
@@ -78,6 +78,7 @@ public final class InputHandler extends MouseAdapter {
             case KeyEvent.VK_SHIFT: case KeyEvent.VK_K: return Action.DASH;
             case KeyEvent.VK_J:                         return Action.ATTACK;
             case KeyEvent.VK_E:                         return Action.INTERACT;
+            case KeyEvent.VK_I:                         return Action.INSPECT;
             case KeyEvent.VK_F:                         return Action.PARRY;
             case KeyEvent.VK_C: case KeyEvent.VK_X:     return Action.SIGNATURE;
             case KeyEvent.VK_G:                         return Action.TOSS_COIN;
@@ -89,6 +90,7 @@ public final class InputHandler extends MouseAdapter {
             case KeyEvent.VK_4:                         return Action.SLOT_4;
             case KeyEvent.VK_ESCAPE:                    return Action.PAUSE;
             case KeyEvent.VK_B:                         return Action.SHOP;
+            case KeyEvent.VK_TAB:                       return Action.SKIP_CUTSCENE;
             case KeyEvent.VK_ENTER:                     return Action.RESTART;
             default:                                    return null;
         }

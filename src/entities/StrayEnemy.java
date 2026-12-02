@@ -18,15 +18,15 @@ public final class StrayEnemy extends Enemy {
     private double telegraphTimer;
 
     public StrayEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 22, 28, 95, 14, 24);
-        this.castCooldown = 1.1 + Math.random() * 1.0;
+        super(sprites, x, y, 22, 28, 120, 16, 28);
+        this.castCooldown = 0.9 + Math.random() * 0.7;
         this.hoverTimer = Math.random() * Math.PI * 2;
     }
 
     @Override
     public void updateAI(double dt, Player player, List<Projectile> projectiles, List<Particle> particles) {
         hoverTimer += dt * 4.5;
-        animTimer += dt * 7.0;
+        animTimer += dt * 7.5;
         castCooldown -= dt;
 
         double dx = player.getCenterX() - getCenterX();
@@ -38,14 +38,18 @@ public final class StrayEnemy extends Enemy {
             telegraphTimer -= dt;
             if (telegraphTimer <= 0) {
                 SoundManager.play(SoundManager.Sound.MAGIC_CAST);
-                double angle = Math.atan2(dy, dx);
-                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle, 245.0,
+                double leadX = player.getCenterX() + player.getVx() * 0.16;
+                double leadY = player.getCenterY() + player.getVy() * 0.08;
+                double angle = Math.atan2(leadY - getCenterY(), leadX - getCenterX());
+                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle - 0.11, 285.0,
+                        Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
+                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), angle + 0.11, 285.0,
                         Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
                 particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.FIRE));
-                castCooldown = 2.0 + Math.random() * 0.6;
+                castCooldown = 1.50 + Math.random() * 0.45;
             }
-        } else if (castCooldown <= 0 && dist < 440) {
-            telegraphTimer = 0.34; // clear visual parry telegraph before firing
+        } else if (castCooldown <= 0 && dist < 480) {
+            telegraphTimer = 0.30; // clear visual parry telegraph before firing
         }
 
         // Maintain elevated firing distance

@@ -30,6 +30,18 @@ public final class GameLoop implements Runnable {
 
     public void stop() { running = false; }
 
+    private int loopErrorCount = 0;
+
+    /** Logs an unexpected exception (rate-limited) WITHOUT killing the game-loop thread. */
+    private void reportLoopError(String phase, Throwable t) {
+        if (t instanceof ThreadDeath) throw (ThreadDeath) t;
+        loopErrorCount++;
+        if (loopErrorCount <= 5 || loopErrorCount % 600 == 0) {
+            System.err.println("[GameLoop] Recovered from exception during " + phase + " (#" + loopErrorCount + "):");
+            t.printStackTrace();
+        }
+    }
+
     @Override public void run() {
         final long step = 1_000_000_000L / Constants.UPS;
         long prev = System.nanoTime();
@@ -44,13 +56,22 @@ public final class GameLoop implements Runnable {
             prev = now;
             if (acc > step * 5) acc = step * 5; // avoid spiral of death after a hitch
             while (acc >= step) {
-                game.update(Constants.DT);
+                try {
+                    game.update(Constants.DT);
+                } catch (Throwable t) {
+                    reportLoopError("update", t);
+                }
                 acc -= step;
             }
 
             Graphics2D g = renderer.begin();
-            game.render(g);
-            renderer.end();
+            try {
+                game.render(g);
+            } catch (Throwable t) {
+                reportLoopError("render", t);
+            } finally {
+                renderer.end();
+            }
             requestRepaint.run();
             frames++;
 

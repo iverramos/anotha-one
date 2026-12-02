@@ -1,0 +1,6 @@
+S0_INTRO_001 | King Aldric | king_aldric.png | Welcome to Eldoria, young {PLAYER_CLASS}. Few who enter these gates understand the weight of the crown that watches over them.
+S0_INTRO_002 | King Aldric | king_aldric.png | For nine centuries, our kingdom has stood beneath the blessing of an ancient covenant. Our harvests have flourished, our cities have prospered, and our people have known peace.
+S0_INTRO_003 | King Aldric | king_aldric.png | But three nights ago, the earth trembled. The western roads collapsed, the old watchtowers fell, and something awakened beneath the kingdom.
+S0_INTRO_004 | King Aldric | king_aldric.png | My daughter, Princess Isolde, has vanished. The royal guard found traces of her near the sealed passage beneath the eastern chapel. I fear she has gone where no living soul should venture.
+S0_INTRO_005 | King Aldric | king_aldric.png | I ask you to journey beyond these walls, follow the shattered road, and discover what has become of her. Bring my daughter home, if there is still a road that leads home.
+S0_INTRO_006 | King Aldric | king_aldric.png | May the light of Eldoria guide your steps. And should you find the truth beneath this kingdom... have the courage to see it through.

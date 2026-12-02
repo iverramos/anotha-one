@@ -146,65 +146,119 @@ public final class Pickup {
     }
 
     /**
-     * Renders floating comparison tooltip when the Hero stands near a dropped weapon or consumable.
+     * Renders compact prompt by default ([E] Equip | [I] Details), or full detailed
+     * stat & comparison window when toggled ON via [I].
      */
     public void renderComparisonTooltip(Graphics2D g, int camX, int camY, Player player) {
+        renderComparisonTooltip(g, camX, camY, player, false);
+    }
+
+    public void renderComparisonTooltip(Graphics2D g, int camX, int camY, Player player, boolean showDetails) {
         if (collected) return;
         if (type == Type.WEAPON && weapon != null) {
+            if (!showDetails) {
+                drawCompactLabel(g, camX, camY, weapon.getRarity().color,
+                        weapon.getName(), "[E] Equip  |  [I] Details");
+                return;
+            }
             boolean isMelee = (weapon.getType() == Weapon.Type.MELEE);
             Weapon equipped = isMelee ? player.getMeleeWeapon() : player.getRangedWeapon();
-            String slotLabel = isMelee ? "SLOT 1 (MELEE)" : "SLOT 2 (RANGED)";
 
             int dmgDiff = weapon.getBaseDamage() - (equipped != null ? equipped.getBaseDamage() : 0);
-            String diffStr = (dmgDiff > 0 ? "(+" + dmgDiff + ")" : (dmgDiff < 0 ? "(" + dmgDiff + ")" : "(=)"));
-            String line1 = "[E] SWAP INTO " + slotLabel;
-            String line2 = weapon.getName() + " [" + weapon.getRarity().name() + "]";
-            String line3 = "ATK: " + weapon.getBaseDamage() + " " + diffStr + "  |  SPD: " + String.format("%.2fs", weapon.getCooldownTime());
-            String line4 = "Current: " + (equipped != null ? equipped.getName() + " (ATK " + equipped.getBaseDamage() + ")" : "None");
+            String dmgDiffStr = (dmgDiff > 0 ? " (+" + dmgDiff + ")" : (dmgDiff < 0 ? " (" + dmgDiff + ")" : ""));
+            double atkPerSec = weapon.getCooldownTime() > 0.01 ? (1.0 / weapon.getCooldownTime()) : 1.0;
+            double eqCd = (equipped != null) ? equipped.getCooldownTime() : weapon.getCooldownTime();
+            boolean faster = weapon.getCooldownTime() < eqCd - 0.005;
+            boolean slower = weapon.getCooldownTime() > eqCd + 0.005;
 
-            drawTooltipBox(g, camX, camY, weapon.getRarity().color, line1, line2, line3, line4,
-                    dmgDiff > 0 ? new Color(0x62db58) : (dmgDiff < 0 ? new Color(0xe62e3d) : Color.WHITE));
+            String stat1 = "Attack:     " + weapon.getBaseDamage() + dmgDiffStr;
+            String stat2 = String.format("Atk Speed:  %.2f/s", atkPerSec);
+            String stat3 = "Mana:       " + weapon.getManaCost() + " MP";
+            String footer = "[E] Equip  |  [I] Hide";
+
+            Color atkCol = dmgDiff > 0 ? COL_GREEN : (dmgDiff < 0 ? COL_RED : Color.WHITE);
+            Color spdCol = faster ? COL_GREEN : (slower ? COL_RED : new Color(0xdce4f0));
+            Color mpCol  = weapon.getManaCost() > 0 ? new Color(0x88c8ff) : new Color(0xa8b6cc);
+
+            drawCompactStatsBox(g, camX, camY, weapon.getRarity().color,
+                    weapon.getName(), stat1, atkCol, stat2, spdCol, stat3, mpCol, footer);
         } else if (type == Type.CONSUMABLE && consumable != null) {
-            String line1 = "[E] PICK UP / SWAP CONSUMABLE";
-            String line2 = consumable.displayName;
-            String line3 = consumable.description;
-            String line4 = "Stores in Hotbar Slots 3 or 4";
-            drawTooltipBox(g, camX, camY, consumable.color, line1, line2, line3, line4, new Color(0xd0dced));
+            if (!showDetails) {
+                drawCompactLabel(g, camX, camY, consumable.color,
+                        consumable.displayName, "[E] Take  |  [I] Details");
+                return;
+            }
+            String stat1 = "Slot:   [3] or [4]";
+            String stat2 = "Stack:  Max x" + Player.MAX_CONSUMABLE_STACK;
+            String stat3 = "Value:  " + consumable.price + " G";
+            String footer = "[E] Take  |  [I] Hide";
+            drawCompactStatsBox(g, camX, camY, consumable.color,
+                    consumable.displayName, stat1, COL_CONS_STAT, stat2, new Color(0xdce4f0), stat3, COL_GOLD, footer);
         }
     }
 
-    private void drawTooltipBox(Graphics2D g, int camX, int camY, Color accent,
-                                String l1, String l2, String l3, String l4, Color statColor) {
+    private void drawCompactLabel(Graphics2D g, int camX, int camY, Color accent, String name, String prompt) {
         g.setFont(FONT_HDR);
-        int w1 = g.getFontMetrics().stringWidth(l1);
-        int w2 = g.getFontMetrics().stringWidth(l2);
+        int wn = g.getFontMetrics().stringWidth(name);
         g.setFont(FONT_SUB);
-        int w3 = g.getFontMetrics().stringWidth(l3);
-        int w4 = g.getFontMetrics().stringWidth(l4);
-
-        int boxW = Math.max(Math.max(w1, w2), Math.max(w3, w4)) + 22;
-        int boxH = 68;
+        int wp = g.getFontMetrics().stringWidth(prompt);
+        int boxW = Math.max(wn, wp) + 20;
+        int boxH = 36;
         int sx = (int) Math.round((x - camX) * Constants.UI_SCALE);
         int sy = (int) Math.round((y - camY) * Constants.UI_SCALE);
         int bx = Math.max(8, Math.min(Constants.UI_W - boxW - 8, sx - boxW / 2));
-        int by = Math.max(8, sy - boxH - 22);
+        int by = Math.max(8, sy - boxH - 18);
+        if (bx < 214 && by + boxH > Constants.UI_H - 94) {
+            by = Math.max(8, Constants.UI_H - 98 - boxH);
+        }
 
-        g.setColor(new Color(14, 12, 22, 232));
-        g.fillRoundRect(bx, by, boxW, boxH, 8, 8);
+        ui.GothicUI.drawBeveledPanel(g, bx, by, boxW, boxH, COL_TOOLTIP_BG, accent, false);
+        g.setFont(FONT_HDR);
         g.setColor(accent);
-        g.drawRoundRect(bx, by, boxW, boxH, 8, 8);
+        g.drawString(name, bx + (boxW - wn) / 2, by + 15);
+        g.setFont(FONT_SUB);
+        g.setColor(COL_GOLD);
+        g.drawString(prompt, bx + (boxW - wp) / 2, by + 30);
+    }
+
+    /** Compact 3-stat weapon panel (Attack, Atk Speed, Mana — zero descriptions). */
+    private void drawCompactStatsBox(Graphics2D g, int camX, int camY, Color accent,
+                                     String title, String s1, Color c1, String s2, Color c2, String s3, Color c3,
+                                     String footer) {
+        g.setFont(FONT_HDR);
+        int maxW = g.getFontMetrics().stringWidth(title);
+        g.setFont(FONT_SUB);
+        maxW = Math.max(maxW, g.getFontMetrics().stringWidth(s1));
+        maxW = Math.max(maxW, g.getFontMetrics().stringWidth(s2));
+        maxW = Math.max(maxW, g.getFontMetrics().stringWidth(s3));
+        maxW = Math.max(maxW, g.getFontMetrics().stringWidth(footer));
+
+        int boxW = Math.max(158, maxW + 22);
+        int boxH = 88;
+        int sx = (int) Math.round((x - camX) * Constants.UI_SCALE);
+        int sy = (int) Math.round((y - camY) * Constants.UI_SCALE);
+        int bx = Math.max(8, Math.min(Constants.UI_W - boxW - 8, sx - boxW / 2));
+        int by = Math.max(8, sy - boxH - 18);
+        if (bx < 214 && by + boxH > Constants.UI_H - 94) {
+            by = Math.max(8, Constants.UI_H - 98 - boxH);
+        }
+
+        ui.GothicUI.drawBeveledPanel(g, bx, by, boxW, boxH, COL_TOOLTIP_BG, accent, true);
+        ui.GothicUI.drawDividerRule(g, bx + 8, by + 22, boxW - 16);
 
         g.setFont(FONT_HDR);
-        g.setColor(new Color(0xfabc2a));
-        g.drawString(l1, bx + 10, by + 15);
         g.setColor(accent);
-        g.drawString(l2, bx + 10, by + 31);
+        g.drawString(title, bx + 10, by + 16);
 
         g.setFont(FONT_SUB);
-        g.setColor(statColor);
-        g.drawString(l3, bx + 10, by + 46);
-        g.setColor(new Color(0xa8b6cc));
-        g.drawString(l4, bx + 10, by + 60);
+        g.setColor(c1);
+        g.drawString(s1, bx + 10, by + 36);
+        g.setColor(c2);
+        g.drawString(s2, bx + 10, by + 50);
+        g.setColor(c3);
+        g.drawString(s3, bx + 10, by + 64);
+        g.setColor(COL_GOLD);
+        g.drawString(footer, bx + 10, by + 79);
     }
 
     public boolean isPlayerNearForInteract(double px, double py) {

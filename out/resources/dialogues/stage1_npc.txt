@@ -1,0 +1,11 @@
+S1_NPC_INTRO | Captain Edric Vale | edric_vale.png | Halt. State your name and business. These roads are no longer safe for travelers.
+S1_NPC_RECOGNITION | Captain Edric Vale | edric_vale.png | A royal commission? Then the capital still stands. Gods be praised. I feared we had been forgotten.
+S1_NPC_PLAYER | Captain Edric Vale | edric_vale.png | {PLAYER_NAME}... I shall remember that name. There are not many left to remember anything.
+S1_NPC_CLASS_KNIGHT | Captain Edric Vale | edric_vale.png | A Knight. Good. Then you understand that an oath is not measured by how long one lives, but by what one refuses to abandon.
+S1_NPC_CLASS_MERCENARY | Captain Edric Vale | edric_vale.png | A Mercenary, eh? I will not pretend to understand your loyalties. But you have come this far. That is worth something.
+S1_NPC_CLASS_SCHOLAR | Captain Edric Vale | edric_vale.png | A Scholar? Then perhaps you can explain what happened here. Our weapons barely scratched those things.
+S1_NPC_CLASS_ROGUE | Captain Edric Vale | edric_vale.png | A Rogue. Sensible enough to survive where an entire regiment failed. Keep your eyes open. The ground itself has become treacherous.
+S1_NPC_CLASS_RANGER | Captain Edric Vale | edric_vale.png | A Ranger. Then you know how to read a battlefield. Look at the broken trees. Something came from beneath them.
+S1_NPC_TRUTH | Captain Edric Vale | edric_vale.png | We held the road for three days. We were promised reinforcements from the capital. They never came.
+S1_NPC_GUILT | Captain Edric Vale | edric_vale.png | My soldiers kept asking whether the princess had escaped. I told them she would be safe. I had no right to make that promise.
+S1_NPC_FAREWELL | Captain Edric Vale | edric_vale.png | Go on, {PLAYER_NAME}. Find the princess. I will remain here and give these fallen soldiers the burial their kingdom denied them.

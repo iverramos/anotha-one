@@ -1,0 +1,12 @@
+S5_NPC_INTRO | Master Bram Ordel | bram_ordel.png | Careful where you step! Half these machines are broken, and the other half are too stubborn to admit it.
+S5_NPC_PLAYER | Master Bram Ordel | bram_ordel.png | {PLAYER_NAME}, eh? Good. Another pair of hands. Though I suspect you came here for something considerably more important than repairing my workshop.
+S5_NPC_CLASS_KNIGHT | Master Bram Ordel | bram_ordel.png | A Knight. I once built armor for your order. Never thought the day would come when I wished I had built something that could stop a king.
+S5_NPC_CLASS_MERCENARY | Master Bram Ordel | bram_ordel.png | A Mercenary. Practical people, mercenaries. I could use a little practical thinking. The Foundry has entirely too much machinery and not enough common sense.
+S5_NPC_CLASS_SCHOLAR | Master Bram Ordel | bram_ordel.png | A Scholar! Excellent. You may understand the equations that have haunted my dreams for the past twenty years.
+S5_NPC_CLASS_ROGUE | Master Bram Ordel | bram_ordel.png | A Rogue. If you can find a way past those locked production chambers, I will owe you more than I can afford.
+S5_NPC_CLASS_RANGER | Master Bram Ordel | bram_ordel.png | A Ranger. Strange place for someone who prefers open skies and living things. Though I suppose the machines have made a mess of both.
+S5_NPC_CONFESSION | Master Bram Ordel | bram_ordel.png | I helped build this place. Every gear, every conduit, every guardian. I thought we were creating a better future.
+S5_NPC_GUILT | Master Bram Ordel | bram_ordel.png | The Foundry did not create energy. It extracted life. I knew something was wrong, but I chose not to ask what powered our prosperity.
+S5_NPC_ISOLDE | Master Bram Ordel | bram_ordel.png | The princess came here before the tremor. She asked how the machines could be stopped without destroying the world above.
+S5_NPC_REGRET | Master Bram Ordel | bram_ordel.png | I told her I did not know. That was the most honest thing I had said in years.
+S5_NPC_FAREWELL | Master Bram Ordel | bram_ordel.png | Find the source, {PLAYER_NAME}. If this kingdom is to have a future, it must learn to live without the machines I built.

@@ -1,0 +1,98 @@
+# STAGE 1 — GARRAN, THE HOLLOW STANDARD
+
+S1_BOSS_INTRO_001 | Garran | garran_boss.png | Halt... The western road is forbidden.
+S1_BOSS_INTRO_002 | Garran | garran_boss.png | The vanguard stands. The standard remains. No enemy shall pass.
+S1_BOSS_INTRO_003 | Garran | garran_boss.png | Where... are my soldiers? I gave the order to hold the line. Why has no one returned?
+S1_BOSS_INTRO_004 | Garran | garran_boss.png | You carry the king's commission. Then you shall not pass. My oath has not yet been fulfilled.
+S1_BOSS_ENRAGE_001 | Garran | garran_boss.png | No! The line must hold! I will not let another soldier fall beneath my watch!
+S1_BOSS_ENRAGE_002 | Garran | garran_boss.png | Even if my body breaks, this standard shall never touch the ground!
+
+# STAGE 3 — MOTHER VEYRA, THE ASHEN MATRIARCH
+
+S3_BOSS_INTRO_001 | Mother Veyra | veyra_boss.png | Stay back, stranger. The children are sleeping.
+S3_BOSS_INTRO_002 | Mother Veyra | veyra_boss.png | The village is quiet now. No more crying. No more running. No more frightened little hands reaching for mine.
+S3_BOSS_INTRO_003 | Mother Veyra | veyra_boss.png | I begged the guards to open the gates. I begged until my voice was gone. They watched us from the walls.
+S3_BOSS_INTRO_004 | Mother Veyra | veyra_boss.png | You wear the colors of the kingdom. Tell me... have they finally come to take responsibility?
+S3_BOSS_ENRAGE_001 | Mother Veyra | veyra_boss.png | No! You cannot take them from me again! I will not lose another soul!
+S3_BOSS_ENRAGE_002 | Mother Veyra | veyra_boss.png | If this world has no mercy for the helpless, then let it drown in the grief it created!
+
+# STAGE 5 — ORDRIK, THE BRASS PENITENT
+
+S5_BOSS_INTRO_001 | Ordrik | ordrik_boss.png | Ah... another visitor to my workshop. I am afraid the machinery is no longer accepting guests.
+S5_BOSS_INTRO_002 | Ordrik | ordrik_boss.png | I built every gear in this chamber. Every conduit. Every guardian. I thought I was giving the world a brighter future.
+S5_BOSS_INTRO_003 | Ordrik | ordrik_boss.png | The Foundry does not forge iron anymore. It forges suffering into something that can be sold as progress.
+S5_BOSS_INTRO_004 | Ordrik | ordrik_boss.png | I tried to stop the engines. They would not listen. Now I cannot even remember where my own hands end and the machinery begins.
+S5_BOSS_ENRAGE_001 | Ordrik | ordrik_boss.png | The pressure is rising! The conduits are failing! I cannot let the entire Foundry awaken!
+S5_BOSS_ENRAGE_002 | Ordrik | ordrik_boss.png | Forgive me, old heart. I should have listened when you first began to cry.
+
+# STAGE 6 — NYMARA, THE DROWNED BELL
+
+S6_BOSS_INTRO_001 | Nymara | nymara_boss.png | Can you hear it? Beneath the rushing water... there are voices.
+S6_BOSS_INTRO_002 | Nymara | nymara_boss.png | They worked these pipes for generations. They kept the city warm. They kept the gardens blooming. No one ever learned their names.
+S6_BOSS_INTRO_003 | Nymara | nymara_boss.png | I sent warnings to the palace. I rang every bell in the cisterns. The king heard nothing, or chose not to listen.
+S6_BOSS_INTRO_004 | Nymara | nymara_boss.png | Now the waters remember everything. And they will not let the living forget.
+S6_BOSS_ENRAGE_001 | Nymara | nymara_boss.png | The bell is ringing again! Can you hear them? They are calling for the world above!
+S6_BOSS_ENRAGE_002 | Nymara | nymara_boss.png | I will not be silenced! Not while their names remain buried beneath these waters!
+
+# STAGE 7 — AUREON, THE LAST RADIANCE
+
+S7_BOSS_INTRO_001 | Aureon | aureon_boss.png | Welcome, honored guest. The courtyard is prepared. The torches are lit. The flowers are in bloom.
+S7_BOSS_INTRO_002 | Aureon | aureon_boss.png | The king will arrive shortly. The musicians are ready. The people are happy. Everything is exactly as it should be.
+S7_BOSS_INTRO_003 | Aureon | aureon_boss.png | You say the kingdom has fallen? Impossible. The sun still shines. The bells still ring. The Golden Age has not ended.
+S7_BOSS_INTRO_004 | Aureon | aureon_boss.png | I was entrusted with preserving this paradise. I cannot allow you to bring its memory to an end.
+S7_BOSS_ENRAGE_001 | Aureon | aureon_boss.png | Why does the light flicker? Why do the flowers wither? This cannot be the end of our perfect day!
+S7_BOSS_ENRAGE_002 | Aureon | aureon_boss.png | I remember their faces... I remember their laughter... Please, let me keep this one beautiful thing!
+S7_BOSS_DEFEATED_001 | Aureon | aureon_boss.png | The torches... are fading. I can finally see the sky beyond the marble.
+S7_BOSS_DEFEATED_002 | Aureon | aureon_boss.png | I remember now. There were people beyond these gardens. People who needed more than beautiful walls and golden sunlight.
+S7_BOSS_DEFEATED_003 | Aureon | aureon_boss.png | Forgive me. I guarded a memory so carefully that I forgot to protect the living.
+S7_BOSS_DOOR_001 | Aureon | aureon_boss.png | Beyond this door lies the truth the royal family buried. Do not let another generation inherit our silence.
+S7_BOSS_DOOR_002 | Aureon | aureon_boss.png | Go, {PLAYER_NAME}. The castle has waited nine centuries for someone brave enough to open its heart.
+S7_CASTLE_DOOR_001 | Narrator | narrator.png | A deep rumble echoes through the courtyard. The ancient locks begin to turn.
+S7_CASTLE_DOOR_002 | Narrator | narrator.png | Dust falls from the enormous central doors as the mechanism awakens for the first time in centuries.
+S7_CASTLE_DOOR_003 | Narrator | narrator.png | The gates of the Inner Citadel slowly swing open, revealing a staircase descending into the heart of Eldoria.
+
+# STAGE 8 — THRONE ROOM CAMERA-PAN CUTSCENE AND FINAL BOSS
+
+S8_FINAL_CUTSCENE_001 | Narrator | narrator.png | The enormous doors close behind you. The sound echoes through the chamber like the final note of a forgotten hymn.
+S8_FINAL_CUTSCENE_002 | Narrator | narrator.png | At the far end of the throne room, Princess Isolde stands before a colossal structure of ancient stone and silver machinery.
+S8_FINAL_CUTSCENE_003 | Isolde | isolde.png | {PLAYER_NAME}... You came.
+S8_FINAL_CUTSCENE_004 | Isolde | isolde.png | I am sorry. I wanted to spare you from seeing what this kingdom truly is. But I could not hold the seal much longer.
+S8_FINAL_CUTSCENE_005 | Narrator | narrator.png | The camera moves toward the throne. A solitary figure sits upon it, motionless beneath a crown of fractured silver.
+S8_FINAL_CUTSCENE_006 | Seraphel | seraphel_boss.png | So... the last of the king's champions has arrived.
+S8_FINAL_CUTSCENE_007 | Seraphel | seraphel_boss.png | Look upon this throne. Beneath it lies the heart of the world. Around it lie the bones of nine centuries of promises.
+S8_FINAL_CUTSCENE_008 | Seraphel | seraphel_boss.png | I was Seraphel, First Warden of the Covenant. I stood beside the founder when Eldoria was nothing more than a handful of frightened survivors.
+S8_FINAL_CUTSCENE_009 | Seraphel | seraphel_boss.png | We found something beneath the earth. Something ancient, vast, and alive. It gave us warmth, abundance, and wonders beyond our imagination.
+S8_FINAL_CUTSCENE_010 | Seraphel | seraphel_boss.png | I warned them that it was suffering. I begged them to stop. They answered by binding me to the very seal I had sworn to protect.
+S8_FINAL_CUTSCENE_011 | Seraphel | seraphel_boss.png | I have watched every generation pass. Every king has inherited the crown. Every heir has inherited the burden. Every sacrifice has been called necessary.
+S8_FINAL_CUTSCENE_012 | Seraphel | seraphel_boss.png | And now you stand before me, carrying the hopes of a kingdom that has never known the truth of its own foundation.
+S8_FINAL_CUTSCENE_013 | Aldric | king_aldric.png | Seraphel... old friend. I know what was done to you. I know what my ancestors made you endure.
+S8_FINAL_CUTSCENE_014 | Seraphel | seraphel_boss.png | Aldric. You knew. You knew what the covenant demanded, and still you wore its crown.
+S8_FINAL_CUTSCENE_015 | Aldric | king_aldric.png | I was afraid. Afraid of losing my kingdom. Afraid of losing my daughter. I mistook silence for mercy, and hesitation for wisdom.
+S8_FINAL_CUTSCENE_016 | Isolde | isolde.png | Father, enough. The truth is not yours to carry alone anymore.
+S8_FINAL_CUTSCENE_017 | Isolde | isolde.png | I read the original covenant. Aethyr never demanded our blood. The founders chose to make sacrifice the price of their power.
+S8_FINAL_CUTSCENE_018 | Seraphel | seraphel_boss.png | You speak of freedom as though it were without consequence. Release the heart, and the machines will die. The kingdom will lose the light that has sustained it for centuries.
+S8_FINAL_CUTSCENE_019 | Isolde | isolde.png | Then let the machines fall. Let the old lights fade. We will learn to live without them.
+S8_FINAL_CUTSCENE_020 | Seraphel | seraphel_boss.png | And when the cities grow cold? When the harvests fail? When the people curse the day you freed a creature they never knew?
+S8_FINAL_CUTSCENE_021 | Isolde | isolde.png | Then we will stand beside them. We will rebuild. We will make mistakes that belong to us, rather than inherit crimes committed before we were born.
+S8_FINAL_CUTSCENE_022 | Seraphel | seraphel_boss.png | You sound like him. Like the man who once stood beside me and promised that no soul would ever be sacrificed for a crown.
+S8_FINAL_CUTSCENE_023 | Seraphel | seraphel_boss.png | I have guarded this prison for nine hundred years. If I step aside, what remains of my suffering? What meaning did my endless watch possess?
+S8_FINAL_CUTSCENE_024 | Isolde | isolde.png | Your suffering needed no purpose. It was wrong. You deserved a life, Seraphel. Not an eternity of guarding someone else's crime.
+S8_FINAL_CUTSCENE_025 | Seraphel | seraphel_boss.png | Then prove to me that this world can survive without its chains.
+S8_FINAL_CUTSCENE_026 | Seraphel | seraphel_boss.png | Come, champion. Let the final covenant be written in our own hands.
+S8_BOSS_INTRO_001 | Seraphel | seraphel_boss.png | I was the first guardian. I shall be the last.
+S8_BOSS_INTRO_002 | Seraphel | seraphel_boss.png | Forgive me, Isolde. I cannot yet believe in the future you promise.
+S8_BOSS_INTRO_003 | Isolde | isolde.png | Then let us show you that it is possible.
+S8_BOSS_PHASE2_001 | Seraphel | seraphel_boss.png | No... The seal is breaking. I can feel the heart stirring beneath me.
+S8_BOSS_PHASE2_002 | Seraphel | seraphel_boss.png | Nine centuries of sacrifice... Nine centuries of silence... Was I truly guarding nothing but a lie?
+S8_BOSS_PHASE2_003 | Seraphel | seraphel_boss.png | The covenant will not end! If the seal falls, everything we built will fall with it!
+S8_BOSS_PHASE2_004 | Seraphel | seraphel_boss.png | I will not let the world I protected disappear into darkness!
+S8_BOSS_PHASE2_005 | Seraphel | seraphel_boss.png | Come then! Face the last Warden! Let the world decide whether it deserves to be free!
+S8_BOSS_DEFEATED_001 | Seraphel | seraphel_boss.png | The machinery... has grown quiet.
+S8_BOSS_DEFEATED_002 | Seraphel | seraphel_boss.png | I can hear it now. Not a cry of anger. Not a demand for vengeance. Only a heartbeat.
+S8_BOSS_DEFEATED_003 | Seraphel | seraphel_boss.png | All these centuries... I feared the end of the world. Yet the world was asking only to breathe.
+S8_BOSS_DEFEATED_004 | Seraphel | seraphel_boss.png | Aldric... Isolde... Forgive an old guardian for mistaking his prison for his purpose.
+S8_BOSS_DEFEATED_005 | Seraphel | seraphel_boss.png | Go now. Let the heart awaken. Let the dawn belong to those who have yet to see it.
+S8_ISOLDE_ENDING_001 | Isolde | isolde.png | It is over, {PLAYER_NAME}. The covenant is broken.
+S8_ISOLDE_ENDING_002 | Isolde | isolde.png | I thought I would feel triumphant. Instead, I feel the weight of every name we lost along the way.
+S8_ISOLDE_ENDING_003 | Isolde | isolde.png | We cannot bring them back. But we can make certain that no one is ever asked to pay this price again.
+S8_ISOLDE_ENDING_004 | Isolde | isolde.png | Thank you for walking this road with me. Whatever comes next, we will face it together as people who are finally free.

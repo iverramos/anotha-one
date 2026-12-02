@@ -8,6 +8,7 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -51,8 +52,34 @@ public final class TileMap {
     private BufferedImage decorCache;
     private boolean hasBgTiles;
     private boolean hasDecorTiles;
+    /** Continuous diagonal floor ramp (e.g., Stage 8-1 Grand Entrance Hall staircase). */
+    public static final class SlopeRamp {
+        public final double x0, y0, x1, y1;
+
+        public SlopeRamp(double x0, double y0, double x1, double y1) {
+            this.x0 = Math.min(x0, x1);
+            this.y0 = (x0 <= x1) ? y0 : y1;
+            this.x1 = Math.max(x0, x1);
+            this.y1 = (x0 <= x1) ? y1 : y0;
+        }
+
+        public double yAt(double x) {
+            double frac = Math.max(0.0, Math.min(1.0, (x - x0) / Math.max(1.0, x1 - x0)));
+            return y0 + (y1 - y0) * frac;
+        }
+    }
+
+    private final List<SlopeRamp> ramps = new ArrayList<>();
     private final Rectangle spikeRectCache = new Rectangle();
     private final Rectangle platCheckCache = new Rectangle();
+
+    public void addSlopeRamp(double x0, double y0, double x1, double y1) {
+        ramps.add(new SlopeRamp(x0, y0, x1, y1));
+    }
+
+    public List<SlopeRamp> getSlopeRamps() {
+        return ramps;
+    }
 
     public TileMap(SpriteManager sprites, int cols, int rows) {
         this.sprites = sprites;
@@ -181,6 +208,25 @@ public final class TileMap {
             }
         }
 
+        // 0. Pre-step continuous diagonal SlopeRamp step-up before horizontal solid check so top ledge joints never snag!
+        if (!ramps.isEmpty() && e.getVy() >= 0) {
+            for (SlopeRamp ramp : ramps) {
+                if (newX + w > ramp.x0 - 4 && newX < ramp.x1 + 4) {
+                    double sampleX = Math.max(ramp.x0, Math.min(ramp.x1, newX + w * 0.5));
+                    if (newX + w > ramp.x1 && ramp.y1 < ramp.y0) sampleX = ramp.x1;
+                    double rampY = ramp.yAt(sampleX);
+                    double curFoot = e.getY() + h;
+                    if (curFoot >= rampY - 14.0 && curFoot <= rampY + 14.0) {
+                        double liftedY = rampY - h;
+                        if (liftedY < e.getY()) {
+                            e.setPosition(e.getX(), liftedY);
+                            newY = liftedY + Math.max(0.0, e.getVy() * dt);
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. Horizontal movement & collision
         int leftCol = (int) Math.floor((newX + eps) / t);
         int rightCol = (int) Math.floor((newX + w - eps) / t);
@@ -230,6 +276,27 @@ public final class TileMap {
                         e.setVelocity(e.getVx(), 0);
                         ground = true;
                         break;
+                    }
+                }
+            }
+            if (!ramps.isEmpty() && !dropThrough) {
+                double oldFoot = e.getY() + h;
+                double newFoot = newY + h;
+                double footX = e.getX() + w * 0.5;
+                double snapDown = (ground || e.isOnGround()) ? 14.0 : 2.0;
+                for (SlopeRamp ramp : ramps) {
+                    if (e.getX() + w > ramp.x0 - 2 && e.getX() < ramp.x1 + 2) {
+                        double sampleX = Math.max(ramp.x0, Math.min(ramp.x1, footX));
+                        if (e.getX() + w > ramp.x1 && ramp.y1 < ramp.y0) {
+                            sampleX = ramp.x1;
+                        }
+                        double rampY = ramp.yAt(sampleX);
+                        if (rampY - h <= newY && oldFoot <= rampY + 16.0 && newFoot >= rampY - snapDown) {
+                            newY = rampY - h;
+                            e.setVelocity(e.getVx(), 0);
+                            ground = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -306,6 +373,14 @@ public final class TileMap {
             platCheckCache.setBounds((int) Math.round(x), (int) Math.round(y), w, h);
             for (Rectangle plat : extraPlatforms) {
                 if (plat.height > 18 && platCheckCache.intersects(plat)) return false;
+            }
+        }
+        if (!ramps.isEmpty()) {
+            double cx = x + w * 0.5;
+            for (SlopeRamp ramp : ramps) {
+                if (cx >= ramp.x0 && cx <= ramp.x1 && y + h > ramp.yAt(cx) + 4) {
+                    return false;
+                }
             }
         }
         return true;
@@ -410,6 +485,8 @@ public final class TileMap {
         int t = Constants.TILE;
         BufferedImage img = new BufferedImage(cols * t, rows * t, BufferedImage.TYPE_INT_ARGB);
         Graphics2D lg = img.createGraphics();
+        lg.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 int tile = (layer == 0) ? bgTiles[r][c] : ((layer == 1) ? fgTiles[r][c] : decorTiles[r][c]);

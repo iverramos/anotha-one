@@ -14,14 +14,15 @@ import java.util.List;
  * near/behind the player before unleashing a parryable phase-blade strike.
  */
 public final class BlinkStalkerEnemy extends Enemy {
-    private double blinkCooldown = 1.8;
+    private double blinkCooldown = 1.35;
+    private double daggerCooldown = 1.4;
     private double blinkTelegraphTimer = 0;
     private double destX, destY;
     private double slashWindup = 0;
     private double parryStunTimer = 0;
 
     public BlinkStalkerEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 22, 28, 110, 18, 30);
+        super(sprites, x, y, 22, 28, 140, 20, 34);
     }
 
     @Override
@@ -86,13 +87,14 @@ public final class BlinkStalkerEnemy extends Enemy {
                 facingRight = (player.getCenterX() >= getCenterX());
                 particles.add(Particle.createImpact(sprites, getCenterX(), getCenterY(), Particle.Type.SPARK));
                 SoundManager.play(SoundManager.Sound.DASH);
-                slashWindup = 0.38;
-                blinkCooldown = 2.6 + Math.random() * 0.8;
+                slashWindup = 0.34;
+                blinkCooldown = 1.85 + Math.random() * 0.6;
             }
             return;
         }
 
         blinkCooldown -= dt;
+        daggerCooldown -= dt;
         facingRight = dx > 0;
 
         if (blinkCooldown <= 0 && dist > 90 && dist < 440) {
@@ -112,12 +114,21 @@ public final class BlinkStalkerEnemy extends Enemy {
             return;
         }
 
-        if (dist < 46 && Math.abs(dy) < 60) {
-            slashWindup = 0.36;
-        } else if (dist < 380) {
-            vx = (facingRight ? 1 : -1) * 165.0;
+        if (dist < 48 && Math.abs(dy) < 60) {
+            slashWindup = 0.30;
         } else {
-            vx *= 0.85;
+            if (dist > 140 && dist < 320 && daggerCooldown <= 0) {
+                daggerCooldown = 2.1;
+                double aim = Math.atan2(dy, dx);
+                projectiles.add(new Projectile(sprites, getCenterX(), getCenterY() - 2, aim, 320.0,
+                        Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 14));
+                SoundManager.play(SoundManager.Sound.SLASH);
+            }
+            if (dist < 400) {
+                vx = (facingRight ? 1 : -1) * 200.0;
+            } else {
+                vx *= 0.85;
+            }
         }
     }
 

@@ -19,7 +19,7 @@ public final class SeraphConstructEnemy extends Enemy {
     private int volleyMode = 0;
 
     public SeraphConstructEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 26, 28, 165, 18, 34);
+        super(sprites, x, y, 26, 28, 205, 20, 38);
         this.hoverPhase = Math.random() * Math.PI * 2;
     }
 
@@ -51,16 +51,16 @@ public final class SeraphConstructEnemy extends Enemy {
                 // 5-way aggressive celestial fan
                 for (int i = -2; i <= 2; i++) {
                     projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), aim + i * 0.22,
-                            275.0, Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 15));
+                            300.0, Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 16));
                 }
-                attackTimer = 1.65;
+                attackTimer = 1.25;
             } else {
                 // High-speed 3-round sniper volley
                 for (int i = -1; i <= 1; i++) {
                     projectiles.add(new Projectile(sprites, getCenterX(), getCenterY(), aim + i * 0.10,
-                            340.0, Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 16));
+                            380.0, Projectile.Type.FIREBALL, Projectile.Owner.ENEMY, 17));
                 }
-                attackTimer = 1.45;
+                attackTimer = 1.15;
             }
             SoundManager.play(SoundManager.Sound.MAGIC_CAST);
         }

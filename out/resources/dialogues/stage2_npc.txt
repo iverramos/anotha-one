@@ -1,0 +1,11 @@
+S2_NPC_INTRO | Sister Elowen | sister_elowen.png | Be still, traveler. The trees are listening, and they have grown frightened of unfamiliar footsteps.
+S2_NPC_PLAYER | Sister Elowen | sister_elowen.png | {PLAYER_NAME}... I have heard that name carried upon the eastern wind. It seems the forest has been expecting you.
+S2_NPC_CLASS_KNIGHT | Sister Elowen | sister_elowen.png | A Knight who still walks among the trees. Tell me, does your oath leave room for mercy when the law itself has become cruel?
+S2_NPC_CLASS_MERCENARY | Sister Elowen | sister_elowen.png | A Mercenary. You have learned to survive by trusting your own judgment. Perhaps that is wiser than trusting kings.
+S2_NPC_CLASS_SCHOLAR | Sister Elowen | sister_elowen.png | A Scholar. Then listen carefully. The black sap is not poison. It is grief made visible.
+S2_NPC_CLASS_ROGUE | Sister Elowen | sister_elowen.png | A Rogue who has wandered into a sacred wood. You move quietly, but the roots beneath your feet remember every traveler.
+S2_NPC_CLASS_RANGER | Sister Elowen | sister_elowen.png | A Ranger. The forest recognizes you. It has not forgotten what the world was like before the machines began to drink.
+S2_NPC_FOREST | Sister Elowen | sister_elowen.png | Long before Eldoria, these woods were connected to something vast beneath the earth. The roots were its messengers. The leaves were its dreams.
+S2_NPC_REVELATION | Sister Elowen | sister_elowen.png | Now the roots tremble. Something ancient is waking, and its sorrow has seeped into every living thing.
+S2_NPC_ISOLDE | Sister Elowen | sister_elowen.png | The princess passed through here. She did not flee. She walked toward the darkness with a lantern in her hand.
+S2_NPC_FAREWELL | Sister Elowen | sister_elowen.png | Follow the old roots, {PLAYER_NAME}. They remember the path to the truth, even when kingdoms choose to forget.

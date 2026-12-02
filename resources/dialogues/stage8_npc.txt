@@ -1,0 +1,15 @@
+S8_NPC_INTRO | Archivist Theron | archivist_theron.png | So... someone has finally reached the heart of the citadel. I had begun to fear that the truth would die with me.
+S8_NPC_PLAYER | Archivist Theron | archivist_theron.png | {PLAYER_NAME}. Come closer. There is something you must know before you stand before the throne.
+S8_NPC_CLASS_KNIGHT | Archivist Theron | archivist_theron.png | A Knight. Then you have spent your life protecting others. I wonder what you will do when you discover that the crown you served was built upon a terrible betrayal.
+S8_NPC_CLASS_MERCENARY | Archivist Theron | archivist_theron.png | A Mercenary. You have survived by recognizing the price of things. I fear no amount of gold could ever repay what this kingdom has taken.
+S8_NPC_CLASS_SCHOLAR | Archivist Theron | archivist_theron.png | A Scholar. Then listen carefully. These are the original records, written before the royal council altered the history of the covenant.
+S8_NPC_CLASS_ROGUE | Archivist Theron | archivist_theron.png | A Rogue. You understand that secrets are most dangerous when everyone believes they are safe. This secret has survived nine centuries.
+S8_NPC_CLASS_RANGER | Archivist Theron | archivist_theron.png | A Ranger. You know that the oldest roots reach far beyond the branches. So too does the truth reach far beyond the throne.
+S8_NPC_RECORD | Archivist Theron | archivist_theron.png | The first covenant did not demand a royal sacrifice. The founders created that condition themselves.
+S8_NPC_RECORD2 | Archivist Theron | archivist_theron.png | Aethyr never asked for the lives of our heirs. The seal required aether, but the royal family chose to supply it through blood.
+S8_NPC_ALDRIC | Archivist Theron | archivist_theron.png | King Aldric discovered the truth years ago. He searched for a way to end the covenant without destroying the kingdom.
+S8_NPC_ALDRIC2 | Archivist Theron | archivist_theron.png | But fear is a powerful jailer. He could not bring himself to release the seal, and he could not bring himself to sacrifice his daughter.
+S8_NPC_ISOLDE | Archivist Theron | archivist_theron.png | Princess Isolde found the original records. She descended willingly, hoping to free the primordial heart before the covenant claimed another life.
+S8_NPC_SERAPHEL | Archivist Theron | archivist_theron.png | The being who guards the throne is Seraphel, the First Warden. He was betrayed by the founders and bound to the seal itself.
+S8_NPC_FINAL | Archivist Theron | archivist_theron.png | He believes the kingdom must continue its old ways. Do not mistake his suffering for proof that he is right.
+S8_NPC_FAREWELL | Archivist Theron | archivist_theron.png | I have carried this truth for most of my life. At last, I can entrust it to someone who may yet change the ending. Go, {PLAYER_NAME}.

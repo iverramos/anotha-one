@@ -189,16 +189,58 @@ public final class Weapon {
                 "Quick close-range backup blade for agile melee parrying.");
     }
 
+    public static Weapon createMoonlightGreatsword() {
+        return new Weapon(20, "Moonlight Greatsword", Type.MELEE, Rarity.LEGENDARY, 48, 0.58, 82, 520, 145,
+                "Astral claymore launching a crescent wave every third swing.");
+    }
+
+    public static Weapon createCrimsonRapier() {
+        return new Weapon(21, "Crimson Rapier", Type.MELEE, Rarity.RARE, 22, 0.17, 66, 0, 105,
+                "Rapid thrusting dueling blade with generous parry window.");
+    }
+
+    public static Weapon createThunderWarHammer() {
+        return new Weapon(22, "Thunder War-Hammer", Type.MELEE, Rarity.LEGENDARY, 56, 0.68, 76, 0, 155,
+                "Heavy storm hammer triggering ground-slam shockwave knockback.");
+    }
+
+    public static Weapon createClockworkCrossbow() {
+        return new Weapon(23, "Clockwork Crossbow", Type.RANGED, Rarity.RARE, 38, 0.42, 0, 1060, 115,
+                "6-bolt repeating crossbow firing piercing steel bolts.", 6, 1.20, false);
+    }
+
+    public static Weapon createAbyssalBurstRifle() {
+        return new Weapon(24, "Abyssal Burst-Rifle", Type.RANGED, Rarity.LEGENDARY, 17, 0.40, 0, 1120, 150,
+                "18-round tactical carbine firing rapid 3-round bursts.", 18, 1.35, false);
+    }
+
+    public static Weapon createStormcallGrimoire() {
+        return new Weapon(25, "Stormcall Grimoire", Type.MAGIC, Rarity.LEGENDARY, 52, 0.52, 0, 0, 165,
+                "Storm tome calling instant vertical lightning bolts.", 28);
+    }
+
     public boolean isHitscan() {
         return id == 11 || id == 13 || id == 15 || id == 16;
     }
 
     public boolean isPiercing() {
-        return id == 15 || id == 16;
+        return id == 15 || id == 16 || id == 23;
     }
 
     public boolean isThrustWeapon() {
-        return id == 8;
+        return id == 8 || id == 21;
+    }
+
+    public boolean hasGenerousParryWindow() {
+        return id == 21;
+    }
+
+    public boolean isBurstRifle() {
+        return id == 24;
+    }
+
+    public boolean isStormcallGrimoire() {
+        return id == 25;
     }
 
     public boolean isHomingMagic() {
@@ -210,7 +252,7 @@ public final class Weapon {
     }
 
     public boolean isRifle() {
-        return id == 15 || id == 16;
+        return id == 15 || id == 16 || id == 24;
     }
 
     public boolean usesAmmo() {
@@ -220,6 +262,12 @@ public final class Weapon {
     /** Weapons sold at Merchant Outposts (Stage 3-3, Stage 5-3 & Stage 7-3). */
     public static List<Weapon> getMerchantWeapons() {
         List<Weapon> list = new ArrayList<>();
+        list.add(createMoonlightGreatsword());
+        list.add(createCrimsonRapier());
+        list.add(createThunderWarHammer());
+        list.add(createClockworkCrossbow());
+        list.add(createAbyssalBurstRifle());
+        list.add(createStormcallGrimoire());
         list.add(createConsecratedHalberd());
         list.add(createGreatsword());
         list.add(createSunBroadsword());
@@ -258,6 +306,12 @@ public final class Weapon {
         list.add(createHeavyCutlass());
         list.add(createBrokenStaff());
         list.add(createSmallDagger());
+        list.add(createMoonlightGreatsword());
+        list.add(createCrimsonRapier());
+        list.add(createThunderWarHammer());
+        list.add(createClockworkCrossbow());
+        list.add(createAbyssalBurstRifle());
+        list.add(createStormcallGrimoire());
         return list;
     }
 
@@ -280,11 +334,34 @@ public final class Weapon {
     }
 
     public boolean canAttack() {
+        boolean inf = utilities.PlaytestCheats.isInfiniteResources();
+        if (inf) {
+            if (maxAmmo > 0) currentAmmo = maxAmmo;
+            reloading = false;
+            reloadTimer = 0;
+        }
         return cooldownTimer <= 0 && !reloading && (maxAmmo <= 0 || currentAmmo > 0);
+    }
+
+    public void refillAmmoFull() {
+        if (maxAmmo > 0) currentAmmo = maxAmmo;
+        reloading = false;
+        reloadTimer = 0;
+    }
+
+    public void refillInstantIfInfinite() {
+        if (utilities.PlaytestCheats.isInfiniteResources()) {
+            refillAmmoFull();
+        }
     }
 
     public boolean consumeAmmo() {
         if (maxAmmo <= 0) return true;
+        if (utilities.PlaytestCheats.isInfiniteResources()) {
+            currentAmmo = maxAmmo;
+            reloading = false;
+            return true;
+        }
         if (reloading || currentAmmo <= 0) return false;
         currentAmmo--;
         return true;
@@ -315,6 +392,7 @@ public final class Weapon {
     public int getMaxAmmo() { return maxAmmo; }
     public int getCurrentAmmo() { return currentAmmo; }
     public boolean isReloading() { return reloading; }
+    public double getReloadDuration() { return reloadDuration; }
     public double getReloadProgress() {
         return (reloading && reloadDuration > 0)
                 ? Math.max(0.0, Math.min(1.0, 1.0 - reloadTimer / reloadDuration))

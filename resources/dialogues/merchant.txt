@@ -1,0 +1,24 @@
+MERCHANT_GREETING_001 | Merrick | merrick.png | Well, well! Another traveler who has survived the road. Come closer, friend. The fire is warm, and my prices are almost reasonable.
+MERCHANT_GREETING_002 | Merrick | merrick.png | Welcome back, {PLAYER_NAME}. I was beginning to think the Abyss had swallowed you whole.
+MERCHANT_GREETING_003 | Merrick | merrick.png | Rest a moment. Even heroes need to sit down occasionally. Especially heroes who insist on fighting everything they meet.
+MERCHANT_GREETING_004 | Merrick | merrick.png | Strange times, these. The roads are broken, the old machines are waking, and yet somehow my little business continues.
+MERCHANT_GREETING_005 | Merrick | merrick.png | A merchant's greatest treasure is not gold, my friend. It is finding someone alive who still has enough sense to spend it.
+MERCHANT_CLASS_KNIGHT | Merrick | merrick.png | A Knight! A dependable sort, I hope. Though I recommend replacing your armor before the next encounter. Those dents are beginning to look personal.
+MERCHANT_CLASS_MERCENARY | Merrick | merrick.png | Ah, a Mercenary! We understand one another. You provide the courage, I provide the merchandise, and the coins make sure everyone remains friends.
+MERCHANT_CLASS_SCHOLAR | Merrick | merrick.png | A Scholar! Excellent. I have several fascinating artifacts. Some are ancient, some are mysterious, and some I have absolutely no idea how to use.
+MERCHANT_CLASS_ROGUE | Merrick | merrick.png | A Rogue! Keep those clever fingers away from my coin purse, please. I have a very sentimental attachment to it.
+MERCHANT_CLASS_RANGER | Merrick | merrick.png | A Ranger. You look like someone who appreciates a good trail and a reliable supply pack. Fortunately, I have both.
+MERCHANT_MERCENARY_BUY_001 | Merrick | merrick.png | Now that is a familiar sound. A Mercenary with coins to spend! Let us make a sensible investment.
+MERCHANT_MERCENARY_BUY_002 | Merrick | merrick.png | You fight for a living, I trade for one. I dare say we are the two most practical people in this kingdom.
+MERCHANT_MERCENARY_BUY_003 | Merrick | merrick.png | Remember, friend. Gold is only useful when it buys you another tomorrow.
+MERCHANT_BUY_001 | Merrick | merrick.png | An excellent choice. May it serve you well.
+MERCHANT_BUY_002 | Merrick | merrick.png | A fine purchase. I can tell you have an eye for quality.
+MERCHANT_BUY_003 | Merrick | merrick.png | Pleasure doing business with you. Do try not to break it before the next checkpoint.
+MERCHANT_SOLD_OUT_001 | Merrick | merrick.png | Ah, my apologies. That particular item has found a new owner.
+MERCHANT_SOLD_OUT_002 | Merrick | merrick.png | Sold out, I'm afraid. Even a merchant's inventory has its limits.
+MERCHANT_SOLD_OUT_003 | Merrick | merrick.png | Nothing left of that one, friend. I shall see if I can acquire another.
+MERCHANT_POOR_001 | Merrick | merrick.png | Not quite enough coin, I'm afraid. I would offer you credit, but my last debtor became a rather unpleasant story.
+MERCHANT_POOR_002 | Merrick | merrick.png | Keep your coins close. The road ahead has a habit of demanding payment.
+MERCHANT_FAREWELL_001 | Merrick | merrick.png | Safe travels, {PLAYER_NAME}. Try to return with the same number of limbs you left with.
+MERCHANT_FAREWELL_002 | Merrick | merrick.png | Until next time, friend. May fortune find you before trouble does.
+MERCHANT_FAREWELL_003 | Merrick | merrick.png | Remember, even in the darkest places, someone is always willing to sell you a lantern.

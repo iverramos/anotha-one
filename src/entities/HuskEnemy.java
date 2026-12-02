@@ -19,7 +19,7 @@ public final class HuskEnemy extends Enemy {
     private double parryStunTimer;
 
     public HuskEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 22, 28, 115, 18, 22);
+        super(sprites, x, y, 22, 28, 140, 20, 26);
     }
 
     @Override
@@ -58,18 +58,19 @@ public final class HuskEnemy extends Enemy {
             vx *= 0.6;
             if (slashWindup <= 0) {
                 SoundManager.play(SoundManager.Sound.SLASH);
+                vx = (facingRight ? 1 : -1) * 220.0;
                 particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 26 : -26),
                         getCenterY(), facingRight ? 0 : Math.PI));
             }
             return;
         }
 
-        if (dist < 280 && Math.abs(dy) < 110) {
+        if (dist < 360 && Math.abs(dy) < 130) {
             facingRight = dx > 0;
-            if (dist < 44) {
-                slashWindup = 0.34;
+            if (dist < 52) {
+                slashWindup = 0.28;
             } else {
-                vx = (facingRight ? 1 : -1) * 145.0;
+                vx = (facingRight ? 1 : -1) * 180.0;
             }
         } else {
             patrolTimer -= dt;

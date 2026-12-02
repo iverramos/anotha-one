@@ -21,7 +21,7 @@ public final class AegisSentinelEnemy extends Enemy {
     private double parryStunTimer = 0;
 
     public AegisSentinelEnemy(SpriteManager sprites, double x, double y) {
-        super(sprites, x, y, 26, 30, 155, 20, 38);
+        super(sprites, x, y, 26, 30, 195, 22, 42);
     }
 
     @Override
@@ -71,20 +71,23 @@ public final class AegisSentinelEnemy extends Enemy {
             vx *= 0.65;
             if (bashWindup <= 0) {
                 SoundManager.play(SoundManager.Sound.SLASH);
-                vx = (facingRight ? 1 : -1) * 260.0;
+                vx = (facingRight ? 1 : -1) * 310.0;
                 particles.add(Particle.createSlash(sprites, getCenterX() + (facingRight ? 28 : -28),
                         getCenterY(), facingRight ? 0 : Math.PI, 1.3));
-                attackTimer = 2.1;
+                projectiles.add(new Projectile(sprites, getCenterX() + (facingRight ? 18 : -18),
+                        getCenterY() + 2, facingRight ? 0.0 : Math.PI, 280.0,
+                        Projectile.Type.DARK_ORB, Projectile.Owner.ENEMY, 14));
+                attackTimer = 1.65;
             }
             return;
         }
 
         facingRight = dx > 0;
         attackTimer -= dt;
-        if (dist < 80 && Math.abs(dy) < 60 && attackTimer <= 0) {
-            bashWindup = 0.44;
-        } else if (dist < 360) {
-            vx = (facingRight ? 1 : -1) * 82.0;
+        if (dist < 85 && Math.abs(dy) < 60 && attackTimer <= 0) {
+            bashWindup = 0.38;
+        } else if (dist < 380) {
+            vx = (facingRight ? 1 : -1) * 98.0;
         } else {
             vx *= 0.85;
         }
